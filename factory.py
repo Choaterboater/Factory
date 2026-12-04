@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Software factory: find trending GitHub repos (daily/weekly/monthly), keep them in a registry,
-profile them, clone them and record how to build them. See PLAN.md.
+profile them, clone them and build them. See PLAN.md.
 
   python3 factory.py scan [--period daily|weekly|monthly|all] [--limit 25] [--language python]
   python3 factory.py add owner/repo [owner/repo ...]
   python3 factory.py list [--period weekly]
-  python3 factory.py build [--period daily] [--max 10] [--max-mb 500]   # shallow-clone into repos/ and record build recipes
+  python3 factory.py build [--period daily] [--max 10] [--max-mb 500] [--timeout 600] [--no-run]
+                                                         # clone into repos/, detect the build system, run the build
   python3 factory.py report [--top 25]                   # write CATALOG.md
 """
-import argparse, datetime as dt, json, os, re, subprocess, sys, urllib.parse, urllib.request
+import argparse, datetime as dt, json, os, re, shutil, signal, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -55,6 +56,11 @@ def trending(period, limit, language=None, today=None):
     # shortcut: drops common star-farmed bait (".github" download pages, cheats, cracks); other spam gets through.
     return [r for r in items if not r["fork"] and not r["archived"] and r["name"] != ".github"
             and not SPAM.search(f"{r['name']} {r.get('description') or ''}")]
+
+
+def slug(text):
+    """Folder-safe name: lowercase letters, digits and dashes, at most 40 characters."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or "app"
 
 
 def load():
@@ -127,6 +133,29 @@ def recipe(path):
     return {"system": "none", "build": "", "test": ""}
 
 
+def run_build(dest, r, timeout):
+    """Run a recipe's build command in its clone; log to repos/<name>.build.log. Returns {status, seconds, log}."""
+    tool = r["build"].split()[0]
+    if not tool.startswith("./") and not shutil.which(tool):
+        return {"status": "no-toolchain", "seconds": 0, "log": f"{tool} is not installed"}
+    log, t = dest.with_name(dest.name + ".build.log"), time.time()
+    status = run_logged(r["build"], dest, log, timeout)
+    return {"status": status, "seconds": round(time.time() - t), "log": str(log.relative_to(HERE))}
+
+
+def run_logged(cmd, cwd, log, timeout):
+    """Run cmd (a shell string, or an argv list) in cwd, output to log. Returns "ok", "failed" or "timeout"."""
+    with open(log, "w") as f:
+        proc = subprocess.Popen(cmd, shell=isinstance(cmd, str), cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
+                                stdin=subprocess.DEVNULL, start_new_session=True)
+        try:
+            return "ok" if proc.wait(timeout=timeout) == 0 else "failed"
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)  # the whole group: npm/cargo/agents leave child processes behind
+            proc.wait()
+            return "timeout"
+
+
 def cmd_build(a):
     REPOS.mkdir(exist_ok=True)
     reg = load()
@@ -138,9 +167,14 @@ def cmd_build(a):
         if not dest.exists() and subprocess.run(["git", "clone", "--depth", "1", "--quiet", e["clone_url"], str(dest)]).returncode:
             print(f"FAILED {name}")
             continue
-        e["recipe"] = recipe(dest)  # recorded, never run: these repos are unvetted
-        print(f"ready  {name:<45} [{e['recipe']['system']}] {e['recipe']['build']}")
-        save(reg)  # save as we go so an interrupted run keeps its recipes
+        e["recipe"] = recipe(dest)
+        if e["recipe"]["build"] and not a.no_run:
+            print(f"build  {name:<45} [{e['recipe']['system']}] {e['recipe']['build']}", flush=True)
+            e["build_result"] = run_build(dest, e["recipe"], a.timeout)
+            print(f"       -> {e['build_result']['status']} in {e['build_result']['seconds']}s  {e['build_result']['log']}")
+        else:
+            print(f"ready  {name:<45} [{e['recipe']['system']}] {e['recipe']['build'] or 'nothing to build'}")
+        save(reg)  # save as we go so an interrupted run keeps its results
 
 
 def in_window(e, period, today):
@@ -155,18 +189,19 @@ def cell(text):
 
 def report(reg, top, today):
     out = [f"# Software Factory catalog\n\nUpdated {today.isoformat()} · {len(reg)} repos in the registry · "
-           "sorted by stars per day · build recipes are detected, not run\n"]
+           "sorted by stars per day\n"]
     for p in [*PERIODS, "manual"]:
         rows = sorted(((k, v) for k, v in reg.items() if in_window(v, p, today)), key=lambda kv: -kv[1].get("stars_per_day", 0))
         if not rows:
             continue
-        out += [f"\n## {p.capitalize()}\n", "| # | Repo | ★ | ★/day | Language | License | Build | Description |",
-                "|---:|---|---:|---:|---|---|---|---|"]
+        out += [f"\n## {p.capitalize()}\n", "| # | Repo | ★ | ★/day | Language | License | Build | Result | Description |",
+                "|---:|---|---:|---:|---|---|---|---|---|"]
         for i, (name, e) in enumerate(rows[:top], 1):
             r = e.get("recipe") or {}
             build = f"`{cell(r['build'])}`" if r.get("build") else r.get("system", "not cloned")
+            res = (e.get("build_result") or {}).get("status", "")
             out.append(f"| {i} | [{name}]({e['url']}) | {e['stars']} | {e.get('stars_per_day', '')} | {cell(e['language'])} "
-                       f"| {cell(e.get('license', ''))} | {build} | {cell(e['description'])} |")
+                       f"| {cell(e.get('license', ''))} | {build} | {res} | {cell(e['description'])} |")
     return "\n".join(out) + "\n"
 
 
@@ -184,6 +219,8 @@ def main(argv=None):
     s = sub.add_parser("list"); s.add_argument("--period"); s.set_defaults(fn=cmd_list)
     s = sub.add_parser("build"); s.add_argument("--period"); s.add_argument("--max", type=int, default=10)
     s.add_argument("--max-mb", type=int, default=500)
+    s.add_argument("--timeout", type=int, default=600, help="seconds per build")
+    s.add_argument("--no-run", action="store_true", help="clone and detect only, do not build")
     s.set_defaults(fn=cmd_build)
     s = sub.add_parser("report"); s.add_argument("--top", type=int, default=25); s.set_defaults(fn=cmd_report)
     a = ap.parse_args(argv)

@@ -78,6 +78,16 @@ class FactoryTest(unittest.TestCase):
         run.assert_not_called()
         self.assertNotIn("recipe", reg["x/huge"])
 
+    def test_run_build_ok_failed_timeout_missing(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(factory, "HERE", Path(d)):
+            dest = Path(d) / "a__b"; dest.mkdir()
+            run = lambda cmd, timeout=30: factory.run_build(dest, {"build": cmd}, timeout)
+            self.assertEqual(run("python3 -c 'print(42)'")["status"], "ok")
+            self.assertIn("42", (Path(d) / "a__b.build.log").read_text())
+            self.assertEqual(run("python3 -c 'raise SystemExit(3)'")["status"], "failed")
+            self.assertEqual(run("python3 -c 'import time; time.sleep(30)'", timeout=1)["status"], "timeout")
+            self.assertEqual(run("no-such-tool-xyz build")["status"], "no-toolchain")
+
 
 if __name__ == "__main__":
     unittest.main()

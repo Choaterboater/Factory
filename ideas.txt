@@ -1,0 +1,3 @@
+# One app idea per line. loop.py builds these before trending repos, top to bottom.
+# Lines starting with # are ignored. Example:
+# a habit tracker web app with streaks and a weekly chart

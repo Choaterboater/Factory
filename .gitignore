@@ -1,2 +1,8 @@
 repos/
 __pycache__/
+apps/
+logs/
+agent.json
+loop.log
+builds.json
+BUILDS.md
