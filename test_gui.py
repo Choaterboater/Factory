@@ -1,0 +1,82 @@
+import http.client, io, json, sys, tempfile, threading, time, unittest
+from pathlib import Path
+from unittest import mock
+
+import factory, gui, loop
+
+
+class GuiTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        (d / "registry.json").write_text(json.dumps({"a/b": {"url": "https://github.com/a/b", "stars": 7, "stars_per_day": 7.0,
+                                                             "periods": ["daily"], "description": "<script>x</script>"}}))
+        (d / "harnesses.json").write_text(json.dumps({"py": {"cmd": ["python3"]}, "gone": {"cmd": ["no-such-ai"]}}))
+        self.patches = [mock.patch.object(factory, "REGISTRY", d / "registry.json"),
+                        mock.patch.object(loop, "HARNESSES", d / "harnesses.json"), mock.patch.object(loop, "HERE", d),
+                        mock.patch.object(loop, "BUILDS", d / "builds.json"), mock.patch.object(loop, "IDEAS", d / "ideas.txt"),
+                        mock.patch.object(gui, "LOG", d / "loop.log"), mock.patch.object(gui, "HERE", d),
+                        mock.patch.object(gui, "LOOP_CMD", [sys.executable, "-c", "import time; print('looping', flush=True); time.sleep(60)"]),
+                        mock.patch.dict(gui.procs, clear=True)]
+        for p in self.patches: p.start()
+        self.server = gui.ThreadingHTTPServer(("127.0.0.1", 0), gui.Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.port = self.server.server_address[1]
+
+    def tearDown(self):
+        gui.stop("loop")
+        self.server.shutdown()
+        self.server.server_close()
+        for p in self.patches: p.stop()
+        self.tmp.cleanup()
+
+    def req(self, method, path, body=None, ctype="application/json", host=None):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        headers = {"Host": host or f"127.0.0.1:{self.port}"}
+        if body is not None:
+            headers["Content-Type"] = ctype
+        c.request(method, path, body=json.dumps(body) if body is not None else None, headers=headers)
+        r = c.getresponse()
+        data = r.read()
+        return r.status, (json.loads(data) if r.getheader("Content-Type") == "application/json" else data)
+
+    def test_page_and_state(self):
+        status, page = self.req("GET", "/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"Software Factory", page)
+        status, s = self.req("GET", "/api/state")
+        self.assertEqual((s["repos"], s["loop"]["running"], s["builds"]), (1, False, []))
+        self.assertEqual(s["tools"], [{"name": "py", "installed": True}, {"name": "gone", "installed": False}])
+        self.assertEqual(s["trending"][0]["description"], "<script>x</script>")  # raw: the page escapes it
+
+    def test_blocks_other_hosts_and_non_json_posts(self):
+        self.assertEqual(self.req("GET", "/api/state", host="evil.example:80")[0], 403)
+        self.assertEqual(self.req("POST", "/api/loop/start", {}, ctype="text/plain")[0], 403)
+        self.assertEqual(self.req("POST", "/api/nope", {})[0], 404)
+        self.assertFalse(gui.running("loop"))
+
+    def test_ideas_save_and_append(self):
+        self.req("POST", "/api/ideas", {"text": "first idea\n"})
+        self.req("POST", "/api/ideas", {"append": True, "text": "second idea"})
+        self.assertEqual((loop.IDEAS).read_text(), "first idea\nsecond idea\n")
+        self.assertEqual(self.req("GET", "/api/state")[1]["ideas"], "first idea\nsecond idea\n")
+
+    def test_start_and_stop_loop(self):
+        self.assertTrue(self.req("POST", "/api/loop/start", {"harness": "py", "max_jobs": 2})[1]["ok"])
+        self.assertFalse(self.req("POST", "/api/loop/start", {})[1]["ok"])  # already running
+        self.assertEqual(gui.procs["loop"]["args"][-4:], ["--harness", "py", "--max-jobs", "2"])
+        for _ in range(50):
+            if "looping" in "\n".join(self.req("GET", "/api/state")[1]["log"]):
+                break
+            time.sleep(0.1)
+        s = self.req("GET", "/api/state")[1]
+        self.assertTrue(s["loop"]["running"])
+        self.assertIn("looping", "\n".join(s["log"]))
+        self.assertTrue(self.req("POST", "/api/loop/stop", {})[1]["ok"])
+        s = self.req("GET", "/api/state")[1]
+        self.assertFalse(s["loop"]["running"])
+        self.assertIn("=== loop stopped", s["log"][-1])
+
+
+if __name__ == "__main__":
+    unittest.main()

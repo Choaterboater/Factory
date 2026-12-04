@@ -52,3 +52,15 @@ Runs without stopping and with no human in the loop. Each round:
 - `python3 loop.py` runs forever; `--once`, `--max-jobs N`, `--harness NAME`, `--timeout`, `--pause`, `--rescan-hours`, `--list`.
 - **Safety:** the tools run with their permission checks off, on whatever machine runs the loop. Run it in a container or VM with nothing you'd mind losing. Repo descriptions go into prompts marked as untrusted data, but an unattended agent can still be misled by a hostile repo.
 - **Accounts:** each tool needs its own login or API key; the loop does not manage them.
+
+## Control panel (`gui.py`)
+
+`python3 gui.py`, then open http://127.0.0.1:8765. One page to run the factory:
+
+- **Start / Stop** the autonomous loop, choosing an AI tool (or let installed tools take turns) and an optional job limit.
+- **Scan GitHub** to refresh trending repos.
+- **Live log**, **builds** (result, tool, tries, folder), and a strip showing every finished job as pass or fail.
+- **Ideas** editor, and a **Queue** button on each trending repo that adds it to the ideas list.
+- **AI tools** installed and missing.
+
+It listens on this computer only, and rejects requests from other sites. Quitting it stops the loop.

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Software Factory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a control panel for an unattended production line
+   IDEA a factory floor board: line status, the output belt, the job log
+   PICTURE the belt: every finished job as a block, pass or fail, newest at the end
+   COLOUR oxford blue band, white panels, magenta for running and failures, green-free pass ink
+   TYPE Red Hat Display + Red Hat Text, Red Hat Mono for the log
+   LAYOUT band with controls, figures and belt; then log + builds beside ideas + tools; trending full width; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#070f26);--panel:light-dark(#fff,#0f1a38);--ink:light-dark(#0e1530,#e8ecf6);--soft:light-dark(#5a6382,#9aa5c4);--line:light-dark(#dde2ee,#1f2b4f);--band:#0b1f4b;--band-ink:#fff;--accent:#e0115f;--pass:light-dark(#0b5cad,#6fb1ff);--fail:#e0115f;--log:#06102b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.5vw,48px);font-weight:800}
+h2{font-size:22px;font-weight:700;margin-bottom:12px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700}
+button:hover{filter:brightness(.96)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+a{color:inherit}
+.band{background:var(--band);color:var(--band-ink);padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:20px 32px;align-items:end;justify-content:space-between}
+.status{margin-top:10px;font-size:17px;color:#c9d3ee}
+.status b{color:#fff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6b7799;margin-right:8px;vertical-align:1px}
+.dot.on{background:var(--accent);box-shadow:0 0 0 4px rgba(224,17,95,.25);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(224,17,95,0)}}
+@media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.controls label{display:grid;gap:4px;font-size:13px;color:#c9d3ee}
+.controls select,.controls input{min-height:44px;border-radius:8px;border:1px solid #2c4580;background:#0f2a63;color:#fff;padding:0 10px}
+.controls input{width:7em}
+#go{background:var(--accent);border-color:var(--accent);color:#fff}
+#go.stop{background:#fff;color:var(--band);border-color:#fff}
+#scan{background:transparent;color:#fff;border-color:#4a64a3}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-top:28px}
+.fig{border-top:3px solid #2c4580;padding-top:8px}
+.fig b{display:block;font:800 clamp(28px,4vw,40px)/1.1 "Red Hat Display",sans-serif;white-space:nowrap}
+.fig span{font-size:14px;color:#c9d3ee}
+.belt{margin-top:24px;display:flex;flex-wrap:wrap;gap:4px;min-height:28px;align-items:center}
+.belt i{width:22px;height:22px;border-radius:4px;background:#3d8bff}
+.belt i.fail{background:var(--accent)}
+.belt i.now{background:transparent;border:2px dashed #fff}
+.belt em{font-style:normal;font-size:14px;color:#c9d3ee}
+main{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:20px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.head h2{margin-bottom:12px}
+.muted{color:var(--soft);font-size:14px}
+pre{margin:0;background:var(--log);color:#d7def2;border-radius:8px;padding:14px;height:320px;overflow:auto;font:13px/1.5 "Red Hat Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:700;font-size:13px;color:var(--soft);padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.tag.pass{background:color-mix(in srgb,var(--pass) 15%,transparent);color:var(--pass)}
+.tag.fail{background:color-mix(in srgb,var(--fail) 14%,transparent);color:var(--fail)}
+.desc{color:var(--soft);font-size:14px;margin-top:2px}
+textarea{width:100%;min-height:200px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);resize:vertical;line-height:1.5}
+.row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.tools{list-style:none;margin:0;padding:0}
+.tools li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.tools li:last-child{border:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{min-height:36px;padding:0 12px;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.q{min-height:36px;padding:0 12px;font-size:14px}
+.empty{color:var(--soft);padding:16px 0}
+.err{color:var(--fail);font-weight:700}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);font-size:13px}.stack td.n{text-align:left}.stack td.empty{display:block}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Software Factory</h1>
+        <div class="status" id="status"><span class="dot"></span>Connecting…</div>
+      </div>
+      <div class="controls">
+        <label for="tool">AI tool<select id="tool"></select></label>
+        <label for="max">Stop after<input id="max" type="number" min="0" placeholder="no limit"></label>
+        <button id="go">Start</button>
+        <button id="scan">Scan GitHub</button>
+      </div>
+    </div>
+    <div class="figs">
+      <div class="fig"><b id="f-pass">–</b><span>apps built and passing</span></div>
+      <div class="fig"><b id="f-rate">–</b><span>pass rate</span></div>
+      <div class="fig"><b id="f-repos">–</b><span>trending repos tracked</span></div>
+      <div class="fig"><b id="f-tools">–</b><span>AI tools installed</span></div>
+    </div>
+    <div class="belt" id="belt" aria-label="Finished jobs, oldest to newest"></div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="grid">
+      <div>
+        <section class="panel">
+          <div class="head"><h2>Live log</h2><span class="muted" id="logwhen"></span></div>
+          <pre id="log" tabindex="0" aria-live="off"></pre>
+        </section>
+        <section class="panel">
+          <div class="head"><h2>Builds</h2><span class="muted">newest first · apps are in the folder shown</span></div>
+          <div class="scroll"><table class="stack"><thead><tr><th>Job</th><th>Result</th><th>Built by</th><th class="n">Tries</th><th>Finished</th><th>Folder</th></tr></thead><tbody id="builds"></tbody></table></div>
+        </section>
+      </div>
+      <div>
+        <section class="panel">
+          <h2>Ideas</h2>
+          <p class="muted" style="margin:0 0 10px">One app per line. Built before trending repos, top to bottom. Lines starting with # are skipped.</p>
+          <textarea id="ideas" spellcheck="true" aria-label="Ideas, one per line"></textarea>
+          <div class="row"><button id="save">Save ideas</button><span class="muted" id="saved"></span></div>
+        </section>
+        <section class="panel">
+          <h2>AI tools</h2>
+          <ul class="tools" id="tools"></ul>
+          <p class="muted" style="margin:10px 0 0">Install a tool and log in to it, and the loop uses it. Commands are in harnesses.json.</p>
+        </section>
+      </div>
+    </div>
+    <section class="panel">
+      <div class="head"><h2>Trending on GitHub</h2>
+        <div class="tabs" id="tabs"><button aria-pressed="true" data-p="">All</button><button data-p="daily">Today</button><button data-p="weekly">This week</button><button data-p="monthly">This month</button></div>
+      </div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Repo</th><th class="n">★</th><th class="n">★ a day</th><th>Language</th><th>Built</th><th></th></tr></thead><tbody id="trending"></tbody></table></div>
+    </section>
+  </div>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const post = (path, body) => fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})}).then(r => r.json());
+  let S = null, period = "", ideasDirty = false, toolsFilled = false;
+
+  const tag = s => s ? `<span class="tag ${s === "pass" ? "pass" : "fail"}">${s === "pass" ? "passed" : "failed"}</span>` : "";
+  const when = iso => iso ? new Date(iso).toLocaleString([], {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"}) : "";
+  const label = key => key.replace(/^idea:/, "").replace(/^repo:/, "from ");
+
+  function render() {
+    const builds = S.builds, passed = builds.filter(b => b.status === "pass").length;
+    const installed = S.tools.filter(t => t.installed);
+    const job = [...S.log].reverse().find(l => /^\[.*\] (idea|repo):/.test(l));
+    const run = S.loop.running;
+    $("status").innerHTML = `<span class="dot ${run ? "on" : ""}"></span>` + (run
+      ? `<b>Running</b>${job ? " · now: " + esc(label(job.replace(/^\[[^\]]*\] /, ""))) : ""}`
+      : `<b>Stopped</b>${S.scanning ? " · scanning GitHub…" : ""}`);
+    $("go").textContent = run ? "Stop" : "Start";
+    $("go").className = run ? "stop" : "";
+    $("go").disabled = !run && !installed.length;
+    $("scan").disabled = S.scanning;
+    $("f-pass").textContent = `${passed} of ${builds.length}`;
+    $("f-rate").textContent = builds.length ? Math.round(100 * passed / builds.length) + "%" : "–";
+    $("f-repos").textContent = S.repos;
+    $("f-tools").textContent = `${installed.length} of ${S.tools.length}`;
+
+    const belt = [...builds].reverse().slice(-120).map(b => `<i class="${b.status === "pass" ? "" : "fail"}" title="${esc(label(b.key))}: ${b.status}"></i>`);
+    if (run) belt.push(`<i class="now" title="building now"></i>`);
+    $("belt").innerHTML = belt.length ? belt.join("") : `<em>No jobs yet. Press Start, and each finished app appears here.</em>`;
+
+    if (!toolsFilled) {
+      $("tool").innerHTML = `<option value="">Any installed (take turns)</option>` + installed.map(t => `<option>${esc(t.name)}</option>`).join("");
+      toolsFilled = true;
+    }
+    $("tools").innerHTML = S.tools.map(t => `<li><span>${esc(t.name)}</span><span class="${t.installed ? "" : "muted"}">${t.installed ? "installed" : "not installed"}</span></li>`).join("");
+
+    const pre = $("log"), atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+    pre.textContent = S.log.length ? S.log.join("\n") : "Nothing yet. Press Start to run the loop, or Scan GitHub to refresh trending repos.";
+    if (atEnd) pre.scrollTop = pre.scrollHeight;
+    $("logwhen").textContent = run && S.loop.started ? "started " + when(S.loop.started) : "";
+
+    $("builds").innerHTML = builds.length ? builds.map(b => `<tr>
+      <td data-l="Job">${esc(label(b.key))}</td><td data-l="Result">${tag(b.status)}</td>
+      <td data-l="Built by">${esc(b.harness)}</td><td data-l="Tries" class="n">${b.attempts.length}</td>
+      <td data-l="Finished" class="n">${esc(when(b.finished))}</td><td data-l="Folder"><code>${esc(b.dir)}</code></td></tr>`).join("")
+      : `<tr><td colspan="6" class="empty">No builds yet.</td></tr>`;
+
+    if (!ideasDirty && document.activeElement !== $("ideas")) $("ideas").value = S.ideas;
+
+    const rows = S.trending.filter(r => !period || r.periods.includes(period));
+    $("trending").innerHTML = rows.length ? rows.map((r, i) => `<tr>
+      <td data-l="Repo"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a><div class="desc">${esc((r.description || "").slice(0, 140))}</div></td>
+      <td data-l="★" class="n">${esc(r.stars.toLocaleString())}</td><td data-l="★ a day" class="n">${esc(r.per_day)}</td>
+      <td data-l="Language">${esc(r.language || "–")}</td><td data-l="Built">${tag(r.build)}</td>
+      <td><button class="q" data-i="${S.trending.indexOf(r)}">Queue</button></td></tr>`).join("")
+      : `<tr><td colspan="6" class="empty">No repos for this window yet. Press Scan GitHub.</td></tr>`;
+  }
+
+  async function refresh() {
+    try {
+      S = await (await fetch("/api/state")).json();
+      render();
+    } catch (e) {
+      $("status").innerHTML = `<span class="dot"></span><span class="err">Can't reach the factory. Is gui.py still running?</span>`;
+    }
+  }
+
+  $("go").onclick = async () => {
+    $("go").disabled = true;
+    if (S.loop.running) await post("/api/loop/stop");
+    else await post("/api/loop/start", {harness: $("tool").value, max_jobs: +$("max").value || 0});
+    refresh();
+  };
+  $("scan").onclick = async () => { $("scan").disabled = true; await post("/api/scan"); refresh(); };
+  $("ideas").oninput = () => { ideasDirty = true; $("saved").textContent = "Not saved"; };
+  $("save").onclick = async () => {
+    await post("/api/ideas", {text: $("ideas").value});
+    ideasDirty = false;
+    $("saved").textContent = "Saved";
+    refresh();
+  };
+  $("tabs").onclick = e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    period = b.dataset.p;
+    for (const t of $("tabs").children) t.setAttribute("aria-pressed", t === b);
+    render();
+  };
+  $("trending").onclick = async e => {
+    const b = e.target.closest("button.q");
+    if (!b) return;
+    const r = S.trending[+b.dataset.i];
+    if (ideasDirty) await post("/api/ideas", {text: $("ideas").value});
+    await post("/api/ideas", {append: true, text: `a small working app inspired by the GitHub repo ${r.name} (${r.url})`});
+    ideasDirty = false;
+    b.textContent = "Queued";
+    b.disabled = true;
+    refresh();
+  };
+
+  refresh();
+  setInterval(refresh, 3000);
+}
+</script>
+</body>
+</html>

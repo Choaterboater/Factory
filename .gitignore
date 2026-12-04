@@ -2,3 +2,6 @@ repos/
 __pycache__/
 apps/
 agent.json
+loop.log
+builds.json
+BUILDS.md
