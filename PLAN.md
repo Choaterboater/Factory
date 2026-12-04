@@ -23,3 +23,18 @@ sizes each one up, and builds them.
 - Running tests (recipes record the test command; `build` does not run it).
 - A web dashboard (`CATALOG.md` renders on GitHub).
 - Better spam detection than the `.github`/fork/archived/keyword filter (keyword-stuffed "portable"/"webui" bait still gets through).
+
+## App agent (`agent.py`)
+
+An AI agent that builds apps. Describe an app; a Claude agent builds and tests it in Anthropic's sandbox, and the code lands in `apps/<name>/`.
+
+| Step | What happens |
+|---|---|
+| Setup (once) | `agent.py setup` creates the sandbox environment and the agent (Claude Opus 5.5) and saves their ids to `agent.json`. The sandbox can reach package registries and github.com, nothing else. |
+| Build | `agent.py build "<description>"` uploads `registry.json` as the agent's catalog of trending repos, then gives it the task with a checklist (rubric) of what done means. |
+| Check | A separate grader scores the work against the checklist; the agent fixes what's missing and is checked again, up to `--rounds` times (default 5). |
+| Deliver | The app (`app.tar.gz`, unpacked into `apps/<name>/app/`) and a README with run and test commands are downloaded. |
+
+- **Cost cap:** each build stops at `--budget` US dollars (default 10).
+- **Approvals:** sandbox actions the safety policy can't decide are asked at the terminal; with no one there they're denied.
+- **Credentials:** `ant auth login`, or set `ANTHROPIC_API_KEY`.
