@@ -1,0 +1,12 @@
+{
+  "_comment": "AI coding tools the loop can use, in unattended mode. {prompt} is the task, {dir} the app folder (also the working directory). Tools that are not installed are skipped. Edit flags here if a tool changes them.",
+  "claude-code": {"cmd": ["claude", "-p", "{prompt}", "--dangerously-skip-permissions"]},
+  "codex": {"cmd": ["codex", "exec", "--full-auto", "--skip-git-repo-check", "{prompt}"]},
+  "gemini": {"cmd": ["gemini", "--yolo", "-p", "{prompt}"]},
+  "qwen-code": {"cmd": ["qwen", "--yolo", "-p", "{prompt}"]},
+  "aider": {"cmd": ["aider", "--yes-always", "--no-check-update", "--message", "{prompt}"]},
+  "opencode": {"cmd": ["opencode", "run", "{prompt}"]},
+  "goose": {"cmd": ["goose", "run", "-t", "{prompt}"]},
+  "cursor-agent": {"cmd": ["cursor-agent", "-p", "--force", "{prompt}"]},
+  "claude-managed": {"cmd": ["python3", "agent.py", "build", "{prompt}", "--out", "{dir}"], "cwd": "factory", "needs": "agent.json"}
+}

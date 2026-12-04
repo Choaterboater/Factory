@@ -77,6 +77,7 @@ class AgentTest(unittest.TestCase):
         out = self.dir / "apps" / "todo-app"
         self.assertEqual((out / "README.md").read_text(), "# App\n")  # "../../" stripped
         self.assertEqual((out / "app" / "app" / "main.py").read_text(), "print('hi')\n")
+        self.assertTrue((out / "STATUS.md").read_text().startswith("PASS"))
 
     def test_build_fails_when_not_satisfied_or_budget_hit(self):
         for events in ([NS(type="span.outcome_evaluation_end", iteration=4, result="max_iterations_reached", explanation=""),

@@ -8,10 +8,12 @@
 The agent sees registry.json (trending GitHub repos from factory.py) and may build on one of them.
 Needs Anthropic credentials: `ant auth login`, or set ANTHROPIC_API_KEY.
 """
-import argparse, json, re, sys, tarfile, time
+import argparse, json, sys, tarfile, time
 from pathlib import Path
 
 import anthropic
+
+from factory import slug
 
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE / "agent.json"
@@ -41,10 +43,6 @@ RUBRIC = f"""# App rubric (starter: tune the criteria)
 - No secrets, API keys or personal data are in the code
 - If a trending repo was used, the README names it and its license
 """
-
-
-def slug(text):
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or "app"
 
 
 def cmd_setup(client, a):
@@ -148,8 +146,9 @@ def cmd_build(client, a):
     result = run(client, session.id, {
         "type": "user.define_outcome", "description": f"Build this app: {a.description}",
         "rubric": {"type": "text", "content": RUBRIC}, "max_iterations": a.rounds})
-    dest = APPS / slug(a.description)
+    dest = Path(a.out) if a.out else APPS / slug(a.description)
     saved = download(client, session.id, dest)
+    (dest / "STATUS.md").write_text(f"{'PASS' if result == 'satisfied' else 'FAIL'}\ngrader result: {result}\nsession: {session.id}\n")
     print(f"== result: {result or 'no check ran'}\n== saved to {dest}: {', '.join(saved) or 'nothing'}")
     if result != "satisfied":
         sys.exit(1)
@@ -162,6 +161,7 @@ def main(argv=None, client=None):
     s = sub.add_parser("build"); s.add_argument("description")
     s.add_argument("--budget", type=int, default=10, help="max spend for this build, in US dollars (default 10)")
     s.add_argument("--rounds", type=int, default=5, help="max fix-and-recheck rounds, 1-20 (default 5)")
+    s.add_argument("--out", help="folder to save the app in (default apps/<name>)")
     s.set_defaults(fn=cmd_build)
     a = ap.parse_args(argv)
     if a.cmd == "build" and not (a.budget > 0 and 1 <= a.rounds <= 20):

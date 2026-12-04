@@ -38,3 +38,17 @@ An AI agent that builds apps. Describe an app; a Claude agent builds and tests i
 - **Cost cap:** each build stops at `--budget` US dollars (default 10).
 - **Approvals:** sandbox actions the safety policy can't decide are asked at the terminal; with no one there they're denied.
 - **Credentials:** `ant auth login`, or set `ANTHROPIC_API_KEY`.
+
+## Autonomous loop (`loop.py`)
+
+Runs without stopping and with no human in the loop. Each round:
+
+1. Rescans GitHub (every 6 hours by default, the top 100 repos for each window).
+2. Takes the next job: ideas from `ideas.txt` first, then trending repos, fastest-growing first.
+3. Hands it to an AI coding tool from `harnesses.json`: Claude Code, Codex, Gemini CLI, Qwen Code, Aider, OpenCode, Goose, Cursor Agent, or the Claude managed agent (`agent.py`). Tools that aren't installed are skipped. Tools take turns from job to job; if one fails, the next one tries.
+4. The tool builds the app in `apps/<name>/`, runs its tests, and writes `STATUS.md` (PASS or FAIL). A job passes only if the tool exits cleanly and reports PASS.
+5. Records the result in `builds.json` and `BUILDS.md`.
+
+- `python3 loop.py` runs forever; `--once`, `--max-jobs N`, `--harness NAME`, `--timeout`, `--pause`, `--rescan-hours`, `--list`.
+- **Safety:** the tools run with their permission checks off, on whatever machine runs the loop. Run it in a container or VM with nothing you'd mind losing. Repo descriptions go into prompts marked as untrusted data, but an unattended agent can still be misled by a hostile repo.
+- **Accounts:** each tool needs its own login or API key; the loop does not manage them.

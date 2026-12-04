@@ -58,6 +58,11 @@ def trending(period, limit, language=None, today=None):
             and not SPAM.search(f"{r['name']} {r.get('description') or ''}")]
 
 
+def slug(text):
+    """Folder-safe name: lowercase letters, digits and dashes, at most 40 characters."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or "app"
+
+
 def load():
     return json.loads(REGISTRY.read_text()) if REGISTRY.exists() else {}
 
@@ -134,16 +139,21 @@ def run_build(dest, r, timeout):
     if not tool.startswith("./") and not shutil.which(tool):
         return {"status": "no-toolchain", "seconds": 0, "log": f"{tool} is not installed"}
     log, t = dest.with_name(dest.name + ".build.log"), time.time()
+    status = run_logged(r["build"], dest, log, timeout)
+    return {"status": status, "seconds": round(time.time() - t), "log": str(log.relative_to(HERE))}
+
+
+def run_logged(cmd, cwd, log, timeout):
+    """Run cmd (a shell string, or an argv list) in cwd, output to log. Returns "ok", "failed" or "timeout"."""
     with open(log, "w") as f:
-        proc = subprocess.Popen(r["build"], shell=True, cwd=dest, stdout=f, stderr=subprocess.STDOUT,
+        proc = subprocess.Popen(cmd, shell=isinstance(cmd, str), cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
                                 stdin=subprocess.DEVNULL, start_new_session=True)
         try:
-            status = "ok" if proc.wait(timeout=timeout) == 0 else "failed"
+            return "ok" if proc.wait(timeout=timeout) == 0 else "failed"
         except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)  # the whole group: npm/cargo leave child processes behind
+            os.killpg(proc.pid, signal.SIGKILL)  # the whole group: npm/cargo/agents leave child processes behind
             proc.wait()
-            status = "timeout"
-    return {"status": status, "seconds": round(time.time() - t), "log": str(log.relative_to(HERE))}
+            return "timeout"
 
 
 def cmd_build(a):
