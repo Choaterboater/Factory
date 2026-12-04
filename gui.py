@@ -4,8 +4,8 @@
   python3 gui.py               # then open http://127.0.0.1:8765
   python3 gui.py --port 9000
 
-Start or stop the autonomous loop, pick the AI tool, scan GitHub, queue trending repos, edit ideas,
-and watch builds and the live log. Listens on this computer only (127.0.0.1).
+Start or stop the autonomous loop, set up the assembly line (which AI tool does each role, its model,
+time limit and instructions), scan GitHub, queue trending repos, edit ideas, and watch builds and the live log. Listens on this computer only (127.0.0.1).
 """
 import argparse, json, os, re, signal, subprocess, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -62,42 +62,59 @@ def tail(path, n=120):
 
 
 def current(log):
-    """The job and tool the loop is working on, read from the end of its log: {key, started, harness, harness_started}."""
+    """The job, role and tool the loop is working on, read from its log: {key, started, role, harness, harness_started}."""
     cur = {}
     for line in log:
         if line.startswith("=== loop started"):
             cur = {}
         elif m := re.match(r"^\[(\S+)\] ((?:idea|repo):.*)$", line):
             cur = {"key": m[2], "started": m[1]}
-        elif cur and (m := re.match(r"^  (\S+) started$", line)):
-            cur.update(harness=m[1], harness_started=loop.now())  # approximate if the panel opened mid-attempt
-        elif cur and re.match(r"^  \S+: ", line):
-            cur.pop("harness", None)
+        elif cur and (m := re.match(r"^  (\S+): (\S+) started$", line)):
+            cur.update(role=m[1], harness=m[2], harness_started=loop.now())  # approximate if the panel opened mid-step
+        elif cur and re.match(r"^  \S+: \S+: ", line):
+            cur.pop("role", None), cur.pop("harness", None)
     return cur
 
 
+MODEL = re.compile(r"[\w.:/@+-]{0,100}")
+
+
 def save_tools(rows):
-    """Apply the panel's agent settings (order, enabled, model, timeout) to harnesses.json. Returns an error or None."""
+    """Apply the panel's tool settings (order, on/off) to harnesses.json. Returns an error or None."""
     cfg = loop.load_json(loop.HARNESSES, {})
     names = [n for n in cfg if not n.startswith("_")]
-    if sorted(r.get("name") for r in rows) != sorted(names):
-        return "the agent list changed; reload the page"
+    if not all(isinstance(r, dict) for r in rows) or sorted(str(r.get("name")) for r in rows) != sorted(names):
+        return "the tool list changed; reload the page"
     out = {k: v for k, v in cfg.items() if k.startswith("_")}
     for r in rows:
-        h = dict(cfg[r["name"]])
-        model, timeout = str(r.get("model") or "").strip(), r.get("timeout")
-        if len(model) > 100 or not re.fullmatch(r"[\w.:/@+-]*", model):
-            return f"{r['name']}: model names use letters, digits and . : / @ + - _ only"
-        if timeout not in (None, "") and not (isinstance(timeout, int) and 60 <= timeout <= 86400):
-            return f"{r['name']}: time limit must be 60 to 86400 seconds"
-        h["enabled"] = bool(r.get("enabled", True))
-        h.pop("model", None), h.pop("timeout", None)
-        if model:
-            h["model"] = model
-        if timeout:
-            h["timeout"] = timeout
-        out[r["name"]] = h
+        out[r["name"]] = {**cfg[r["name"]], "enabled": bool(r.get("enabled", True))}
     loop.HARNESSES.write_text("{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in out.items()) + "\n}\n")
+    return None
+
+
+def save_pipeline(body):
+    """Apply the panel's assembly line settings to pipeline.json. Returns an error or None."""
+    pipe, tools = loop.load_json(loop.PIPELINE, {}), [n for n in loop.load_json(loop.HARNESSES, {}) if not n.startswith("_")]
+    old, rows = {r["role"]: r for r in pipe.get("roles", [])}, body.get("roles") or []
+    if not all(isinstance(r, dict) for r in rows) or sorted(str(r.get("role")) for r in rows) != sorted(old):
+        return "the roles changed; reload the page"
+    rounds = body.get("rounds")
+    if not (isinstance(rounds, int) and 0 <= rounds <= 10):
+        return "fix rounds must be 0 to 10"
+    roles = []
+    for r in rows:
+        name, model, timeout, prompt = r["role"], str(r.get("model") or "").strip(), r.get("timeout"), str(r.get("prompt") or "").strip()
+        if r.get("tool") and r["tool"] not in tools:
+            return f"{name}: unknown tool {r['tool']}"
+        if not MODEL.fullmatch(model):
+            return f"{name}: model names use letters, digits and . : / @ + - _ only"
+        if timeout is not None and not (isinstance(timeout, int) and 60 <= timeout <= 86400):
+            return f"{name}: time limit must be 1 to 1440 minutes"
+        if not 20 <= len(prompt) <= 4000:
+            return f"{name}: instructions must be 20 to 4000 characters"
+        roles.append({**old[name], "enabled": bool(r.get("enabled", True)) or name == "builder", "tool": r.get("tool") or "",
+                      "model": model, "timeout": timeout, "prompt": prompt})
+    loop.PIPELINE.write_text(json.dumps({**pipe, "rounds": rounds, "roles": roles}, indent=2) + "\n")
     return None
 
 
@@ -116,9 +133,9 @@ def state():
         "builds": sorted(builds.values(), key=lambda b: b.get("finished", ""), reverse=True),
         "tools": [{"name": n, "ready": n in ready, "enabled": h.get("enabled", True) is not False,
                    "installed": n in ready or (h.get("enabled") is False and bool(loop.available({n: {**h, "enabled": True}}))),
-                   "model": h.get("model", ""), "has_model": bool(h.get("model_flag")), "timeout": h.get("timeout"),
-                   "program": h["cmd"][0]}
+                   "has_model": bool(h.get("model_flag")), "roles": h.get("roles"), "program": h["cmd"][0]}
                   for n, h in harnesses.items() if not n.startswith("_")],
+        "pipeline": loop.load_json(loop.PIPELINE, {"rounds": 0, "roles": []}),
         "ideas": loop.IDEAS.read_text() if loop.IDEAS.exists() else "",
         "trending": [{"name": k, "url": e["url"], "stars": e["stars"], "per_day": e.get("stars_per_day", 0),
                       "language": e.get("language", ""), "description": e.get("description", ""),
@@ -175,6 +192,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"ok": start("scan", SCAN_CMD)})
         if self.path == "/api/tools":
             err = save_tools(body.get("tools") or [])
+            return self.send(400 if err else 200, {"ok": not err, "error": err})
+        if self.path == "/api/pipeline":
+            err = save_pipeline(body)
             return self.send(400 if err else 200, {"ok": not err, "error": err})
         if self.path == "/api/ideas":
             text = str(body.get("text", ""))

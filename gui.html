@@ -10,7 +10,7 @@
 /* Mode: Operate. Scene: a developer glances at an unattended build loop between other work, on a laptop, in an office by day
    and at home at night, so light by default and dark with the system.
    World: the factory floor's shift board. It lends four things only: an oxford-blue rail (the shell), one workhorse sans at a
-   fixed scale, dense tables, and the signature move: agents at work drawn as lanes on a timeline, one block per attempt.
+   fixed scale, dense tables, and the signature move: the assembly line drawn as lanes on a timeline, one per role, one block per step.
    Colour: Restrained+. Navy shell, white work surface, blue for selection and running, green pass, red fail; nothing else. */
 :root{color-scheme:light dark;
   --ground:light-dark(#f3f5f9,#0a1228);--surface:light-dark(#fff,#111b38);--sunk:light-dark(#eef1f7,#0d1631);
@@ -96,7 +96,15 @@ main{padding:28px clamp(16px,3vw,40px) 48px;max-width:1280px;width:100%}
 .axis div{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 .key{display:flex;gap:14px;font-size:13px;color:var(--ink2)}
 .key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--pass)}
-.key i.f{background:var(--fail)}.key i.r{background:var(--blue)}
+.key i.f{background:var(--fail)}.key i.e{background:var(--ink2)}.key i.r{background:var(--blue)}
+.blk.err{background:var(--ink2)}
+.rounds{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2)}
+.rounds .field{width:4.5em}
+td select.field{min-width:10em;width:100%}
+#line td:first-child{min-width:14em}
+tr.detail td{background:var(--sunk);padding:12px 16px}
+tr.detail label{display:grid;gap:6px;font-size:13px;color:var(--ink2)}
+tr.detail textarea{min-height:130px;border:1px solid var(--line);border-radius:6px;font:14px/1.55 "Red Hat Text",system-ui,sans-serif}
 .empty{padding:28px 16px;color:var(--ink2);text-align:center}
 .empty strong{display:block;color:var(--ink);margin-bottom:4px}
 .summary{font-size:15px;margin-bottom:20px;min-height:23px}
@@ -159,7 +167,7 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
     <div class="brand">Software Factory</div>
     <nav aria-label="Views"><ul>
       <li><a href="#overview">Overview</a></li>
-      <li><a href="#agents">Agents <span id="c-agents"></span></a></li>
+      <li><a href="#pipeline">Pipeline <span id="c-pipeline"></span></a></li>
       <li><a href="#builds">Builds <span id="c-builds"></span></a></li>
       <li><a href="#trending">Trending <span id="c-trending"></span></a></li>
       <li><a href="#ideas">Ideas <span id="c-ideas"></span></a></li>
@@ -167,7 +175,7 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
     <section class="line" aria-label="Build loop">
       <div class="state"><span class="light" id="light"></span><span id="state">Loading</span><small id="elapsed"></small></div>
       <div class="now" id="nowjob">&nbsp;</div>
-      <label for="tool">Agents<select id="tool" class="field"></select></label>
+      <label for="tool">Tools<select id="tool" class="field"></select></label>
       <div class="row"><label for="max">Max jobs</label><input id="max" class="field num" type="number" min="1" placeholder="no limit"></div>
       <button id="go" class="btn" disabled>Start</button>
     </section>
@@ -180,8 +188,8 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
       <div class="head"><h1 id="h-overview">Overview</h1><button class="btn" id="scan">Scan GitHub</button></div>
       <p class="summary" id="summary"></p>
       <div class="box">
-        <div class="boxhead"><h2>Agents at work</h2>
-          <div class="key"><span><i></i>Passed</span><span><i class="f"></i>Failed</span><span><i class="r"></i>Running</span></div>
+        <div class="boxhead"><h2>The line at work</h2>
+          <div class="key"><span><i></i>Done or passed</span><span><i class="f"></i>Found problems</span><span><i class="e"></i>Tool failed</span><span><i class="r"></i>Running</span></div>
         </div>
         <div id="lanes"><div class="skel"></div><div class="skel"></div></div>
       </div>
@@ -191,15 +199,24 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
       </div>
     </section>
 
-    <section class="view" id="v-agents" aria-labelledby="h-agents">
-      <div class="head"><h1 id="h-agents">Agents</h1></div>
-      <p class="lede">Each job goes to the first agent below that is on and installed; if it fails, the next one tries. Jobs take turns starting with a different agent, so every agent gets work. Changes apply from the next job. Each agent uses its own login on this machine.</p>
+    <section class="view" id="v-pipeline" aria-labelledby="h-pipeline">
+      <div class="head"><h1 id="h-pipeline">Pipeline</h1></div>
+      <p class="lede">Every job goes down this line in order. The tester and reviewer each give a verdict; if either fails the app, the fixer fixes it and they check again, up to the number of fix rounds. A role with no tool chosen uses any ready tool, taking turns between jobs. If a tool fails at a step, the next ready tool takes over. Changes apply from the next job.</p>
       <div class="box">
+        <div class="boxhead"><h2>Assembly line</h2><span class="meta">The builder can't be switched off</span></div>
         <div class="scroll"><table class="stack">
-          <thead><tr><th>Order</th><th>Agent</th><th>Status</th><th>On</th><th>Model</th><th class="n">Time limit</th><th class="n">Record</th></tr></thead>
-          <tbody id="agents"></tbody>
+          <thead><tr><th>Step</th><th>On</th><th>Tool</th><th>Model</th><th class="n">Time limit</th><th class="n">Record</th><th><span class="sr">Instructions</span></th></tr></thead>
+          <tbody id="line"></tbody>
         </table></div>
-        <div class="savebar"><button class="btn primary" id="saveagents" disabled>Save changes</button><button class="btn" id="discard" disabled>Discard</button><span class="msg" id="agentmsg" aria-live="polite"></span></div>
+        <div class="savebar"><label class="rounds" for="rounds">Fix rounds<input id="rounds" class="field num" type="number" min="0" max="10"></label><button class="btn primary" id="saveline" disabled>Save changes</button><button class="btn" id="discardline" disabled>Discard</button><span class="msg" id="linemsg" aria-live="polite"></span></div>
+      </div>
+      <div class="box">
+        <div class="boxhead"><h2>Tools</h2><span class="meta">The AI coding tools that staff the line, in the order they step in. Each uses its own login on this machine.</span></div>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>Order</th><th>Tool</th><th>Status</th><th>On</th><th class="n">Record</th></tr></thead>
+          <tbody id="tools"></tbody>
+        </table></div>
+        <div class="savebar"><button class="btn primary" id="savetools" disabled>Save changes</button><button class="btn" id="discardtools" disabled>Discard</button><span class="msg" id="toolmsg" aria-live="polite"></span></div>
       </div>
     </section>
 
@@ -207,9 +224,9 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
       <div class="head"><h1 id="h-builds">Builds</h1>
         <div class="seg" id="bfilter" role="group" aria-label="Filter builds"><button aria-pressed="true" data-f="">All</button><button aria-pressed="false" data-f="pass">Passed</button><button aria-pressed="false" data-f="fail">Failed</button></div>
       </div>
-      <p class="lede">Newest first. Each app is in its folder, with a README and the agent's log.</p>
+      <p class="lede">Newest first. Each app is in its folder; each step's log is under logs/.</p>
       <div class="box"><div class="scroll"><table class="stack">
-        <thead><tr><th>Job</th><th>Result</th><th>Attempts</th><th class="n">Took</th><th class="n">Finished</th><th>Folder</th></tr></thead>
+        <thead><tr><th>Job</th><th>Result</th><th>Steps</th><th class="n">Took</th><th class="n">Finished</th><th>Folder</th></tr></thead>
         <tbody id="builds"></tbody>
       </table></div></div>
     </section>
@@ -249,11 +266,20 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
   const label = key => key.startsWith("repo:") ? "App from " + key.slice(5) : key.replace(/^idea:/, "");
   const pill = s => s ? `<span class="pill ${s === "pass" ? "pass" : "fail"}">${s === "pass" ? "Passed" : "Failed"}</span>` : "";
   const chev = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d === "up" ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"}"/></svg>`;
-  const passed = a => a.exit === "ok" && a.verdict === "PASS";
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const ROLE = {planner: "Writes the spec and acceptance criteria", builder: "Builds the app to the spec",
+    tester: "Tests it against the spec: PASS or FAIL", reviewer: "Reviews the code for bugs and security: PASS or FAIL",
+    fixer: "Fixes what the tester and reviewer found", shipper: "Finishes the README once the app passes"};
+  const DONE = {planner: "planned", builder: "built", fixer: "fixed", shipper: "shipped"};
+  // ok: step done or check passed; fail: a check found problems; err: the tool crashed, timed out or wrote nothing
+  const kind = a => a.exit !== "ok" || /^NO /.test(a.verdict) ? "err" : a.verdict === "FAIL" ? "fail" : "ok";
+  const roleOf = a => a.role || "builder";  // records from before the assembly line
 
-  let S = null, bf = "", tp = "", agents = null, agentsDirty = false, ideasDirty = false, toolKey = "";
+  let S = null, bf = "", tp = "", toolKey = "";
+  let line = null, lineDirty = false, open = new Set(), tools = null, toolsDirty = false, ideasDirty = false;
 
-  const views = ["overview", "agents", "builds", "trending", "ideas"];
+  const views = ["overview", "pipeline", "builds", "trending", "ideas"];
   function route() {
     const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
     for (const n of views) $("v-" + n).classList.toggle("on", n === v);
@@ -262,14 +288,14 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
   addEventListener("hashchange", route);
   route();
 
-  // every attempt with start and end; records from before per-attempt start times are laid end to end from the job's start
-  function attempts() {
+  // every step with start and end; records without per-step start times are laid end to end from the job's start
+  function steps() {
     const out = [];
     for (const b of S.builds) {
       let t = ms(b.started);
       for (const a of b.attempts) {
         const start = ms(a.started) || t, end = start + a.seconds * 1000;
-        out.push({agent: a.harness, start, end, ok: passed(a), job: b.key});
+        out.push({...a, role: roleOf(a), start, end, k: kind(a), job: b.key});
         t = end;
       }
     }
@@ -277,20 +303,21 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
   }
 
   function renderLanes(nowT) {
-    const cur = S.loop.current || {}, all = attempts();
-    if (cur.harness) all.push({agent: cur.harness, start: ms(cur.harness_started) || ms(cur.started), end: nowT, run: true, job: cur.key});
+    const cur = S.loop.current || {}, all = steps();
+    if (cur.harness) all.push({role: cur.role || "builder", harness: cur.harness, start: ms(cur.harness_started) || ms(cur.started), end: nowT, k: "run", job: cur.key});
     const from = Math.max(nowT - 24 * 3600e3, Math.min(nowT - 3600e3, ...all.map(a => a.start)));
     const span = nowT - from, shown = all.filter(a => a.end > from);
-    const names = [...new Set([...S.tools.filter(t => t.ready).map(t => t.name), ...shown.map(a => a.agent)])];
-    if (!names.length || (!shown.length && !S.loop.running)) {
+    const names = [...new Set([...S.pipeline.roles.filter(r => r.enabled || r.role === "builder").map(r => r.role), ...shown.map(a => a.role)])];
+    if (!shown.length && !S.loop.running) {
       $("lanes").innerHTML = `<div class="empty"><strong>No builds in the last 24 hours</strong>${S.tools.some(t => t.ready)
-        ? "Press Start in the sidebar. Each attempt appears here on its agent's row, green when it passes and red when it fails."
-        : "Install an AI coding agent such as Claude Code, Codex or Gemini CLI and log in to it. It then appears under Agents."}</div>`;
+        ? "Press Start in the sidebar. Each job then moves down these lanes, one block per step, from planner to shipper."
+        : "Install an AI coding tool such as Claude Code, Codex or Gemini CLI and log in to it. It then appears under Pipeline, Tools."}</div>`;
       return;
     }
     const pos = a => `left:${Math.max(0, (a.start - from) / span * 100)}%;width:${Math.max(0.4, (Math.min(a.end, nowT) - Math.max(a.start, from)) / span * 100)}%`;
-    $("lanes").innerHTML = `<div class="lanes">${names.map(n => `<div class="lane"><b title="${esc(n)}">${esc(n)}</b><div class="track">${
-      shown.filter(a => a.agent === n).map(a => `<span class="blk ${a.run ? "run" : a.ok ? "" : "fail"}" style="${pos(a)}" title="${esc(label(a.job))}: ${a.run ? "running" : a.ok ? "passed" : "failed"}, ${dur((Math.min(a.end, nowT) - a.start) / 1000)}"></span>`).join("")
+    const what = a => a.k === "run" ? "working" : a.k === "err" ? `tool failed (${a.exit === "timeout" ? "timed out" : a.exit === "ok" ? "wrote no result" : "crashed"})` : a.k === "fail" ? "found problems" : a.verdict === "PASS" ? "passed" : "done";
+    $("lanes").innerHTML = `<div class="lanes">${names.map(n => `<div class="lane"><b>${esc(cap(n))}</b><div class="track">${
+      shown.filter(a => a.role === n).map(a => `<span class="blk ${a.k === "ok" ? "" : a.k}" style="${pos(a)}" title="${esc(label(a.job))}: ${esc(a.harness)}, ${what(a)}, ${dur((Math.min(a.end, nowT) - a.start) / 1000)}"></span>`).join("")
     }</div></div>`).join("")}</div><div class="axis"><span></span><div><span>${hhmm(from)}</span><span>${hhmm(from + span / 2)}</span><span>Now</span></div></div>`;
   }
 
@@ -299,7 +326,7 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
     $("light").classList.toggle("on", run);
     $("state").textContent = run ? "Running" : "Stopped";
     $("elapsed").textContent = run && S.loop.started ? dur((nowT - ms(S.loop.started)) / 1000) : "";
-    $("nowjob").textContent = run ? (cur.key ? `${label(cur.key)}${cur.harness ? " · " + cur.harness : ""}` : "Picking the next job") : S.scanning ? "Scanning GitHub" : " ";
+    $("nowjob").textContent = run ? (cur.key ? `${label(cur.key)}${cur.role ? ` · ${cur.role} (${cur.harness})` : ""}` : "Picking the next job") : S.scanning ? "Scanning GitHub" : " ";
     $("go").textContent = run ? "Stop" : "Start";
     $("go").classList.toggle("stop", run);
     $("go").disabled = !run && !S.tools.some(t => t.ready);
@@ -307,7 +334,7 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
     const ready = S.tools.filter(t => t.ready), key = ready.map(t => t.name).join();
     if (key !== toolKey) {
       const keep = $("tool").value;
-      $("tool").innerHTML = `<option value="">All ready agents</option>` + ready.map(t => `<option>${esc(t.name)}</option>`).join("");
+      $("tool").innerHTML = `<option value="">As set in Pipeline</option>` + ready.map(t => `<option value="${esc(t.name)}">Only ${esc(t.name)}</option>`).join("");
       $("tool").value = [...$("tool").options].some(o => o.value === keep) ? keep : "";
       toolKey = key;
     }
@@ -315,9 +342,9 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
 
   function renderOverview() {
     const b = S.builds, ok = b.filter(x => x.status === "pass").length, ready = S.tools.filter(t => t.ready).length;
-    $("summary").innerHTML = b.length
-      ? `<b>${ok}</b> of <b>${b.length}</b> apps passed (${Math.round(100 * ok / b.length)}%). <b>${S.repos}</b> trending repos tracked. <b>${ready}</b> of ${S.tools.length} agents ready.`
-      : `No apps built yet. <b>${S.repos}</b> trending repos tracked, <b>${ready}</b> of ${S.tools.length} agents ready.`;
+    const on = S.pipeline.roles.filter(r => r.enabled || r.role === "builder").map(r => r.role).join(", ");
+    $("summary").innerHTML = (b.length ? `<b>${ok}</b> of <b>${b.length}</b> apps passed (${Math.round(100 * ok / b.length)}%). ` : "No apps built yet. ")
+      + `<b>${ready}</b> of ${S.tools.length} tools ready. Line: ${esc(on)}.`;
     $("scan").disabled = S.scanning;
     $("scan").textContent = S.scanning ? "Scanning GitHub…" : "Scan GitHub";
     const pre = $("log"), atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 24;
@@ -326,34 +353,61 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
     $("logmeta").textContent = S.log.length ? `Last ${S.log.length} lines` : "";
   }
 
-  function renderAgents() {
-    if (!agentsDirty) agents = S.tools.map(t => ({...t, mins: t.timeout ? Math.round(t.timeout / 60) : ""}));
+  // tables with inputs are rebuilt only from the server's copy, and not while you are editing them
+  const editing = id => $(id).contains(document.activeElement);
+
+  function renderLine(force) {
+    if (!force && (lineDirty || editing("v-pipeline"))) return;
+    if (!lineDirty) { line = structuredClone(S.pipeline); line.roles.forEach(r => r.mins = r.timeout ? Math.round(r.timeout / 60) : ""); }
     const rec = {};
-    for (const a of attempts()) (rec[a.agent] ??= [0, 0])[a.ok ? 0 : 1]++;
+    for (const a of steps()) { const r = rec[a.role] ??= {n: 0, fail: 0, err: 0}; r.n++; if (a.k !== "ok") r[a.k]++; }
+    const tool = n => S.tools.find(t => t.name === n);
+    $("rounds").value = line.rounds;
+    $("line").innerHTML = line.roles.map((r, i) => {
+      const t = tool(r.tool), x = rec[r.role], fixed = r.role === "builder";
+      const choices = S.tools.filter(t => !t.roles || t.roles.includes(r.role));
+      return `<tr>
+      <td data-l="Step" class="wide"><b>${i + 1}. ${esc(cap(r.role))}</b><span class="sub">${esc(ROLE[r.role] || "")}</span></td>
+      <td data-l="On"><input type="checkbox" class="switch" data-on="${i}" ${r.enabled || fixed ? "checked" : ""} ${fixed ? "disabled" : ""} aria-label="${esc(r.role)} on"></td>
+      <td data-l="Tool"><select class="field" data-tool="${i}" aria-label="Tool for the ${esc(r.role)}"><option value="">Any ready tool</option>${
+        choices.map(c => `<option value="${esc(c.name)}" ${c.name === r.tool ? "selected" : ""}>${esc(c.name)}${c.ready ? "" : c.installed ? " (off)" : " (not installed)"}</option>`).join("")}</select></td>
+      <td data-l="Model"><input class="field" data-model="${i}" value="${esc(r.model)}" placeholder="${!t ? "Pick a tool first" : t.has_model ? "Tool's default" : "Set in the tool"}" ${t && t.has_model ? "" : "disabled"} aria-label="${esc(r.role)} model" spellcheck="false" autocomplete="off"></td>
+      <td data-l="Time limit" class="n"><input class="field mins num" type="number" min="1" max="1440" data-mins="${i}" value="${esc(r.mins)}" placeholder="60" aria-label="${esc(r.role)} time limit in minutes"> min</td>
+      <td data-l="Record" class="n">${x ? [plural(x.n, "run"), x.fail && `${x.fail} FAIL`, x.err && plural(x.err, "tool failure")].filter(Boolean).join(", ") : "–"}</td>
+      <td data-l=""><button class="btn small" data-open="${esc(r.role)}" aria-expanded="${open.has(r.role)}">Instructions</button></td></tr>${
+      open.has(r.role) ? `<tr class="detail"><td colspan="7" class="wide"><label>What the ${esc(r.role)} is told to do<textarea data-prompt="${i}" spellcheck="true">${esc(r.prompt)}</textarea></label></td></tr>` : ""}`;
+    }).join("");
+    $("saveline").disabled = $("discardline").disabled = !lineDirty;
+  }
+
+  function renderTools(force) {
+    if (!force && (toolsDirty || editing("tools"))) return;
+    if (!toolsDirty) tools = S.tools.map(t => ({...t}));
+    const rec = {};
+    for (const a of steps()) { const r = rec[a.harness] ??= [0, 0]; r[a.k === "err" ? 1 : 0]++; }
     const status = t => !t.installed ? `<span class="pill">Not installed</span>` : t.enabled ? `<span class="pill ready">Ready</span>` : `<span class="pill">Off</span>`;
-    const focused = document.activeElement?.dataset;
-    const refocus = focused && ["on", "model", "mins"].find(k => k in focused);
-    $("agents").innerHTML = agents.map((t, i) => `<tr>
-      <td data-l="Order"><div class="order"><button class="btn icon" data-mv="${i}:-1" aria-label="Move ${esc(t.name)} up" ${i ? "" : "disabled"}>${chev("up")}</button><button class="btn icon" data-mv="${i}:1" aria-label="Move ${esc(t.name)} down" ${i < agents.length - 1 ? "" : "disabled"}>${chev("down")}</button></div></td>
-      <td data-l="Agent" class="wide"><b>${esc(t.name)}</b><span class="sub path">${esc(t.program)}</span></td>
+    $("tools").innerHTML = tools.map((t, i) => `<tr>
+      <td data-l="Order"><div class="order"><button class="btn icon" data-mv="${i}:-1" aria-label="Move ${esc(t.name)} up" ${i ? "" : "disabled"}>${chev("up")}</button><button class="btn icon" data-mv="${i}:1" aria-label="Move ${esc(t.name)} down" ${i < tools.length - 1 ? "" : "disabled"}>${chev("down")}</button></div></td>
+      <td data-l="Tool" class="wide"><b>${esc(t.name)}</b><span class="sub path">${esc(t.program)}${t.roles ? ` · ${esc(t.roles.join(", "))} only` : ""}</span></td>
       <td data-l="Status">${status(t)}</td>
       <td data-l="On"><input type="checkbox" class="switch" data-on="${i}" ${t.enabled ? "checked" : ""} aria-label="${esc(t.name)} on"></td>
-      <td data-l="Model"><input class="field" data-model="${i}" value="${esc(t.model)}" placeholder="${t.has_model ? "Agent's default" : "Set in the agent"}" ${t.has_model ? "" : "disabled"} aria-label="${esc(t.name)} model" spellcheck="false" autocomplete="off"></td>
-      <td data-l="Time limit" class="n"><input class="field mins num" type="number" min="1" max="1440" data-mins="${i}" value="${esc(t.mins)}" placeholder="60" aria-label="${esc(t.name)} time limit in minutes"> min</td>
-      <td data-l="Record" class="n">${rec[t.name] ? `${rec[t.name][0]} of ${rec[t.name][0] + rec[t.name][1]} passed` : "–"}</td></tr>`).join("");
-    if (refocus) $("agents").querySelector(`[data-${refocus}="${focused[refocus]}"]`)?.focus();
-    $("saveagents").disabled = $("discard").disabled = !agentsDirty;
+      <td data-l="Record" class="n">${rec[t.name] ? `${rec[t.name][0]} of ${rec[t.name][0] + rec[t.name][1]} steps finished` : "–"}</td></tr>`).join("");
+    $("savetools").disabled = $("discardtools").disabled = !toolsDirty;
+  }
+
+  function stepWord(a) {
+    const r = roleOf(a), k = kind(a);
+    if (k === "err") return `${r} failed with ${esc(a.harness)}${a.exit === "timeout" ? " (timed out)" : ""}`;
+    if (DONE[r]) return `${DONE[r]} by ${esc(a.harness)}`;
+    return `${r === "tester" ? "tests" : "review"} ${k === "fail" ? "failed" : "passed"}`;
   }
 
   function renderBuilds() {
     const rows = S.builds.filter(b => !bf || b.status === bf);
-    $("builds").innerHTML = rows.length ? rows.map(b => {
-      const took = b.attempts.reduce((s, a) => s + a.seconds, 0);
-      const tries = b.attempts.map(a => `${esc(a.harness)} ${passed(a) ? "passed" : a.exit === "timeout" ? "timed out" : "failed"}`).join(", then ");
-      return `<tr><td data-l="Job" class="wide"><b>${esc(label(b.key))}</b></td><td data-l="Result">${pill(b.status)}</td>
-        <td data-l="Attempts">${tries}</td><td data-l="Took" class="n">${dur(took)}</td>
-        <td data-l="Finished" class="n">${esc(when(b.finished))}</td><td data-l="Folder"><code>${esc(b.dir)}</code></td></tr>`;
-    }).join("") : `<tr><td colspan="6" class="empty">${S.builds.length ? "No builds match this filter." : "<strong>No builds yet</strong>Finished jobs are listed here, with the folder that holds each app."}</td></tr>`;
+    $("builds").innerHTML = rows.length ? rows.map(b => `<tr><td data-l="Job" class="wide"><b>${esc(label(b.key))}</b></td><td data-l="Result">${pill(b.status)}</td>
+        <td data-l="Steps">${cap(b.attempts.map(stepWord).join(", "))}</td><td data-l="Took" class="n">${dur(b.attempts.reduce((s, a) => s + a.seconds, 0))}</td>
+        <td data-l="Finished" class="n">${esc(when(b.finished))}</td><td data-l="Folder"><code>${esc(b.dir)}</code></td></tr>`).join("")
+      : `<tr><td colspan="6" class="empty">${S.builds.length ? "No builds match this filter." : "<strong>No builds yet</strong>Finished jobs are listed here, with every step they went through."}</td></tr>`;
   }
 
   function renderTrending() {
@@ -368,10 +422,10 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
 
   function render() {
     const nowT = Date.now();
-    renderRail(nowT); renderOverview(); renderLanes(nowT); renderAgents(); renderBuilds(); renderTrending();
+    renderRail(nowT); renderOverview(); renderLanes(nowT); renderLine(); renderTools(); renderBuilds(); renderTrending();
     if (!ideasDirty && document.activeElement !== $("ideas")) $("ideas").value = S.ideas;
     const ideaCount = S.ideas.split("\n").filter(l => l.trim() && !l.trim().startsWith("#")).length;
-    $("c-agents").textContent = `${S.tools.filter(t => t.ready).length}/${S.tools.length}`;
+    $("c-pipeline").textContent = `${S.pipeline.roles.filter(r => r.enabled || r.role === "builder").length} steps`;
     $("c-builds").textContent = S.builds.length || "";
     $("c-trending").textContent = S.repos || "";
     $("c-ideas").textContent = ideaCount || "";
@@ -389,7 +443,8 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
     }
   }
 
-  const dirtyAgents = () => { agentsDirty = true; $("agentmsg").textContent = "Unsaved changes"; $("agentmsg").className = "msg"; $("saveagents").disabled = $("discard").disabled = false; };
+  const dirty = (msg, ...btns) => { $(msg).textContent = "Unsaved changes"; $(msg).className = "msg"; for (const b of btns) $(b).disabled = false; };
+  const saved = (r, msg) => { $(msg).className = r.ok ? "msg" : "msg err"; $(msg).textContent = r.ok ? "Saved. Applies from the next job." : r.error; };
 
   $("go").onclick = async () => {
     $("go").disabled = true;
@@ -399,34 +454,66 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
   };
   $("scan").onclick = async () => { $("scan").disabled = true; await post("/api/scan"); refresh(); };
 
-  $("agents").addEventListener("click", e => {
+  // assembly line
+  const lineChanged = () => { lineDirty = true; dirty("linemsg", "saveline", "discardline"); };
+  $("line").addEventListener("click", e => {
+    const b = e.target.closest("[data-open]");
+    if (!b) return;
+    open.has(b.dataset.open) ? open.delete(b.dataset.open) : open.add(b.dataset.open);
+    if (!line) return;
+    renderLine(true);
+    $("line").querySelector(`[data-open="${b.dataset.open}"]`).focus();
+  });
+  $("line").addEventListener("input", e => {
+    const t = e.target, d = t.dataset, i = +(d.on ?? d.tool ?? d.model ?? d.mins ?? d.prompt);
+    if (Number.isNaN(i)) return;
+    const r = line.roles[i];
+    if ("on" in d) r.enabled = t.checked;
+    if ("model" in d) r.model = t.value.trim();
+    if ("mins" in d) r.mins = t.value;
+    if ("prompt" in d) r.prompt = t.value;
+    if ("tool" in d) { r.tool = t.value; if (!r.tool) r.model = ""; lineChanged(); renderLine(true); $("line").querySelector(`[data-tool="${i}"]`).focus(); return; }
+    lineChanged();
+  });
+  $("rounds").oninput = () => { line.rounds = $("rounds").value; lineChanged(); };
+  $("saveline").onclick = async () => {
+    $("saveline").disabled = true;
+    const r = await post("/api/pipeline", {rounds: Math.round(+line.rounds), roles: line.roles.map(x => ({role: x.role, enabled: x.enabled,
+      tool: x.tool, model: x.model, timeout: x.mins ? Math.round(+x.mins * 60) : null, prompt: x.prompt}))});
+    saved(r, "linemsg");
+    if (r.ok) lineDirty = false; else $("saveline").disabled = false;
+    await refresh();
+    if (r.ok) renderLine(true);
+  };
+  $("discardline").onclick = () => { lineDirty = false; $("linemsg").textContent = ""; renderLine(true); };
+
+  // tools
+  const toolsChanged = () => { toolsDirty = true; dirty("toolmsg", "savetools", "discardtools"); };
+  $("tools").addEventListener("click", e => {
     const b = e.target.closest("[data-mv]");
     if (!b) return;
     const [i, d] = b.dataset.mv.split(":").map(Number);
-    [agents[i], agents[i + d]] = [agents[i + d], agents[i]];
-    dirtyAgents();
-    renderAgents();
-    $("agents").querySelector(`[data-mv="${i + d}:${d}"]:not(:disabled)`)?.focus();
+    [tools[i], tools[i + d]] = [tools[i + d], tools[i]];
+    toolsChanged();
+    renderTools(true);
+    $("tools").querySelector(`[data-mv="${i + d}:${d}"]:not(:disabled)`)?.focus();
   });
-  $("agents").addEventListener("input", e => {
-    const t = e.target, i = +(t.dataset.on ?? t.dataset.model ?? t.dataset.mins);
-    if (Number.isNaN(i)) return;
-    if ("on" in t.dataset) agents[i].enabled = t.checked;
-    if ("model" in t.dataset) agents[i].model = t.value.trim();
-    if ("mins" in t.dataset) agents[i].mins = t.value;
-    dirtyAgents();
+  $("tools").addEventListener("input", e => {
+    if (!("on" in e.target.dataset)) return;
+    tools[+e.target.dataset.on].enabled = e.target.checked;
+    toolsChanged();
   });
-  $("saveagents").onclick = async () => {
-    $("saveagents").disabled = true;
-    const r = await post("/api/tools", {tools: agents.map(t => ({name: t.name, enabled: t.enabled, model: t.model, timeout: t.mins ? Math.round(+t.mins * 60) : null}))});
-    $("agentmsg").className = r.ok ? "msg" : "msg err";
-    $("agentmsg").textContent = r.ok ? "Saved. Applies from the next job." : r.error;
-    if (r.ok) agentsDirty = false;
-    else $("saveagents").disabled = false;
-    refresh();
+  $("savetools").onclick = async () => {
+    $("savetools").disabled = true;
+    const r = await post("/api/tools", {tools: tools.map(t => ({name: t.name, enabled: t.enabled}))});
+    saved(r, "toolmsg");
+    if (r.ok) toolsDirty = false; else $("savetools").disabled = false;
+    await refresh();
+    if (r.ok) renderTools(true);
   };
-  $("discard").onclick = () => { agentsDirty = false; $("agentmsg").textContent = ""; renderAgents(); };
+  $("discardtools").onclick = () => { toolsDirty = false; $("toolmsg").textContent = ""; renderTools(true); };
 
+  // ideas
   $("ideas").oninput = () => { ideasDirty = true; $("saveideas").disabled = false; $("ideamsg").textContent = "Unsaved changes"; };
   $("saveideas").onclick = async () => {
     const r = await post("/api/ideas", {text: $("ideas").value});

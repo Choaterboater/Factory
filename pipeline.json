@@ -1,0 +1,18 @@
+{
+  "_comment": "The assembly line, in order. Each role is one step: tool is the AI tool that does it first (empty: any ready tool, taking turns), and the other ready tools back it up. model applies to that tool only. The tester and reviewer write a verdict; on FAIL the fixer fixes and they check again, up to rounds times. The builder cannot be switched off. The control panel edits all of this.",
+  "rounds": 3,
+  "roles": [
+    {"role": "planner", "enabled": true, "tool": "", "model": "", "timeout": 900, "output": "SPEC.md",
+     "prompt": "Write SPEC.md for this app, and no code. Include: what it does in one paragraph and who it is for; 3 to 6 features (keep it small enough to finish well); the language, framework and how it is run; and numbered acceptance criteria that a tester can check one by one."},
+    {"role": "builder", "enabled": true, "tool": "", "model": "", "timeout": 3600, "output": "",
+     "prompt": "Build the app described in SPEC.md (if there is no SPEC.md, build it from the job above). Keep it small, complete and working: no stubs, placeholders or TODOs. Make sure it installs and runs, add tests for your own code, and write README.md with the exact commands to install, run and test it."},
+    {"role": "tester", "enabled": true, "tool": "", "model": "", "timeout": 1800, "output": "TESTS.md",
+     "prompt": "Check the app against SPEC.md (or the job above if there is no SPEC.md). Do not trust what the code or README claims. Write automated tests for each acceptance criterion where the project keeps its tests, install what is needed, then run the build and every test. Do not change the app's code. Write TESTS.md: its first line is exactly PASS if the build works and every criterion passes, otherwise exactly FAIL. Then list each criterion with its result, and paste the output of any failure."},
+    {"role": "reviewer", "enabled": true, "tool": "", "model": "", "timeout": 1200, "output": "REVIEW.md",
+     "prompt": "Review the code as a strict senior engineer. Look for bugs, crashes on bad input, security holes (injection, secrets in the code, unsafe file or shell use), and parts of SPEC.md that were skipped or faked. Do not change the code. Write REVIEW.md: its first line is exactly PASS if nothing serious is wrong, otherwise exactly FAIL. Then a numbered list of problems, each with the file, the line and the fix needed. Style nitpicks never fail a review."},
+    {"role": "fixer", "enabled": true, "tool": "", "model": "", "timeout": 2400, "output": "",
+     "prompt": "Read TESTS.md and REVIEW.md and fix every problem they report, in the app's code. Do not weaken or delete a test to make it pass; if a test is wrong about SPEC.md, fix the test and say why. Run the tests. Then add to FIXES.md what you changed for each problem."},
+    {"role": "shipper", "enabled": true, "tool": "", "model": "", "timeout": 600, "output": "README.md",
+     "prompt": "The app has passed its tests and review. Make README.md accurate and complete: what the app does, the commands to install, run and test it, and what TESTS.md and REVIEW.md found. Delete scratch files, and any ref/ clone the app does not use. Do not change how the app works."}
+  ]
+}

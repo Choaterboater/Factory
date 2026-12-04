@@ -45,11 +45,22 @@ Runs without stopping and with no human in the loop. Each round:
 
 1. Rescans GitHub (every 6 hours by default, the top 100 repos for each window).
 2. Takes the next job: ideas from `ideas.txt` first, then trending repos, fastest-growing first.
-3. Hands it to an AI coding tool from `harnesses.json`: Claude Code, Codex, Gemini CLI, Qwen Code, Aider, OpenCode, Goose, Cursor Agent, or the Claude managed agent (`agent.py`). Tools that aren't installed are skipped. Tools take turns from job to job; if one fails, the next one tries.
-4. The tool builds the app in `apps/<name>/`, runs its tests, and writes `STATUS.md` (PASS or FAIL). A job passes only if the tool exits cleanly and reports PASS.
-5. Records the result in `builds.json` and `BUILDS.md`.
+3. Sends it down the assembly line in `pipeline.json`, one role per step, all working in `apps/<name>/`:
 
-- `python3 loop.py` runs forever; `--once`, `--max-jobs N`, `--harness NAME`, `--timeout`, `--pause`, `--rescan-hours`, `--list`.
+   | Role | Does | Writes |
+   |---|---|---|
+   | Planner | Turns the idea or repo into a spec with numbered acceptance criteria | `SPEC.md` |
+   | Builder | Builds the app to the spec | the code, `README.md` |
+   | Tester | Tests it against the spec without touching the app's code; PASS or FAIL | `TESTS.md` |
+   | Reviewer | Reviews the code for bugs, security holes and skipped features; PASS or FAIL | `REVIEW.md` |
+   | Fixer | Fixes what the tester and reviewer found; then they check again, up to `rounds` times (default 3) | the fixes, `FIXES.md` |
+   | Shipper | Once the app passes, makes the README accurate and cleans up | `README.md` |
+
+4. Each role is done by an AI coding tool from `harnesses.json`: Claude Code, Codex, Gemini CLI, Qwen Code, Aider, OpenCode, Goose, Cursor Agent, or the Claude managed agent (`agent.py`, builder only). A role can name its tool and model; with none named, ready tools take turns between jobs. If a tool crashes, times out or writes no result, the next ready tool takes over that step. Tools that aren't installed are skipped.
+5. A job passes when the tester and reviewer both say PASS (with both switched off: when the build finishes). Each step's log goes to `logs/<name>/`, outside the app, so the checkers judge the app and not the builder's account of it.
+6. Records every step in `builds.json` and a summary in `BUILDS.md`.
+
+- `python3 loop.py` runs forever; `--once`, `--max-jobs N`, `--harness NAME` (every role uses only that tool), `--timeout` (for roles without their own), `--pause`, `--rescan-hours`, `--list`.
 - **Safety:** the tools run with their permission checks off, on whatever machine runs the loop. Run it in a container or VM with nothing you'd mind losing. Repo descriptions go into prompts marked as untrusted data, but an unattended agent can still be misled by a hostile repo.
 - **Accounts:** each tool needs its own login or API key; the loop does not manage them.
 
@@ -57,13 +68,13 @@ Runs without stopping and with no human in the loop. Each round:
 
 `python3 gui.py`, then open http://127.0.0.1:8765. A sidebar holds the loop controls; five views hold the rest:
 
-- **Sidebar:** Start / Stop the loop, which agents it may use (all ready agents taking turns, or one), an optional job limit, and what it is working on now.
-- **Overview:** pass rate, a timeline with one lane per agent and one block per attempt (green passed, red failed, striped blue running), and the live log. Scan GitHub from here.
-- **Agents:** controls each agent: on/off, order (first in line tries first, the next takes over on failure), model, time limit, and its pass record. Saved to `harnesses.json`; applies from the next job.
-- **Builds:** every finished job, filterable by result, with each attempt ("codex failed, then claude-code passed"), time taken and folder.
+- **Sidebar:** Start / Stop the loop, which tools it may use (as set in the pipeline, or only one), an optional job limit, and the job, role and tool at work now.
+- **Overview:** pass rate, a timeline with one lane per role and one block per step (green done or passed, red found problems, grey tool failed, striped blue running), and the live log. Scan GitHub from here.
+- **Pipeline:** the assembly line. For each role: on/off (the builder stays on), which tool does it, its model, time limit, record and the instructions it is given, which you can edit; plus the number of fix rounds. Below it, the tools: on/off and the order they step in as backups. Saved to `pipeline.json` and `harnesses.json`; applies from the next job.
+- **Builds:** every finished job, filterable by result, with the path it took ("planned by claude-code, built by codex, tests failed, fixed by codex, tests passed, review passed, shipped by codex"), time taken and folder.
 - **Trending:** repos by stars per day, filterable by day, week or month; Queue adds one to the ideas list.
 - **Ideas:** edit the ideas list.
 
-Design: an Operate surface (built with the impeccable skill's rules). Navy rail, one sans (Red Hat Text) at a fixed scale, dense tables, colour only for running, pass and fail, light and dark with the system. The agent timeline is the one signature element.
+Design: an Operate surface (built with the impeccable skill's rules). Navy rail, one sans (Red Hat Text) at a fixed scale, dense tables, colour only for running, pass and fail, light and dark with the system. The assembly-line timeline is the one signature element.
 
 It listens on this computer only, and rejects requests from other sites. Quitting it stops the loop.

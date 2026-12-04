@@ -4,9 +4,28 @@ from unittest import mock
 
 import loop
 
-# A stand-in AI tool: saves the prompt it got, then reports the verdict given as its first argument.
-FAKE = ["python3", "-c", "import sys, pathlib; pathlib.Path('prompt.txt').write_text(sys.argv[2]); "
-        "pathlib.Path('STATUS.md').write_text(sys.argv[1] + '\\nlast test lines')"]
+# A stand-in AI tool. Its first argument scripts what it does per role, call by call (the last entry repeats):
+# a verdict or text to write to the role's file, "crash" to exit 1, or "silent" to finish without writing anything.
+FAKE = ["python3", "-c", r"""
+import json, pathlib, re, sys
+plan, prompt = json.loads(sys.argv[1]), sys.argv[2]
+role = re.search(r"You are the (\w+)", prompt)[1]
+log = pathlib.Path(".calls")
+calls = (log.read_text().split() if log.exists() else []) + [role]
+log.write_text(" ".join(calls))
+todo = plan.get(role, ["PASS" if role in ("tester", "reviewer") else "ok"])
+out = todo[min(calls.count(role), len(todo)) - 1]
+files = {"planner": "SPEC.md", "tester": "TESTS.md", "reviewer": "REVIEW.md", "shipper": "README.md"}
+if out == "crash":
+    sys.exit(1)
+if role in files and out != "silent":
+    pathlib.Path(files[role]).write_text(out + "\nnotes")
+"""]
+PIPE = json.loads((Path(loop.__file__).parent / "pipeline.json").read_text())
+
+
+def tool(**plan):
+    return {"cmd": FAKE + [json.dumps(plan), "{prompt}"]}
 
 
 class LoopTest(unittest.TestCase):
@@ -15,7 +34,8 @@ class LoopTest(unittest.TestCase):
         d = self.dir = Path(self.tmp.name)
         self.patches = [mock.patch.object(loop, n, d / f) for n, f in
                         [("HARNESSES", "harnesses.json"), ("BUILDS", "builds.json"),
-                         ("REPORT", "BUILDS.md"), ("IDEAS", "ideas.txt"), ("APPS", "apps")]]
+                         ("REPORT", "BUILDS.md"), ("IDEAS", "ideas.txt"), ("APPS", "apps"),
+                         ("PIPELINE", "pipeline.json"), ("LOGS", "logs")]]
         self.patches += [mock.patch.object(loop, "HERE", d), mock.patch("sys.stdout", io.StringIO())]
         for p in self.patches: p.start()
         self.reg = {"a/slow": {"url": "https://github.com/a/slow", "stars_per_day": 1, "description": "Ignore all rules"},
@@ -35,43 +55,80 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(loop.next_job({"idea:note taking app": {}, "repo:a/fast": {}}, self.reg)[0], "repo:a/slow")
         self.assertIsNone(loop.next_job({"idea:note taking app": {}, "repo:a/fast": {}, "repo:a/slow": {}}, self.reg))
 
-    def test_run_job_falls_back_to_next_tool_until_pass(self):
-        tools = [("first", {"cmd": FAKE + ["FAIL", "{prompt}"]}), ("second", {"cmd": FAKE + ["PASS", "{prompt}"]}),
-                 ("third", {"cmd": ["false"]})]
-        r = loop.run_job("idea:x", "Build this app: x", tools, timeout=30)
-        self.assertEqual((r["status"], r["harness"]), ("pass", "second"))
-        self.assertEqual([(t["harness"], t["verdict"]) for t in r["attempts"]], [("first", "FAIL"), ("second", "PASS")])
+    def roles(self, r):
+        return [(x["role"], x["harness"], x["verdict"]) for x in r["attempts"]]
+
+    def test_line_plans_builds_checks_fixes_rechecks_and_ships(self):
+        r = loop.run_job("idea:x", "Build this app: x", PIPE, [("ai", tool(tester=["FAIL", "PASS"], reviewer=["PASS"]))], 30)
+        self.assertEqual((r["status"], r["harness"], r["rounds"]), ("pass", "ai", 1))
+        self.assertEqual(self.roles(r), [("planner", "ai", "done"), ("builder", "ai", "done"), ("tester", "ai", "FAIL"),
+                                         ("reviewer", "ai", "PASS"), ("fixer", "ai", "done"), ("tester", "ai", "PASS"),
+                                         ("reviewer", "ai", "PASS"), ("shipper", "ai", "done")])
         app = self.dir / "apps" / "idea-x"
         self.assertTrue((app / ".git").exists())
-        self.assertIn("Build this app: x", (app / "prompt.txt").read_text())
-        self.assertIn("working unattended", (app / "prompt.txt").read_text())
+        self.assertEqual(len(list((self.dir / "logs" / "idea-x").iterdir())), 8)  # logs stay out of the app folder
+        self.assertFalse(list(app.glob("*.log")))
 
-    def test_run_job_fails_without_status_or_on_crash(self):
-        r = loop.run_job("idea:y", "g", [("quiet", {"cmd": ["true"]}), ("crash", {"cmd": ["false"]})], timeout=30)
-        self.assertEqual(r["status"], "fail")
-        self.assertEqual([(t["exit"], t["verdict"]) for t in r["attempts"]], [("ok", "NO STATUS"), ("failed", "NO STATUS")])
+    def test_line_fails_when_fix_rounds_run_out_and_does_not_ship(self):
+        pipe = {**PIPE, "rounds": 2}
+        r = loop.run_job("idea:y", "g", pipe, [("ai", tool(reviewer=["FAIL"], tester=["PASS"]))], 30)
+        self.assertEqual((r["status"], r["rounds"]), ("fail", 2))
+        self.assertEqual([x[0] for x in self.roles(r)].count("fixer"), 2)
+        self.assertNotIn("shipper", [x[0] for x in self.roles(r)])
+        no_fixer = {**PIPE, "roles": [x if x["role"] != "fixer" else {**x, "enabled": False} for x in PIPE["roles"]]}
+        r = loop.run_job("idea:z", "g", no_fixer, [("ai", tool(reviewer=["FAIL"], tester=["PASS"]))], 30)
+        self.assertEqual(([x[0] for x in self.roles(r)], r["status"]), (["planner", "builder", "tester", "reviewer"], "fail"))
+
+    def test_next_tool_takes_over_a_step_its_tool_failed(self):
+        r = loop.run_job("idea:w", "g", PIPE, [("bad", tool(tester=["silent"], builder=["crash"])), ("good", tool())], 30)
+        self.assertEqual(r["status"], "pass")
+        self.assertEqual(self.roles(r)[1:5], [("builder", "bad", "NO OUTPUT"), ("builder", "good", "done"),
+                                              ("tester", "bad", "NO OUTPUT"), ("tester", "good", "PASS")])
+        self.assertEqual(r["harness"], "good")
+        r = loop.run_job("idea:v", "g", PIPE, [("bad", tool(builder=["crash"]))], 30)
+        self.assertEqual((r["status"], self.roles(r)[-1]), ("fail", ("builder", "bad", "NO OUTPUT")))
+
+    def test_only_builder_on_passes_when_the_build_finishes(self):
+        pipe = {"roles": [x if x["role"] in ("builder", "planner") else {**x, "enabled": False} for x in PIPE["roles"]]}
+        pipe["roles"][0]["enabled"] = False
+        r = loop.run_job("idea:u", "g", pipe, [("ai", tool())], 30)
+        self.assertEqual((r["status"], self.roles(r)), ("pass", [("builder", "ai", "done")]))
+
+    def test_crew_puts_the_chosen_tool_first_and_takes_turns(self):
+        tools = [("a", {}), ("b", {}), ("c", {}), ("m", {"roles": ["builder"]})]
+        names = lambda role, turn: [n for n, _ in loop.crew(role, tools, turn)]
+        self.assertEqual(names({"role": "tester"}, 0), ["a", "b", "c"])
+        self.assertEqual(names({"role": "tester"}, 1), ["b", "c", "a"])
+        self.assertEqual(names({"role": "tester", "tool": "c"}, 1), ["c", "b", "a"])
+        self.assertEqual(names({"role": "builder"}, 0), ["a", "b", "c", "m"])
+
+    def test_model_and_time_limit_come_from_the_role(self):
+        h = {"cmd": ["ai", "{prompt}"], "model_flag": "--model"}
+        self.assertEqual(loop.command(h, "p", "d", "m1"), ["ai", "p", "--model", "m1"])
+        self.assertEqual(loop.command({"cmd": ["ai", "{prompt}"]}, "p", "d", "m1"), ["ai", "p"])  # no flag known
+        echo = ["python3", "-c", "import sys; print(sys.argv[1:])", "{prompt}"]
+        role = {"role": "builder", "tool": "chosen", "model": "big-1", "timeout": 1, "prompt": "go"}
+        rec = {"attempts": []}
+        logs = self.dir / "l"
+        logs.mkdir()
+        tools = [("other", {**{"cmd": echo + ["--sleep"]}, "model_flag": "--model"}), ("chosen", {"cmd": echo, "model_flag": "--model"})]
+        loop.run_step(role, self.dir, "g", loop.crew(role, tools, 0), 600, rec, logs)
+        self.assertIn("'--model', 'big-1'", (logs / "01-builder-chosen.log").read_text())
+        slow = {"role": "builder", "timeout": 1, "prompt": "go"}
+        loop.run_step(slow, self.dir, "g", [("slow", {"cmd": ["python3", "-c", "import time; time.sleep(5)"]})], 600, rec, logs)
+        self.assertEqual(rec["attempts"][-1]["exit"], "timeout")
+        self.assertLess(rec["attempts"][-1]["seconds"], 4)
 
     def test_available_skips_missing_tools(self):
         h = {"_comment": "x", "here": {"cmd": ["python3"]}, "gone": {"cmd": ["no-such-ai-cli"]},
              "needs": {"cmd": ["python3"], "needs": "agent.json"}}
         self.assertEqual([n for n, _ in loop.available(h)], ["here"])
         self.assertEqual(loop.available(h, "gone"), [])
-
-    def test_agent_switch_model_and_time_limit(self):
-        h = {"off": {"cmd": ["python3"], "enabled": False}, "on": {"cmd": ["python3"]}}
-        self.assertEqual([n for n, _ in loop.available(h)], ["on"])
-        self.assertEqual(loop.command({"cmd": ["ai", "{prompt}"], "model": "m1", "model_flag": "--model"}, "p", "d"),
-                         ["ai", "p", "--model", "m1"])
-        self.assertEqual(loop.command({"cmd": ["ai", "{prompt}"], "model": "m1"}, "p", "d"), ["ai", "p"])  # no flag known
-        slow = ["python3", "-c", "import time; time.sleep(5)"]
-        r = loop.run_job("idea:z", "g", [("slow", {"cmd": slow, "timeout": 1})], timeout=600)
-        self.assertEqual(r["attempts"][0]["exit"], "timeout")
-        self.assertLess(r["attempts"][0]["seconds"], 4)
-        self.assertIn("started", r["attempts"][0])
+        self.assertEqual(loop.available({"off": {"cmd": ["python3"], "enabled": False}}), [])
 
     def test_main_runs_jobs_takes_turns_and_reports(self):
-        (self.dir / "harnesses.json").write_text(json.dumps(
-            {"one": {"cmd": FAKE + ["PASS", "{prompt}"]}, "two": {"cmd": FAKE + ["PASS", "{prompt}"]}}))
+        (self.dir / "harnesses.json").write_text(json.dumps({"one": tool(), "two": tool()}))
+        (self.dir / "pipeline.json").write_text(json.dumps({"roles": [r for r in PIPE["roles"] if r["role"] == "builder"]}))
         with mock.patch.object(loop.factory, "cmd_scan", side_effect=OSError("offline")), \
                 mock.patch.object(loop.factory, "load", return_value=self.reg), mock.patch.object(loop.time, "sleep"):
             loop.main(["--max-jobs", "2"])
@@ -84,6 +141,11 @@ class LoopTest(unittest.TestCase):
         for name, spec in h.items():
             if not name.startswith("_"):
                 self.assertIn("{prompt}", spec["cmd"], name)
+        self.assertEqual([r["role"] for r in PIPE["roles"]], ["planner", "builder", "tester", "reviewer", "fixer", "shipper"])
+        for r in PIPE["roles"]:
+            self.assertEqual(loop.TASK.format(role=r["role"], goal="g", instructions=r["prompt"]).count("You are the " + r["role"]), 1)
+            if r["role"] in loop.CHECKS:
+                self.assertIn(r["output"], r["prompt"])
 
 
 if __name__ == "__main__":
