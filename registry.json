@@ -1,856 +1,1399 @@
 {
   "4lwayz/portwatch-vi": {
     "clone_url": "https://github.com/4lwayz/portwatch-vi.git",
+    "created_at": "2026-11-21T23:16:41Z",
     "description": "Does GTA VI run on PC yet? A live tracker of community recompilation and emulation efforts, updated daily.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-12-04T00:06:03Z",
+    "recipe": {
+      "build": "npm install",
+      "system": "node",
+      "test": ""
+    },
     "stars": 8361,
+    "stars_per_day": 692.6,
+    "topics": [],
     "url": "https://github.com/4lwayz/portwatch-vi"
   },
   "AFK-surf/xnulinux": {
     "clone_url": "https://github.com/AFK-surf/xnulinux.git",
+    "created_at": "2026-11-20T10:18:31Z",
     "description": "XNU as a loadable kernel module inside Linux (macOS personality for arm64 Linux)",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "NOASSERTION",
     "periods": [
       "monthly"
     ],
-    "stars": 5487,
+    "pushed_at": "2026-12-03T19:51:38Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "stars": 5488,
+    "stars_per_day": 403.2,
+    "topics": [],
     "url": "https://github.com/AFK-surf/xnulinux"
-  },
-  "ArcherEsteem/Desktop-Wallet-Heroes-Windows-Trainer": {
-    "clone_url": "https://github.com/ArcherEsteem/Desktop-Wallet-Heroes-Windows-Trainer.git",
-    "description": "Desktop Wallet Heroes Cheats provides Windows players with controls for coins, resources, hero upgrades, and gameplay speed.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
-    ],
-    "stars": 67,
-    "url": "https://github.com/ArcherEsteem/Desktop-Wallet-Heroes-Windows-Trainer"
   },
   "CabbirdAP/Kibo": {
     "clone_url": "https://github.com/CabbirdAP/Kibo.git",
+    "created_at": "2026-12-03T01:47:16Z",
     "description": "\u300a\u84dd\u8272\u661f\u539f: \u65c5\u8c23\u300b\u5f00\u6e90\u8f85\u52a9\u5de5\u5177 by Cabbird Team",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "AGPL-3.0",
     "periods": [
       "daily"
     ],
+    "pushed_at": "2026-12-03T01:49:16Z",
+    "recipe": {
+      "build": "cmake -B build && cmake --build build",
+      "system": "cmake",
+      "test": "ctest --test-dir build"
+    },
     "stars": 88,
-    "url": "https://github.com/CabbirdAP/Kibo"
-  },
-  "Centeraebarrow/evon-executor": {
-    "clone_url": "https://github.com/Centeraebarrow/evon-executor.git",
-    "description": "Evon Executor, evon executor, Evon Executor Windows, Evon Executor x64, Evon Executor 2026, Evon Executor Portable, Roblox Executor, Keyless Executor, Script Hub",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
+    "stars_per_day": 88.0,
+    "topics": [
+      "azur-promilia",
+      "azurpromilia",
+      "unity"
     ],
-    "stars": 66,
-    "url": "https://github.com/Centeraebarrow/evon-executor"
+    "url": "https://github.com/CabbirdAP/Kibo"
   },
   "DEEIX-AI/cpui": {
     "clone_url": "https://github.com/DEEIX-AI/cpui.git",
+    "created_at": "2026-11-28T09:44:59Z",
     "description": "Native desktop apps in Rust, rendered on the CPU.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-03T17:49:44Z",
     "stars": 554,
+    "stars_per_day": 98.3,
+    "topics": [
+      "cpui",
+      "framework",
+      "gui",
+      "icons",
+      "immediate-mode",
+      "rust",
+      "ui"
+    ],
     "url": "https://github.com/DEEIX-AI/cpui"
   },
   "Danil0v3s/ui-catalogue": {
     "clone_url": "https://github.com/Danil0v3s/ui-catalogue.git",
+    "created_at": "2026-11-29T19:24:44Z",
     "description": "",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "HTML",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-01T13:47:32Z",
     "stars": 596,
+    "stars_per_day": 140.8,
+    "topics": [],
     "url": "https://github.com/Danil0v3s/ui-catalogue"
   },
   "DitchProviderSnap/adbelabs": {
     "clone_url": "https://github.com/DitchProviderSnap/adbelabs.git",
+    "created_at": "2026-12-03T01:33:41Z",
     "description": "",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "",
     "periods": [
       "daily"
     ],
+    "pushed_at": "2026-12-03T01:34:05Z",
+    "recipe": {
+      "build": "npm install",
+      "system": "node",
+      "test": ""
+    },
     "stars": 103,
+    "stars_per_day": 103.0,
+    "topics": [
+      "acrobat-pro-dc-key",
+      "acroform",
+      "pdf-to-text",
+      "pythi",
+      "script"
+    ],
     "url": "https://github.com/DitchProviderSnap/adbelabs"
   },
   "EL4CTEO/fast-anything": {
     "clone_url": "https://github.com/EL4CTEO/fast-anything.git",
+    "created_at": "2026-11-21T14:40:27Z",
     "description": "Don't rewrite it in Rust. Rewrite the 5% that's slow: profile your app, port the hot functions with your coding agent, prove they behave the same. Python, JS/TS, Ruby, Java, Kotlin, Go, PHP, C/C++, C#, R.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "Apache-2.0",
     "periods": [
       "monthly"
     ],
-    "stars": 5830,
+    "pushed_at": "2026-12-03T19:47:49Z",
+    "recipe": {
+      "build": "cargo build --release",
+      "system": "cargo",
+      "test": "cargo test"
+    },
+    "stars": 5834,
+    "stars_per_day": 469.3,
+    "topics": [
+      "agent-skills",
+      "ai-agents",
+      "claude-code",
+      "claude-code-plugin",
+      "codex",
+      "developer-tools",
+      "ffi",
+      "mcp",
+      "mcp-server",
+      "napi-rs",
+      "nodejs",
+      "optimization",
+      "performance",
+      "profiler",
+      "pyo3",
+      "python",
+      "rewrite-it-in-rust",
+      "ruby",
+      "rust",
+      "typescript"
+    ],
     "url": "https://github.com/EL4CTEO/fast-anything"
   },
   "EchoStretch/kstuff-ng": {
     "clone_url": "https://github.com/EchoStretch/kstuff-ng.git",
+    "created_at": "2026-11-30T01:52:39Z",
     "description": "",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-03T18:05:37Z",
     "stars": 1048,
+    "stars_per_day": 264.4,
+    "topics": [],
     "url": "https://github.com/EchoStretch/kstuff-ng"
   },
   "EmberNetworkio/gcoin": {
     "clone_url": "https://github.com/EmberNetworkio/gcoin.git",
+    "created_at": "2026-12-03T15:33:11Z",
     "description": "Glow Coin (GCOIN) is a Quantumglow-inspired Solana prototype for signing, encrypting, and auditing off-chain receipts linked to public transactions.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "",
     "periods": [
       "daily"
     ],
+    "pushed_at": "2026-12-03T17:34:41Z",
+    "recipe": {
+      "build": "npm install",
+      "system": "node",
+      "test": "npm test"
+    },
     "stars": 86,
+    "stars_per_day": 86.0,
+    "topics": [],
     "url": "https://github.com/EmberNetworkio/gcoin"
   },
   "Eynnzerr/TelemetryCleaner": {
     "clone_url": "https://github.com/Eynnzerr/TelemetryCleaner.git",
+    "created_at": "2026-11-11T06:25:10Z",
     "description": "\u57fa\u4e8e Shizuku \u514d Root \u6e05\u9664\u56fd\u4ea7\u5b89\u5353 SystemHelper\u3001RegService \u7b49\u7cfb\u7edf\u9884\u88c5\u9690\u79c1\u6570\u636e\u6536\u96c6\u6a21\u5757",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Kotlin",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-12-02T06:15:18Z",
+    "recipe": {
+      "build": "./gradlew build",
+      "system": "gradle",
+      "test": "./gradlew test"
+    },
     "stars": 5289,
+    "stars_per_day": 232.2,
+    "topics": [],
     "url": "https://github.com/Eynnzerr/TelemetryCleaner"
   },
   "FrigadeHQ/yogurt": {
     "clone_url": "https://github.com/FrigadeHQ/yogurt.git",
+    "created_at": "2026-11-10T20:01:01Z",
     "description": "Private AI meeting notes that stay on your computer. No meeting bot. Free and open source for Mac, Windows and Linux. An alternative to Granola, Otter and Fireflies.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-12-04T00:37:19Z",
     "stars": 4161,
+    "stars_per_day": 179.3,
+    "topics": [
+      "ai-meeting-assistant",
+      "ai-notetaker",
+      "electron",
+      "granola-alternative",
+      "linux",
+      "llama-cpp",
+      "local-ai",
+      "local-first",
+      "macos",
+      "mcp",
+      "meeting-minutes",
+      "meeting-notes",
+      "offline-first",
+      "open-source",
+      "privacy",
+      "speech-to-text",
+      "transcription",
+      "whisper",
+      "whisper-cpp",
+      "windows"
+    ],
     "url": "https://github.com/FrigadeHQ/yogurt"
   },
   "Futureppo/fuck_baidunetdisk": {
     "clone_url": "https://github.com/Futureppo/fuck_baidunetdisk.git",
+    "created_at": "2026-11-30T11:52:19Z",
     "description": "\u53bb\u4f60\u5988\u7684\u9650\u901f\uff0c\u767e\u5ea6\u7f51\u76d8\u4e0d\u9650\u901f\u4e0b\u8f7d\uff01",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Go",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "NOASSERTION",
     "periods": [
       "weekly"
     ],
-    "stars": 789,
+    "pushed_at": "2026-12-03T13:04:17Z",
+    "stars": 791,
+    "stars_per_day": 223.0,
+    "topics": [
+      "baidu",
+      "baidu-api",
+      "baidu-netdisk",
+      "baidu-pan",
+      "baidunetdisk",
+      "baidupan"
+    ],
     "url": "https://github.com/Futureppo/fuck_baidunetdisk"
   },
   "Hut-hzf/ung220z-tool": {
     "clone_url": "https://github.com/Hut-hzf/ung220z-tool.git",
+    "created_at": "2026-11-15T11:16:46Z",
     "description": "ung220z-tool \u662f\u4e00\u4e2a\u9488\u5bf9 UNG220Z\uff0c\u53e6\u542b\u4e2d\u5174/\u70fd\u706b/\u534e\u4e3a/\u4e5d\u8054\u591a\u5382\u5546\u9002\u914d\u3001\u56fa\u4ef6\u6307\u7eb9\u8bc6\u522b\u4e0e\u5206\u5bb6\u65cf\u6392\u969c\u5efa\u8bae\u7684\u4e00\u952e\u51ed\u636e\u63d0\u53d6\u5de5\u5177\uff0c\u4ec5\u9650\u5728\u4f60\u81ea\u5df1\u7684\u8bbe\u5907\u4e0a\u7528\u4e8e\u627e\u56de\u5fd8\u8bb0\u7684\u7ba1\u7406\u5bc6\u7801\u3001\u8fc1\u79fb\u5bbd\u5e26\u914d\u7f6e\u6216\u5b89\u5168\u81ea\u67e5\u3002",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-11-29T07:19:49Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
     "stars": 7132,
+    "stars_per_day": 384.0,
+    "topics": [],
     "url": "https://github.com/Hut-hzf/ung220z-tool"
   },
   "JenkinWoo/sheeridVerify": {
     "clone_url": "https://github.com/JenkinWoo/sheeridVerify.git",
+    "created_at": "2026-11-06T09:28:09Z",
     "description": "",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "ISC",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-11-06T09:54:37Z",
+    "recipe": {
+      "build": "npm install",
+      "system": "node",
+      "test": "npm test"
+    },
     "stars": 4837,
+    "stars_per_day": 175.0,
+    "topics": [],
     "url": "https://github.com/JenkinWoo/sheeridVerify"
   },
   "KeyStormFluctuate/PClabs": {
     "clone_url": "https://github.com/KeyStormFluctuate/PClabs.git",
+    "created_at": "2026-12-03T01:32:57Z",
     "description": "",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "",
     "periods": [
       "daily"
     ],
+    "pushed_at": "2026-12-03T01:33:20Z",
+    "recipe": {
+      "build": "pip install -r requirements.txt",
+      "system": "python",
+      "test": "pytest"
+    },
     "stars": 270,
+    "stars_per_day": 270.0,
+    "topics": [
+      "gta-vi-pc"
+    ],
     "url": "https://github.com/KeyStormFluctuate/PClabs"
   },
   "Lightikindle/hunyuan3d-2-webui": {
     "clone_url": "https://github.com/Lightikindle/hunyuan3d-2-webui.git",
+    "created_at": "2026-12-03T14:54:22Z",
     "description": "Hunyuan3D 2 Webui, hunyuan3d 2 webui, Hunyuan3D 2 Webui Windows, Hunyuan3D 2 Webui x64, Hunyuan3D 2 Webui 2026, Hunyuan3D 2 Webui Portable, AI WebUI, Local AI, CUDA",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "daily"
     ],
+    "pushed_at": "2026-12-04T00:40:22Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
     "stars": 65,
+    "stars_per_day": 65.0,
+    "topics": [
+      "hunyuan3d-2-webui"
+    ],
     "url": "https://github.com/Lightikindle/hunyuan3d-2-webui"
   },
   "MiniMax-AI/MiniMax-M4": {
     "clone_url": "https://github.com/MiniMax-AI/MiniMax-M4.git",
+    "created_at": "2026-12-03T07:05:26Z",
     "description": "",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "",
     "periods": [
       "daily"
     ],
-    "stars": 364,
+    "pushed_at": "2026-12-03T15:25:16Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "stars": 367,
+    "stars_per_day": 367.0,
+    "topics": [],
     "url": "https://github.com/MiniMax-AI/MiniMax-M4"
-  },
-  "MinorCourier/steal-an-egg-script-x64": {
-    "clone_url": "https://github.com/MinorCourier/steal-an-egg-script-x64.git",
-    "description": "Steal An Egg Script, steal an egg script x64, Steal An Egg Script Windows, Steal An Egg Script x64, Steal An Egg Script 2026, Steal An Egg Script Portable, Roblox Executor, Keyless Executor, Script Hub",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
-    ],
-    "stars": 65,
-    "url": "https://github.com/MinorCourier/steal-an-egg-script-x64"
-  },
-  "MixQuartermaster/matcha-external-executor-pc": {
-    "clone_url": "https://github.com/MixQuartermaster/matcha-external-executor-pc.git",
-    "description": "Matcha External Executor, matcha external executor pc, Matcha External Executor Windows, Matcha External Executor x64, Matcha External Executor 2026, Matcha External Executor Portable, External Menu, Overlay, Mod Menu, x64 Menu, Roblox Executor, Keyless Executor, Script Hub",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
-    ],
-    "stars": 66,
-    "url": "https://github.com/MixQuartermaster/matcha-external-executor-pc"
   },
   "NebuSec/ArtexPot": {
     "clone_url": "https://github.com/NebuSec/ArtexPot.git",
+    "created_at": "2026-11-30T23:33:35Z",
     "description": "Honeypots that hack the hacking agent back",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "NOASSERTION",
     "periods": [
       "weekly"
     ],
-    "stars": 558,
+    "pushed_at": "2026-12-01T15:02:46Z",
+    "stars": 559,
+    "stars_per_day": 182.7,
+    "topics": [],
     "url": "https://github.com/NebuSec/ArtexPot"
-  },
-  "NightOfficer/rust-cheat": {
-    "clone_url": "https://github.com/NightOfficer/rust-cheat.git",
-    "description": "Rust External Menu Cheat, Rust External Menu Trainer, Cheat, Trainer, Cheat Menu, Rust External Menu, rust cheat, Rust External Menu Windows, Rust External Menu x64, Rust External Menu 2026, Rust External Menu Portable, Rust External, Rust Menu",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
-    ],
-    "stars": 66,
-    "url": "https://github.com/NightOfficer/rust-cheat"
   },
   "Nwflower/Reims-Go": {
     "clone_url": "https://github.com/Nwflower/Reims-Go.git",
+    "created_at": "2026-11-28T10:38:22Z",
     "description": "Portable GPU-accelerated macOS VM launcher for Windows. \u5728X86 Windows \u5e73\u53f0\u4e0a\u8fd0\u884c\u5e26\u56fe\u5f62\u52a0\u901f\u7684 macOS \u865a\u62df\u673a",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Go",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
-    "stars": 2026,
-    "url": "https://github.com/Nwflower/Reims-Go"
-  },
-  "OpenStonemason/melvor-idle-2-cheat-trainer": {
-    "clone_url": "https://github.com/OpenStonemason/melvor-idle-2-cheat-trainer.git",
-    "description": "Melvor Idle 2 Trainer Cheat, Melvor Idle 2 Trainer Trainer, Cheat, Trainer, Cheat Menu, Melvor Idle 2 Trainer, melvor idle 2 cheat trainer, Melvor Idle 2 Trainer Windows, Melvor Idle 2 Trainer x64, Melvor Idle 2 Trainer 2026, Melvor Idle 2 Trainer Portable",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
+    "pushed_at": "2026-12-03T18:01:46Z",
+    "stars": 2027,
+    "stars_per_day": 362.1,
+    "topics": [
+      "golang",
+      "gpu-acceleration",
+      "macos",
+      "qemu",
+      "reims-vgpu",
+      "virtual-machine",
+      "vulkan",
+      "wails",
+      "whpx",
+      "windows"
     ],
-    "stars": 65,
-    "url": "https://github.com/OpenStonemason/melvor-idle-2-cheat-trainer"
+    "url": "https://github.com/Nwflower/Reims-Go"
   },
   "Pinuoviaduct/deepfacelive-portable-x64": {
     "clone_url": "https://github.com/Pinuoviaduct/deepfacelive-portable-x64.git",
+    "created_at": "2026-12-03T14:42:17Z",
     "description": "DeepFaceLive Portable, deepfacelive portable x64, DeepFaceLive Portable Windows, DeepFaceLive Portable x64, DeepFaceLive Portable 2026, DeepFaceLive Portable Portable",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "daily"
     ],
+    "pushed_at": "2026-12-03T22:43:40Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
     "stars": 65,
+    "stars_per_day": 65.0,
+    "topics": [
+      "deepfacelive-portable-x64"
+    ],
     "url": "https://github.com/Pinuoviaduct/deepfacelive-portable-x64"
   },
   "QuixiAI/nvdriver": {
     "clone_url": "https://github.com/QuixiAI/nvdriver.git",
+    "created_at": "2026-11-27T20:42:34Z",
     "description": "",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "weekly",
       "monthly"
     ],
+    "pushed_at": "2026-12-04T00:47:19Z",
+    "recipe": {
+      "build": "cargo build --release",
+      "system": "cargo",
+      "test": "cargo test"
+    },
     "stars": 6325,
+    "stars_per_day": 1023.7,
+    "topics": [],
     "url": "https://github.com/QuixiAI/nvdriver"
   },
   "RMvdesi/obsidian-prism": {
     "clone_url": "https://github.com/RMvdesi/obsidian-prism.git",
+    "created_at": "2026-11-17T02:50:21Z",
     "description": "Optical UI, damped-spring choreography, 512K shallow-water vial, pixel mascots & dual-mode thought suite for Antigravity (GPL-3.0)",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "GPL-3.0",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-11-30T20:47:32Z",
     "stars": 4281,
+    "stars_per_day": 253.0,
+    "topics": [
+      "antigravity",
+      "desktop-customization",
+      "developer-tools",
+      "gplv3",
+      "optical-ui",
+      "spring-animation",
+      "theme",
+      "ui-theme",
+      "webgl2"
+    ],
     "url": "https://github.com/RMvdesi/obsidian-prism"
   },
   "RX-003/g1-multiline-research": {
     "clone_url": "https://github.com/RX-003/g1-multiline-research.git",
+    "created_at": "2026-12-03T15:07:52Z",
     "description": "Google One \u591a\u5546\u54c1\u8ba2\u9605\u94fe\u8def\u590d\u73b0\u7b14\u8bb0\uff1aAI \u53ef\u6267\u884c\u624b\u518c + \u8e29\u5751\u6e05\u5355",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Shell",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "daily"
     ],
-    "stars": 365,
+    "pushed_at": "2026-12-03T15:10:28Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "stars": 366,
+    "stars_per_day": 366.0,
+    "topics": [],
     "url": "https://github.com/RX-003/g1-multiline-research"
   },
   "ReTerryDavis/ReVIctory": {
     "clone_url": "https://github.com/ReTerryDavis/ReVIctory.git",
+    "created_at": "2026-11-27T20:34:18Z",
     "description": "",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-04T00:41:19Z",
     "stars": 718,
+    "stars_per_day": 116.1,
+    "topics": [],
     "url": "https://github.com/ReTerryDavis/ReVIctory"
   },
   "Reukix/Reloc": {
     "clone_url": "https://github.com/Reukix/Reloc.git",
+    "created_at": "2026-11-25T17:29:48Z",
     "description": "iOS accessory-level location simulator(iAP2 / MFi-v3 / NMEA)",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Swift",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "AGPL-3.0",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-11-30T07:42:12Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
     "stars": 4736,
+    "stars_per_day": 569.7,
+    "topics": [],
     "url": "https://github.com/Reukix/Reloc"
   },
   "Root0ne/gguf-radar": {
     "clone_url": "https://github.com/Root0ne/gguf-radar.git",
+    "created_at": "2026-11-27T16:43:35Z",
     "description": "Checks LLM model files for hidden malware and poisoned chat templates without running them, and builds clean copies of GGUF files.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-03T21:16:10Z",
     "stars": 649,
+    "stars_per_day": 102.3,
+    "topics": [
+      "ai-security",
+      "gguf",
+      "llm-security",
+      "malware-analysis",
+      "safetensors",
+      "supply-chain-security",
+      "yara"
+    ],
     "url": "https://github.com/Root0ne/gguf-radar"
-  },
-  "SensationBeatPlan/genshin-x64-mod-menu": {
-    "clone_url": "https://github.com/SensationBeatPlan/genshin-x64-mod-menu.git",
-    "description": "Genshin Impact Mod Menu Cheat, Genshin Impact Mod Menu Trainer, Cheat, Trainer, Cheat Menu, Genshin Impact Mod Menu, genshin x64 mod menu, Genshin Impact Mod Menu Windows, Genshin Impact Mod Menu x64, Genshin Impact Mod Menu 2026, Genshin Impact Mod Menu Portable, External Menu, Overlay, Mod Menu, x64 Menu",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
-    ],
-    "stars": 66,
-    "url": "https://github.com/SensationBeatPlan/genshin-x64-mod-menu"
-  },
-  "Skinandevastate/rob-run-cheat": {
-    "clone_url": "https://github.com/Skinandevastate/rob-run-cheat.git",
-    "description": "Rob Run Trainer Cheat, Rob Run Trainer Trainer, Cheat, Trainer, Cheat Menu, Rob Run Trainer, rob run cheat, Rob Run Trainer Windows, Rob Run Trainer x64, Rob Run Trainer 2026, Rob Run Trainer Portable",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
-    ],
-    "stars": 66,
-    "url": "https://github.com/Skinandevastate/rob-run-cheat"
-  },
-  "TriangleHelper/fish-it-roblox-script": {
-    "clone_url": "https://github.com/TriangleHelper/fish-it-roblox-script.git",
-    "description": "Fish It Roblox Script, fish it roblox script, Fish It Roblox Script Windows, Fish It Roblox Script x64, Fish It Roblox Script 2026, Fish It Roblox Script Portable, Roblox Executor, Keyless Executor, Script Hub",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
-    ],
-    "stars": 66,
-    "url": "https://github.com/TriangleHelper/fish-it-roblox-script"
-  },
-  "TurtleApplaud/valorant-external-x64-menu": {
-    "clone_url": "https://github.com/TurtleApplaud/valorant-external-x64-menu.git",
-    "description": "Valorant External Menu Cheat, Valorant External Menu Trainer, Cheat, Trainer, Cheat Menu, Valorant External Menu, valorant external x64 menu, Valorant External Menu Windows, Valorant External Menu x64, Valorant External Menu 2026, Valorant External Menu Portable, External Menu, Overlay, Mod Menu, x64 Menu, Valorant External, Valorant Menu",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
-    ],
-    "stars": 67,
-    "url": "https://github.com/TurtleApplaud/valorant-external-x64-menu"
-  },
-  "ViceExecutiveWrath/Desktop-Wallet-Heroes-Cheats": {
-    "clone_url": "https://github.com/ViceExecutiveWrath/Desktop-Wallet-Heroes-Cheats.git",
-    "description": "Desktop Wallet Heroes Cheats is a Windows trainer for adjusting coins, resources, hero upgrades, and game speed.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
-    ],
-    "stars": 67,
-    "url": "https://github.com/ViceExecutiveWrath/Desktop-Wallet-Heroes-Cheats"
   },
   "Wangdev0/ebti": {
     "clone_url": "https://github.com/Wangdev0/ebti.git",
+    "created_at": "2026-11-30T16:12:36Z",
     "description": "Open-source market event engine. Solana, Robinhood Chain, and file imports become one record: who, action, asset, time, and a proof you can recompute.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-01T10:49:09Z",
     "stars": 1160,
+    "stars_per_day": 344.6,
+    "topics": [
+      "blockchain",
+      "cli",
+      "cryptocurrency",
+      "defi",
+      "ethereum",
+      "market-data",
+      "open-source",
+      "solana",
+      "trading",
+      "typescript"
+    ],
     "url": "https://github.com/Wangdev0/ebti"
   },
   "WhiteBr1ck/agy-powertools": {
     "clone_url": "https://github.com/WhiteBr1ck/agy-powertools.git",
+    "created_at": "2026-11-16T21:35:31Z",
     "description": "Antigravity 2.0 \u539f\u751f\u754c\u9762\u589e\u5f3a\u63d2\u4ef6\uff1a\u754c\u9762\u6c49\u5316\u3001\u7c7b Codex \u7d27\u51d1\u6392\u7248\u4e0e\u9636\u6bb5\u6c47\u62a5\u3001\u4e0a\u4e0b\u6587\u4e0e\u7f13\u5b58\u76d1\u63a7\u3001\u4f1a\u8bdd\u5206\u652f\u53ca\u672c\u5730\u7528\u91cf\u9762\u677f",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "monthly"
     ],
-    "stars": 4319,
+    "pushed_at": "2026-12-03T14:25:54Z",
+    "stars": 4321,
+    "stars_per_day": 252.1,
+    "topics": [
+      "antigravity",
+      "antigravity-plugin",
+      "codex",
+      "telemetry",
+      "ui-enhancement"
+    ],
     "url": "https://github.com/WhiteBr1ck/agy-powertools"
-  },
-  "WidthCocoon34/Desktop-Wallet-Heroes-Trainer": {
-    "clone_url": "https://github.com/WidthCocoon34/Desktop-Wallet-Heroes-Trainer.git",
-    "description": "Desktop Wallet Heroes Trainer lets Windows players customize resource quantities, hero progression, and gameplay speed.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
-    ],
-    "stars": 67,
-    "url": "https://github.com/WidthCocoon34/Desktop-Wallet-Heroes-Trainer"
-  },
-  "Wyrmircrucible/Desktop-Wallet-Heroes-Game-Editor": {
-    "clone_url": "https://github.com/Wyrmircrucible/Desktop-Wallet-Heroes-Game-Editor.git",
-    "description": "Desktop Wallet Heroes Cheats is a single-player game editor for changing coins, resources, hero development, and speed on Windows.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
-    ],
-    "stars": 67,
-    "url": "https://github.com/Wyrmircrucible/Desktop-Wallet-Heroes-Game-Editor"
   },
   "XinaTian/MROffice": {
     "clone_url": "https://github.com/XinaTian/MROffice.git",
+    "created_at": "2026-11-10T17:54:07Z",
     "description": "MR Office is now part of MRNote \u2192 github.com/mrnote-ai/MRNote. The open-source editors closest to Microsoft Office (documents, spreadsheets, presentations, PDF, code) continue there with the MRNote AI workspace: notebooks, canvas, databases, calendar. Copilot edits real Word, Excel and PowerPoint files; MCP for Claude, ChatGPT, Codex.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "AGPL-3.0",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-12-03T22:04:29Z",
+    "recipe": {
+      "build": "npm install && npm run build",
+      "system": "node",
+      "test": ""
+    },
     "stars": 5024,
+    "stars_per_day": 215.7,
+    "topics": [
+      "ai",
+      "ai-agent",
+      "claude-code",
+      "codex",
+      "copilot",
+      "cursor",
+      "document-editor",
+      "docx",
+      "embed",
+      "excel",
+      "mcp",
+      "mcp-server",
+      "microsoft-office-alternative",
+      "office-suite",
+      "pdf-editor",
+      "powerpoint",
+      "pptx",
+      "spreadsheet",
+      "word",
+      "xlsx"
+    ],
     "url": "https://github.com/XinaTian/MROffice"
   },
   "ZiZc3/VI-Patch": {
     "clone_url": "https://github.com/ZiZc3/VI-Patch.git",
+    "created_at": "2026-11-27T02:41:47Z",
     "description": "VI patches for PS5",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-03T19:37:21Z",
     "stars": 1153,
+    "stars_per_day": 166.4,
+    "topics": [],
     "url": "https://github.com/ZiZc3/VI-Patch"
-  },
-  "alesha-pro/llm.asm": {
-    "clone_url": "https://github.com/alesha-pro/llm.asm.git",
-    "description": "Qwen3-0.6B inference (12 KB), bare-metal bootable OS (22 KB), and from-scratch Mini-GPT trainer with live Braille TUI (32 KB) in 100% pure x86-64 NASM assembly. Zero C, zero libc, zero dependencies.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "Assembly",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "monthly"
-    ],
-    "stars": 5548,
-    "url": "https://github.com/alesha-pro/llm.asm"
   },
   "antfu/img-auto-parallax": {
     "clone_url": "https://github.com/antfu/img-auto-parallax.git",
+    "created_at": "2026-11-30T07:59:14Z",
     "description": "An <img> drop-in WebComponent that brings any photo to life with depth and parallax effects, right on the device.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-03T02:48:14Z",
     "stars": 835,
-    "url": "https://github.com/antfu/img-auto-parallax"
-  },
-  "cpucryomancerflue/velocity-roblox-executor": {
-    "clone_url": "https://github.com/cpucryomancerflue/velocity-roblox-executor.git",
-    "description": "Velocity Roblox Executor, velocity roblox executor, Velocity Roblox Executor Windows, Velocity Roblox Executor x64, Velocity Roblox Executor 2026, Velocity Roblox Executor Portable, Roblox Executor, Keyless Executor, Script Hub",
-    "first_seen": "2026-12-04T00:56:29+00:00",
-    "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
-    "periods": [
-      "daily"
+    "stars_per_day": 225.1,
+    "topics": [
+      "depth-estimation",
+      "photo-gallery",
+      "vgpu",
+      "webcomponents",
+      "webgl",
+      "webgpu"
     ],
-    "stars": 66,
-    "url": "https://github.com/cpucryomancerflue/velocity-roblox-executor"
+    "url": "https://github.com/antfu/img-auto-parallax"
   },
   "dazacode/vilauncher": {
     "clone_url": "https://github.com/dazacode/vilauncher.git",
+    "created_at": "2026-11-27T01:11:31Z",
     "description": "VILauncher: install, update and play community game projects. You bring your own game build.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-03T05:04:00Z",
     "stars": 947,
+    "stars_per_day": 135.4,
+    "topics": [
+      "game-tools",
+      "gta",
+      "launcher",
+      "rockstar",
+      "rockstar-games",
+      "rockstargames",
+      "rust",
+      "tauri",
+      "windows"
+    ],
     "url": "https://github.com/dazacode/vilauncher"
   },
   "deepseek-ai/chat-demo": {
     "clone_url": "https://github.com/deepseek-ai/chat-demo.git",
+    "created_at": "2026-11-12T08:08:19Z",
     "description": "Chat Demo",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-11-24T11:20:28Z",
+    "recipe": {
+      "build": "pnpm install && pnpm run build",
+      "system": "node",
+      "test": ""
+    },
     "stars": 5635,
+    "stars_per_day": 259.6,
+    "topics": [],
     "url": "https://github.com/deepseek-ai/chat-demo"
   },
   "eikkapine/jaxe": {
     "clone_url": "https://github.com/eikkapine/jaxe.git",
+    "created_at": "2026-11-27T13:53:26Z",
     "description": "jaxe: Xbox Series compatibility layer, tuned for stable frame pacing. GPL-3.0.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-03T03:10:15Z",
     "stars": 1101,
+    "stars_per_day": 170.4,
+    "topics": [],
     "url": "https://github.com/eikkapine/jaxe"
   },
   "erkamyaman/rust-anything": {
     "clone_url": "https://github.com/erkamyaman/rust-anything.git",
+    "created_at": "2026-11-16T12:10:36Z",
     "description": "Rewrite your app in Rust, piece by piece, checked against the original at every step. Works with TypeScript, JavaScript, Python, Go, Ruby, Java, C, PHP, C#, Kotlin, PowerShell and Swift.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "Apache-2.0",
     "periods": [
       "monthly"
     ],
-    "stars": 13483,
+    "pushed_at": "2026-12-03T22:47:18Z",
+    "recipe": {
+      "build": "cargo build --release",
+      "system": "cargo",
+      "test": "cargo test"
+    },
+    "stars": 13484,
+    "stars_per_day": 769.0,
+    "topics": [
+      "agent-skills",
+      "claude-code",
+      "cli",
+      "code-migration",
+      "codex",
+      "ffi",
+      "golang",
+      "java",
+      "javascript",
+      "mcp",
+      "migration",
+      "napi",
+      "performance",
+      "porting",
+      "pyo3",
+      "python",
+      "rewrite",
+      "ruby",
+      "rust",
+      "typescript"
+    ],
     "url": "https://github.com/erkamyaman/rust-anything"
   },
   "ersinkoc/phonebox": {
     "clone_url": "https://github.com/ersinkoc/phonebox.git",
+    "created_at": "2026-11-07T16:45:16Z",
     "description": "Turn an old Android phone into a customizable desk panel and touch control deck for Windows, Linux and macOS. 124 widgets and 30 templates for system stats, AI coding, media and automation, in 13 languages. USB or paired Wi-Fi. No cloud required.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "monthly"
     ],
-    "stars": 11418,
+    "pushed_at": "2026-12-04T00:59:51Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "stars": 11421,
+    "stars_per_day": 433.5,
+    "topics": [
+      "android",
+      "claude-code",
+      "codex",
+      "dashboard",
+      "desk-panel",
+      "dotnet",
+      "home-assistant",
+      "linux",
+      "macos",
+      "old-phone",
+      "smart-stack",
+      "stream-deck",
+      "system-monitor",
+      "tailscale",
+      "webhooks",
+      "widgets",
+      "windows"
+    ],
     "url": "https://github.com/ersinkoc/phonebox"
   },
   "finiteloop/truss": {
     "clone_url": "https://github.com/finiteloop/truss.git",
+    "created_at": "2026-11-30T05:06:40Z",
     "description": "Truss is a programming language designed for agent-written software",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-03T09:57:50Z",
     "stars": 735,
+    "stars_per_day": 192.0,
+    "topics": [],
     "url": "https://github.com/finiteloop/truss"
   },
   "firecrawl/yoji": {
     "clone_url": "https://github.com/firecrawl/yoji.git",
+    "created_at": "2026-11-27T22:17:06Z",
     "description": "yoji is a minimal agentic workspace that organizes everything you need in one place, so you can stay focused on what matters.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-03T16:38:16Z",
     "stars": 583,
+    "stars_per_day": 95.4,
+    "topics": [],
     "url": "https://github.com/firecrawl/yoji"
   },
   "forguse/ref-to-pptx-skill": {
     "clone_url": "https://github.com/forguse/ref-to-pptx-skill.git",
+    "created_at": "2026-11-28T02:11:59Z",
     "description": "Ref-to-PPTX \u00b7 \u4ece\u89c6\u89c9\u53c2\u8003\u62c6\u89e3\u5230\u53ef\u7f16\u8f91 PowerPoint \u7684\u5236\u4f5c Skill",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-01T04:20:37Z",
     "stars": 548,
+    "stars_per_day": 92.1,
+    "topics": [],
     "url": "https://github.com/forguse/ref-to-pptx-skill"
   },
   "gary23w/f-ck_data_brokers": {
     "clone_url": "https://github.com/gary23w/f-ck_data_brokers.git",
+    "created_at": "2026-11-26T17:53:07Z",
     "description": "f*ck_data_brokers.py is a free, open-source Python script that sends opt-out and deletion requests to data brokers on your behalf.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "monthly"
     ],
-    "stars": 4373,
+    "pushed_at": "2026-12-04T00:00:52Z",
+    "recipe": {
+      "build": "pip install -e .",
+      "system": "python",
+      "test": "pytest"
+    },
+    "stars": 4375,
+    "stars_per_day": 599.6,
+    "topics": [
+      "ccpa",
+      "cli",
+      "data-brokers",
+      "data-deletion",
+      "gdpr",
+      "lgpd",
+      "mcp",
+      "mcp-server",
+      "opt-out",
+      "personal-data",
+      "pipeda",
+      "privacy",
+      "privacy-tools",
+      "python"
+    ],
     "url": "https://github.com/gary23w/f-ck_data_brokers"
   },
   "gokayfem/glsl-studies": {
     "clone_url": "https://github.com/gokayfem/glsl-studies.git",
+    "created_at": "2026-11-27T09:15:43Z",
     "description": "454 procedural graphics studies in GLSL ES 3.00 for WebGL2, from woven cloth and animal fur to glacial terrain and atmospheric optics. Each study includes shader source and a rendered preview.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "GLSL",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "weekly"
     ],
-    "stars": 1156,
+    "pushed_at": "2026-11-30T13:13:54Z",
+    "stars": 1157,
+    "stars_per_day": 173.8,
+    "topics": [
+      "computer-graphics",
+      "fragment-shader",
+      "glsl",
+      "procedural-generation",
+      "procedural-materials",
+      "raymarching",
+      "shaders",
+      "signed-distance-functions",
+      "volume-rendering",
+      "webgl2"
+    ],
     "url": "https://github.com/gokayfem/glsl-studies"
   },
   "huami1314/GestaltX": {
     "clone_url": "https://github.com/huami1314/GestaltX.git",
+    "created_at": "2026-11-09T05:15:48Z",
     "description": "An MobileGestalt editor for iOS 27.x, featuring region-code tweaks, device presets, backups.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Swift",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "GPL-3.0",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-12-03T05:31:49Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
     "stars": 9288,
+    "stars_per_day": 374.2,
+    "topics": [],
     "url": "https://github.com/huami1314/GestaltX"
   },
   "jhaizhou-ops/S2Arm": {
     "clone_url": "https://github.com/jhaizhou-ops/S2Arm.git",
+    "created_at": "2026-11-08T05:49:46Z",
     "description": "Run your own Switch games natively on iPhone, iPad and Mac: game code rewritten to ARM64, graphics direct to Metal, one app for the whole library. Bring your own games and keys. \u628a\u4f60\u81ea\u5df1\u7684 Switch \u6e38\u620f\u539f\u751f\u5e26\u5230 iPhone / iPad / Mac\u3002",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C#",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "Apache-2.0",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-12-04T00:50:08Z",
     "stars": 4289,
+    "stars_per_day": 166.2,
+    "topics": [
+      "apple-silicon",
+      "arm64",
+      "game-porting",
+      "ios",
+      "ipados",
+      "macos",
+      "metal",
+      "s2arm",
+      "static-recompilation",
+      "switch"
+    ],
     "url": "https://github.com/jhaizhou-ops/S2Arm"
   },
   "krisgfx9/Wireless-Device-Battery-Monitor": {
     "clone_url": "https://github.com/krisgfx9/Wireless-Device-Battery-Monitor.git",
+    "created_at": "2026-11-16T19:28:29Z",
     "description": "Show the battery level of wireless mice, headsets, keyboards and controllers on the Windows 10/11 taskbar. Lightweight tray app, no vendor software needed. Supports Logitech, Razer, SteelSeries, Corsair, HyperX, Glorious, PS4/PS5 DualSense, Xbox and Bluetooth devices.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "GPL-3.0",
     "periods": [
       "monthly"
     ],
-    "stars": 6166,
+    "pushed_at": "2026-11-22T18:09:36Z",
+    "recipe": {
+      "build": "cmake -B build && cmake --build build",
+      "system": "cmake",
+      "test": "ctest --test-dir build"
+    },
+    "stars": 6167,
+    "stars_per_day": 357.9,
+    "topics": [],
     "url": "https://github.com/krisgfx9/Wireless-Device-Battery-Monitor"
   },
   "lobomfz/VIctory-xmem": {
     "clone_url": "https://github.com/lobomfz/VIctory-xmem.git",
+    "created_at": "2026-11-28T02:16:43Z",
     "description": "",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-03T21:42:00Z",
     "stars": 1865,
+    "stars_per_day": 313.6,
+    "topics": [],
     "url": "https://github.com/lobomfz/VIctory-xmem"
   },
   "luka0x12/Lyra": {
     "clone_url": "https://github.com/luka0x12/Lyra.git",
+    "created_at": "2026-12-02T20:52:39Z",
     "description": "A 326M-parameter decoder-only Transformer trained from scratch on 6.4B tokens using a single RTX 3060 Ti. Includes the full pretraining, SFT, and inference pipeline.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
-    "stars": 581,
+    "pushed_at": "2026-12-03T20:44:32Z",
+    "stars": 584,
+    "stars_per_day": 498.4,
+    "topics": [],
     "url": "https://github.com/luka0x12/Lyra"
   },
   "mocasus/unprompted": {
     "clone_url": "https://github.com/mocasus/unprompted.git",
+    "created_at": "2026-11-29T15:09:21Z",
     "description": "Art-directed web design engine & anti-slop filter for AI coding agents: 6 WCAG archetypes, Tailwind v4 & shadcn exporters, 25-rule CLI gate + auto-fixer, and 5-tool MCP server.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "weekly"
     ],
-    "stars": 600,
+    "pushed_at": "2026-12-02T16:00:45Z",
+    "stars": 601,
+    "stars_per_day": 136.3,
+    "topics": [
+      "accessibility",
+      "agent-skills",
+      "ai-agents",
+      "anti-slop",
+      "antigravity",
+      "claude-code",
+      "codex",
+      "cursor",
+      "cursor-rules",
+      "design-system",
+      "design-tokens",
+      "hermes-agent",
+      "mcp-server",
+      "openclaw",
+      "shadcn-ui",
+      "tailwindcss",
+      "ui-design",
+      "wcag",
+      "web-design"
+    ],
     "url": "https://github.com/mocasus/unprompted"
   },
   "mxhm11cr/WSM": {
     "clone_url": "https://github.com/mxhm11cr/WSM.git",
+    "created_at": "2026-12-02T08:36:55Z",
     "description": "Run macOS applications on your Windows desktop, with a background runtime and integrated app windows.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "",
     "periods": [
       "weekly"
     ],
-    "stars": 2202,
+    "pushed_at": "2026-12-03T22:04:09Z",
+    "stars": 2206,
+    "stars_per_day": 1311.0,
+    "topics": [],
     "url": "https://github.com/mxhm11cr/WSM"
   },
   "nexu-io/opengame": {
     "clone_url": "https://github.com/nexu-io/opengame.git",
+    "created_at": "2026-11-25T10:35:45Z",
     "description": "The Super Game Agent \u2014 ship your first $100K game with AI. Unity & Unreal for 20+ coding agents (Claude Code, Codex, DeepSeek) with 100+ viral games to remix. Publish 3D & mini-games to TapTap, WeChat, Douyin, Telegram & itch.io, and playable ads to 9 networks (AppLovin, Meta, TikTok & more).",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "Apache-2.0",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-12-04T00:55:11Z",
+    "recipe": {
+      "build": "npm install",
+      "system": "node",
+      "test": "npm test"
+    },
     "stars": 5213,
+    "stars_per_day": 606.2,
+    "topics": [
+      "agent-skills",
+      "ai-agents",
+      "ai-game-generator",
+      "claude-code",
+      "codex",
+      "deepseek",
+      "deepseek-harness",
+      "dsh",
+      "game-development",
+      "game-engine",
+      "indie-game",
+      "local-first",
+      "mcp",
+      "mini-games",
+      "playable-ads",
+      "threejs",
+      "unity",
+      "unreal-engine",
+      "vibe-coding",
+      "wechat-minigame"
+    ],
     "url": "https://github.com/nexu-io/opengame"
   },
   "paipiange/uncensored-nsfw-ai-zh": {
     "clone_url": "https://github.com/paipiange/uncensored-nsfw-ai-zh.git",
+    "created_at": "2026-12-01T11:45:03Z",
     "description": "\u65e0\u5ba1\u67e5 NSFW AI \u56fe\u50cf\u4e0e\u89c6\u9891\u5de5\u5177\u5bfc\u822a\uff08\u7b80\u4f53\u4e2d\u6587\u6c49\u5316\u7248\uff0c\u542b 54 \u6b3e\u5de5\u5177\u4e0e 8 \u6b3e\u7cbe\u9009\u6a21\u578b\u6559\u7a0b\uff0c18+\uff09",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "HTML",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-02T23:35:02Z",
     "stars": 1089,
+    "stars_per_day": 426.7,
+    "topics": [],
     "url": "https://github.com/paipiange/uncensored-nsfw-ai-zh"
   },
   "pithings/unkernel": {
     "clone_url": "https://github.com/pithings/unkernel.git",
+    "created_at": "2026-11-12T22:06:00Z",
     "description": "A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "GPL-2.0",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-12-03T12:48:34Z",
+    "recipe": {
+      "build": "pnpm install && pnpm run build",
+      "system": "node",
+      "test": "pnpm test"
+    },
     "stars": 6120,
+    "stars_per_day": 289.8,
+    "topics": [],
     "url": "https://github.com/pithings/unkernel"
   },
   "qubitsolana/solanaqubit": {
     "clone_url": "https://github.com/qubitsolana/solanaqubit.git",
+    "created_at": "2026-12-03T07:57:07Z",
     "description": "Solana Qubit payment backend, protected vault programs, and client SDK.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "daily"
     ],
+    "pushed_at": "2026-12-04T00:55:00Z",
+    "recipe": {
+      "build": "cargo build --release",
+      "system": "cargo",
+      "test": "cargo test"
+    },
     "stars": 148,
+    "stars_per_day": 148.0,
+    "topics": [],
     "url": "https://github.com/qubitsolana/solanaqubit"
   },
   "simplexai-labs/linger": {
     "clone_url": "https://github.com/simplexai-labs/linger.git",
+    "created_at": "2026-11-10T03:50:38Z",
     "description": "Linger is An Open-Source Personal Agent That Runs Fully on Your PC.  We aim to break Big Tech\u2019s grip on AI by bringing powerful local AI to everyday computers through efficient model\u2013harness co-design, so everyone can run their own.",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "NOASSERTION",
     "periods": [
       "monthly"
     ],
-    "stars": 6010,
+    "pushed_at": "2026-12-03T23:01:43Z",
+    "recipe": {
+      "build": "pnpm install && pnpm run build",
+      "system": "node",
+      "test": "pnpm test"
+    },
+    "stars": 6011,
+    "stars_per_day": 251.7,
+    "topics": [
+      "agent-teams",
+      "ai-agent",
+      "desktop-app",
+      "local-ai",
+      "local-llm",
+      "mcp",
+      "memory",
+      "open-source",
+      "personal-agent",
+      "polystrata",
+      "proactive-agent",
+      "proactive-ai",
+      "self-hosted",
+      "voice-assistant"
+    ],
     "url": "https://github.com/simplexai-labs/linger"
   },
   "tangerineturtle1/NX2navi": {
     "clone_url": "https://github.com/tangerineturtle1/NX2navi.git",
+    "created_at": "2026-11-07T10:01:23Z",
     "description": "",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "monthly"
     ],
+    "pushed_at": "2026-11-16T02:02:29Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
     "stars": 4353,
+    "stars_per_day": 163.5,
+    "topics": [],
     "url": "https://github.com/tangerineturtle1/NX2navi"
   },
   "wespreadjam/openaeo": {
     "clone_url": "https://github.com/wespreadjam/openaeo.git",
+    "created_at": "2026-11-29T19:24:32Z",
     "description": "",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "MIT",
     "periods": [
       "weekly"
     ],
+    "pushed_at": "2026-12-01T08:18:23Z",
     "stars": 817,
+    "stars_per_day": 193.0,
+    "topics": [],
     "url": "https://github.com/wespreadjam/openaeo"
   },
   "wrong-nebula/forma": {
     "clone_url": "https://github.com/wrong-nebula/forma.git",
+    "created_at": "2026-12-02T18:09:07Z",
     "description": "A 1.2 MB pure-Rust rewrite of headless Blender built for AI agents \u2014 3D B-rep modeling engine, CLI, and MCP server",
-    "first_seen": "2026-12-04T00:56:29+00:00",
+    "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:56:29+00:00",
+    "last_seen": "2026-12-04T00:59:57+00:00",
+    "license": "GPL-3.0",
     "periods": [
       "weekly",
       "monthly"
     ],
-    "stars": 5111,
+    "pushed_at": "2026-12-03T21:46:56Z",
+    "recipe": {
+      "build": "cargo build --release",
+      "system": "cargo",
+      "test": "cargo test"
+    },
+    "stars": 5122,
+    "stars_per_day": 3985.1,
+    "topics": [
+      "3d",
+      "3mf",
+      "ai-agents",
+      "cad",
+      "gltf",
+      "mcp",
+      "rust",
+      "step"
+    ],
     "url": "https://github.com/wrong-nebula/forma"
   }
 }
