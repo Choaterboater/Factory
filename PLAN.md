@@ -96,6 +96,12 @@ The **security** role is a code audit of the app the factory just built — our 
 
 Without the plugin the role still runs from the tool's own knowledge. Findings rated medium or above fail the app, so the fixer has to resolve them before it ships. Switch the role off in the panel if you only want the reviewer's lighter security pass.
 
+## Publish to GitHub (`github.py`)
+
+Off by default. When switched on (in the panel, or `"publish": {"enabled": true, "owner": "you"}` in `pipeline.json`), the loop publishes each finished job: it commits and pushes the app to its own GitHub repo named `app-<slug>` under your owner, then files a GitHub issue for every tester, reviewer and security finding, deduplicated by title (so a finding repeated across fix rounds is filed once; findings the fixer later resolved are still filed, since each round's report is kept). It needs the `gh` CLI signed in to an account that may create repos, and runs on the machine that runs the loop. Repos are private unless you clear that. Run it by hand on a built app with `python3 github.py apps/<name> --owner you`.
+
+Warning: with this on, an autonomous run creates one repo and many issues per app. Leave it off unless you want that.
+
 ## Control panel (`gui.py`)
 
 `python3 gui.py`, then open http://127.0.0.1:8765. A sidebar holds the loop controls; five views hold the rest:

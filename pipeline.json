@@ -94,5 +94,11 @@
       "output": "README.md",
       "prompt": "The app has passed its tests and review. Make README.md accurate and complete: what the app does, the commands to install, run and test it, and what TESTS.md and REVIEW.md found. Delete scratch files, and any ref/ clone the app does not use. Do not change how the app works."
     }
-  ]
+  ],
+  "publish": {
+    "enabled": false,
+    "owner": "",
+    "private": true,
+    "prefix": "app-"
+  }
 }

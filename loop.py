@@ -119,8 +119,11 @@ def run_step(role, dest, goal, tools, timeout, record, logs):
             verdict = first if first in ("PASS", "FAIL") else None
         elif exit_status == "ok" and (not out or (dest / out).exists()):
             verdict = "done"
-        record["attempts"].append({"role": name_, "harness": name, "started": started, "exit": exit_status,
-                                   "verdict": verdict or "NO OUTPUT", "seconds": round(time.time() - t)})
+        attempt = {"role": name_, "harness": name, "started": started, "exit": exit_status,
+                   "verdict": verdict or "NO OUTPUT", "seconds": round(time.time() - t)}
+        if name_ in CHECKS and out and (dest / out).exists():
+            attempt["report"] = (dest / out).read_text()[:8000]  # kept for the GitHub issue filer
+        record["attempts"].append(attempt)
         print(f"  {name_}: {name}: {exit_status}, {verdict or 'NO OUTPUT'}", flush=True)
         if verdict:
             return verdict
@@ -224,6 +227,10 @@ def main(argv=None):
             continue
         print(f"[{now()}] {key}", flush=True)
         builds[key] = run_job(key, goal, load_json(PIPELINE, {"roles": []}), tools, a.timeout, turn=len(builds))
+        pub = load_json(PIPELINE, {}).get("publish", {})
+        if pub.get("enabled") and pub.get("owner") and shutil.which("gh"):
+            import github  # local module; imported here to avoid a circular import at module load
+            print(f"  publishing to GitHub: {github.publish(builds[key], pub)}", flush=True)
         BUILDS.write_text(json.dumps(builds, indent=2) + "\n")
         REPORT.write_text(report(builds))
         done += 1

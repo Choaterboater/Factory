@@ -69,6 +69,9 @@ class LoopTest(unittest.TestCase):
         app = self.dir / "apps" / "idea-x"
         self.assertTrue((app / ".git").exists())
         self.assertEqual(len(list((self.dir / "logs" / "idea-x").iterdir())), 11)
+        reports = [x["report"].split("\n", 1)[0] for x in r["attempts"] if x["role"] == "tester"]
+        self.assertEqual(reports, ["FAIL", "PASS"])  # each check's report is kept for the GitHub issue filer
+        self.assertNotIn("report", next(x for x in r["attempts"] if x["role"] == "builder"))
         collect = loop.research.collect
         self.assertEqual(collect.call_args.args[:2], ("x", app / "research"))
         self.assertIsNone(collect.call_args.kwargs["repo"])  # logs stay out of the app folder

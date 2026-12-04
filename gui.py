@@ -7,7 +7,7 @@
 Start or stop the autonomous loop, set up the assembly line (which AI tool does each role, its model,
 time limit and instructions), scan GitHub, queue trending repos, edit ideas, and watch builds and the live log. Listens on this computer only (127.0.0.1).
 """
-import argparse, json, os, re, signal, subprocess, sys
+import argparse, json, os, re, shutil, signal, subprocess, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -122,7 +122,17 @@ def save_pipeline(body):
                 return f"{name}: unknown research source"
             row.update(days=days, sources=[x for x in research.SOURCES if x in sources])
         roles.append(row)
-    loop.PIPELINE.write_text(json.dumps({**pipe, "rounds": rounds, "roles": roles}, indent=2) + "\n")
+    out = {**pipe, "rounds": rounds, "roles": roles}
+    if "publish" in body:
+        pub = body["publish"] or {}
+        owner = str(pub.get("owner") or "").strip()
+        if owner and not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})", owner):
+            return "GitHub owner: letters, digits and hyphens only"
+        if pub.get("enabled") and not owner:
+            return "set a GitHub owner to publish to"
+        out["publish"] = {**pipe.get("publish", {}), "enabled": bool(pub.get("enabled")), "owner": owner,
+                          "private": bool(pub.get("private", True)), "prefix": pipe.get("publish", {}).get("prefix", "app-")}
+    loop.PIPELINE.write_text(json.dumps(out, indent=2) + "\n")
     return None
 
 
@@ -144,6 +154,7 @@ def state():
                    "has_model": bool(h.get("model_flag")), "roles": h.get("roles"), "program": h["cmd"][0]}
                   for n, h in harnesses.items() if not n.startswith("_")],
         "pipeline": loop.load_json(loop.PIPELINE, {"rounds": 0, "roles": []}),
+        "gh": bool(shutil.which("gh")),
         "sources": [{"name": n, "label": research.NAMES[n], "key": research.KEYS.get(n), "key_set": bool(os.environ.get(research.KEYS.get(n, "")))}
                     for n in research.SOURCES],
         "ideas": loop.IDEAS.read_text() if loop.IDEAS.exists() else "",

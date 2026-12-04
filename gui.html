@@ -216,6 +216,7 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
           <tbody id="line"></tbody>
         </table></div>
         <div class="sources" id="sources"></div>
+        <div class="sources" id="publish"></div>
         <div class="savebar"><label class="rounds" for="rounds">Fix rounds<input id="rounds" class="field num" type="number" min="0" max="10"></label><button class="btn primary" id="saveline" disabled>Save changes</button><button class="btn" id="discardline" disabled>Discard</button><span class="msg" id="linemsg" aria-live="polite"></span></div>
       </div>
       <div class="box">
@@ -387,6 +388,12 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
       <td data-l=""><button class="btn small" data-open="${esc(r.role)}" aria-expanded="${open.has(r.role)}">Instructions</button></td></tr>${
       open.has(r.role) ? `<tr class="detail"><td colspan="7" class="wide"><label>What the ${esc(r.role)} is told to do<textarea data-prompt="${i}" spellcheck="true">${esc(r.prompt)}</textarea></label></td></tr>` : ""}`;
     }).join("");
+    const pb = line.publish || {};
+    $("publish").innerHTML = `<h3>Publish to GitHub</h3>
+      <p class="meta">Off by default. When on, each finished app is pushed to its own GitHub repo and every tester, reviewer and security finding is filed there as an issue. Needs the gh CLI${S.gh ? "" : ", which was not found on this machine"}, signed in to an account that may create repos; it runs where loop.py runs.</p>
+      <label class="src"><input type="checkbox" class="switch" id="pub-on" ${pb.enabled ? "checked" : ""}><span>Publish apps and file an issue per finding</span></label>
+      <div class="days"><label for="pub-owner">GitHub owner</label><input class="field" id="pub-owner" value="${esc(pb.owner || "")}" placeholder="your-username" spellcheck="false" autocomplete="off" style="width:16em"></div>
+      <label class="src"><input type="checkbox" class="switch" id="pub-private" ${pb.private !== false ? "checked" : ""}><span>Make the repos private</span></label>`;
     const rr = line.roles.find(r => r.role === "researcher");
     $("sources").innerHTML = rr ? `<h3>Research sources</h3>
       <p class="meta">Collected before the researcher runs. Keys are read from the environment that gui.py and loop.py run in; a source without its key is skipped.</p>
@@ -491,6 +498,10 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
     lineChanged();
   });
   $("rounds").oninput = () => { line.rounds = $("rounds").value; lineChanged(); };
+  $("publish").addEventListener("input", e => {
+    line.publish = {...(line.publish || {}), enabled: $("pub-on").checked, owner: $("pub-owner").value.trim(), private: $("pub-private").checked};
+    lineChanged();
+  });
   $("sources").addEventListener("input", e => {
     const rr = line.roles.find(r => r.role === "researcher"), t = e.target;
     if (t.id === "days") rr.days = t.value;
@@ -502,7 +513,7 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
     $("saveline").disabled = true;
     const r = await post("/api/pipeline", {rounds: Math.round(+line.rounds), roles: line.roles.map(x => ({role: x.role, enabled: x.enabled,
       tool: x.tool, model: x.model, timeout: x.mins ? Math.round(+x.mins * 60) : null, prompt: x.prompt,
-      ...(x.role === "researcher" ? {days: Math.round(+x.days), sources: x.sources || []} : {})}))});
+      ...(x.role === "researcher" ? {days: Math.round(+x.days), sources: x.sources || []} : {})})), publish: line.publish});
     saved(r, "linemsg");
     if (r.ok) lineDirty = false; else $("saveline").disabled = false;
     await refresh();

@@ -103,6 +103,19 @@ class GuiTest(unittest.TestCase):
         self.assertEqual(self.req("POST", "/api/pipeline", {"rounds": 1, "roles": roles[1:]})[0], 400)
         self.assertEqual(json.loads(loop.PIPELINE.read_text()), saved)  # rejected saves change nothing
 
+    def test_save_publish_config(self):
+        pipe = self.req("GET", "/api/state")[1]["pipeline"]
+        keys = lambda r: ("role", "enabled", "tool", "model", "timeout", "prompt") + (("days", "sources") if r["role"] == "researcher" else ())
+        roles = [{k: r[k] for k in keys(r)} for r in pipe["roles"]]
+        body = {"rounds": pipe["rounds"], "roles": roles, "publish": {"enabled": True, "owner": "me-co", "private": False}}
+        self.assertEqual(self.req("POST", "/api/pipeline", body)[1], {"ok": True, "error": None})
+        pub = json.loads(loop.PIPELINE.read_text())["publish"]
+        self.assertEqual(pub, {"enabled": True, "owner": "me-co", "private": False, "prefix": "app-"})
+        self.assertEqual(self.req("GET", "/api/state")[1]["pipeline"]["publish"]["owner"], "me-co")
+        for bad in ({"enabled": True, "owner": ""}, {"enabled": False, "owner": "bad owner!"}):
+            self.assertEqual(self.req("POST", "/api/pipeline", {**body, "publish": bad})[0], 400)
+        self.assertIn("gh", self.req("GET", "/api/state")[1])
+
     def test_current_job_from_log(self):
         log = ["=== loop started x", "[2026-01-01T00:00:00Z] idea:todo app", "  tester: codex started",
                "  tester: codex: failed, NO OUTPUT", "  tester: claude-code started"]
