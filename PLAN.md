@@ -55,12 +55,15 @@ Runs without stopping and with no human in the loop. Each round:
 
 ## Control panel (`gui.py`)
 
-`python3 gui.py`, then open http://127.0.0.1:8765. One page to run the factory:
+`python3 gui.py`, then open http://127.0.0.1:8765. A sidebar holds the loop controls; five views hold the rest:
 
-- **Start / Stop** the autonomous loop, choosing an AI tool (or let installed tools take turns) and an optional job limit.
-- **Scan GitHub** to refresh trending repos.
-- **Live log**, **builds** (result, tool, tries, folder), and a strip showing every finished job as pass or fail.
-- **Ideas** editor, and a **Queue** button on each trending repo that adds it to the ideas list.
-- **AI tools** installed and missing.
+- **Sidebar:** Start / Stop the loop, which agents it may use (all ready agents taking turns, or one), an optional job limit, and what it is working on now.
+- **Overview:** pass rate, a timeline with one lane per agent and one block per attempt (green passed, red failed, striped blue running), and the live log. Scan GitHub from here.
+- **Agents:** controls each agent: on/off, order (first in line tries first, the next takes over on failure), model, time limit, and its pass record. Saved to `harnesses.json`; applies from the next job.
+- **Builds:** every finished job, filterable by result, with each attempt ("codex failed, then claude-code passed"), time taken and folder.
+- **Trending:** repos by stars per day, filterable by day, week or month; Queue adds one to the ideas list.
+- **Ideas:** edit the ideas list.
+
+Design: an Operate surface (built with the impeccable skill's rules). Navy rail, one sans (Red Hat Text) at a fixed scale, dense tables, colour only for running, pass and fail, light and dark with the system. The agent timeline is the one signature element.
 
 It listens on this computer only, and rejects requests from other sites. Quitting it stops the loop.

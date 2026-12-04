@@ -1,12 +1,12 @@
 {
-  "_comment": "AI coding tools the loop can use, in unattended mode. {prompt} is the task, {dir} the app folder (also the working directory). Tools that are not installed are skipped. Edit flags here if a tool changes them.",
-  "claude-code": {"cmd": ["claude", "-p", "{prompt}", "--dangerously-skip-permissions"]},
-  "codex": {"cmd": ["codex", "exec", "--full-auto", "--skip-git-repo-check", "{prompt}"]},
-  "gemini": {"cmd": ["gemini", "--yolo", "-p", "{prompt}"]},
-  "qwen-code": {"cmd": ["qwen", "--yolo", "-p", "{prompt}"]},
-  "aider": {"cmd": ["aider", "--yes-always", "--no-check-update", "--message", "{prompt}"]},
-  "opencode": {"cmd": ["opencode", "run", "{prompt}"]},
+  "_comment": "AI coding tools the loop can use, in unattended mode, tried in this order. {prompt} is the task, {dir} the app folder. Optional per tool: enabled (false to switch off), model + model_flag, timeout (seconds). Tools that are not installed are skipped. The control panel edits enabled, model, timeout and order.",
+  "claude-code": {"cmd": ["claude", "-p", "{prompt}", "--dangerously-skip-permissions"], "model_flag": "--model"},
+  "codex": {"cmd": ["codex", "exec", "--full-auto", "--skip-git-repo-check", "{prompt}"], "model_flag": "--model"},
+  "gemini": {"cmd": ["gemini", "--yolo", "-p", "{prompt}"], "model_flag": "--model"},
+  "qwen-code": {"cmd": ["qwen", "--yolo", "-p", "{prompt}"], "model_flag": "--model"},
+  "aider": {"cmd": ["aider", "--yes-always", "--no-check-update", "--message", "{prompt}"], "model_flag": "--model"},
+  "opencode": {"cmd": ["opencode", "run", "{prompt}"], "model_flag": "--model"},
   "goose": {"cmd": ["goose", "run", "-t", "{prompt}"]},
-  "cursor-agent": {"cmd": ["cursor-agent", "-p", "--force", "{prompt}"]},
+  "cursor-agent": {"cmd": ["cursor-agent", "-p", "--force", "{prompt}"], "model_flag": "--model"},
   "claude-managed": {"cmd": ["python3", "agent.py", "build", "{prompt}", "--out", "{dir}"], "cwd": "factory", "needs": "agent.json"}
 }

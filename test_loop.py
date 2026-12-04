@@ -57,6 +57,18 @@ class LoopTest(unittest.TestCase):
         self.assertEqual([n for n, _ in loop.available(h)], ["here"])
         self.assertEqual(loop.available(h, "gone"), [])
 
+    def test_agent_switch_model_and_time_limit(self):
+        h = {"off": {"cmd": ["python3"], "enabled": False}, "on": {"cmd": ["python3"]}}
+        self.assertEqual([n for n, _ in loop.available(h)], ["on"])
+        self.assertEqual(loop.command({"cmd": ["ai", "{prompt}"], "model": "m1", "model_flag": "--model"}, "p", "d"),
+                         ["ai", "p", "--model", "m1"])
+        self.assertEqual(loop.command({"cmd": ["ai", "{prompt}"], "model": "m1"}, "p", "d"), ["ai", "p"])  # no flag known
+        slow = ["python3", "-c", "import time; time.sleep(5)"]
+        r = loop.run_job("idea:z", "g", [("slow", {"cmd": slow, "timeout": 1})], timeout=600)
+        self.assertEqual(r["attempts"][0]["exit"], "timeout")
+        self.assertLess(r["attempts"][0]["seconds"], 4)
+        self.assertIn("started", r["attempts"][0])
+
     def test_main_runs_jobs_takes_turns_and_reports(self):
         (self.dir / "harnesses.json").write_text(json.dumps(
             {"one": {"cmd": FAKE + ["PASS", "{prompt}"]}, "two": {"cmd": FAKE + ["PASS", "{prompt}"]}}))

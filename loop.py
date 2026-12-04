@@ -55,10 +55,10 @@ def load_json(path, default):
 
 
 def available(harnesses, only=None):
-    """Installed tools, in config order: the program is on PATH and any file it needs exists."""
+    """Usable tools, in config order: switched on, the program is on PATH, and any file it needs exists."""
     out = []
     for name, h in harnesses.items():
-        if name.startswith("_") or (only and name != only):
+        if name.startswith("_") or (only and name != only) or h.get("enabled") is False:
             continue
         if shutil.which(h["cmd"][0]) and (not h.get("needs") or (HERE / h["needs"]).exists()):
             out.append((name, h))
@@ -80,6 +80,12 @@ def next_job(builds, reg):
     return None
 
 
+def command(h, prompt, dest):
+    """The tool's argv: its command with the prompt and folder filled in, plus its model flag when a model is set."""
+    cmd = [c.replace("{prompt}", prompt).replace("{dir}", str(dest)) for c in h["cmd"]]
+    return cmd + [h["model_flag"], h["model"]] if h.get("model") and h.get("model_flag") else cmd
+
+
 def run_job(key, goal, tools, timeout):
     """Give the job to each tool in turn until one reports PASS. Returns the build record."""
     dest = APPS / factory.slug(key)
@@ -89,14 +95,16 @@ def run_job(key, goal, tools, timeout):
     prompt = TASK.format(goal=goal)
     record = {"key": key, "dir": str(dest.relative_to(HERE)), "started": now(), "attempts": []}
     for name, h in tools:
-        cmd = [c.replace("{prompt}", prompt).replace("{dir}", str(dest)) for c in h["cmd"]]
         (dest / "STATUS.md").unlink(missing_ok=True)
-        t = time.time()
-        exit_status = factory.run_logged(cmd, HERE if h.get("cwd") == "factory" else dest, dest / f"{name}.log", timeout)
+        t, started = time.time(), now()
+        print(f"  {name} started", flush=True)
+        exit_status = factory.run_logged(command(h, prompt, dest), HERE if h.get("cwd") == "factory" else dest,
+                                         dest / f"{name}.log", h.get("timeout") or timeout)
         status_file = dest / "STATUS.md"
         verdict = status_file.read_text().split("\n", 1)[0].strip() if status_file.exists() else "NO STATUS"
         ok = exit_status == "ok" and verdict == "PASS"
-        record["attempts"].append({"harness": name, "exit": exit_status, "verdict": verdict, "seconds": round(time.time() - t)})
+        record["attempts"].append({"harness": name, "started": started, "exit": exit_status, "verdict": verdict,
+                                   "seconds": round(time.time() - t)})
         print(f"  {name}: {exit_status}, {verdict}", flush=True)
         if ok:
             break
@@ -129,7 +137,8 @@ def main(argv=None):
     tools = available(harnesses, a.harness)
     if a.list:
         for name in (n for n in harnesses if not n.startswith("_")):
-            print(f"{'installed' if any(n == name for n, _ in tools) else '-':<10} {name}")
+            on = any(n == name for n, _ in tools)
+            print(f"{'ready' if on else 'off' if harnesses[name].get('enabled') is False else '-':<6} {name}")
         return
     if not tools:
         sys.exit("no AI coding tool installed: install one listed in harnesses.json (e.g. claude, codex, gemini, aider)")
@@ -149,6 +158,11 @@ def main(argv=None):
             time.sleep(a.pause * 10)
             continue
         key, goal = job
+        tools = available(load_json(HARNESSES, {}), a.harness)  # settings changed in the panel apply from the next job
+        if not tools:
+            print("no AI tool is switched on and installed; waiting", flush=True)
+            time.sleep(a.pause * 10)
+            continue
         k = len(builds) % len(tools)  # take turns, so every installed tool gets used
         print(f"[{now()}] {key}", flush=True)
         builds[key] = run_job(key, goal, tools[k:] + tools[:k], a.timeout)

@@ -46,7 +46,8 @@ class GuiTest(unittest.TestCase):
         self.assertIn(b"Software Factory", page)
         status, s = self.req("GET", "/api/state")
         self.assertEqual((s["repos"], s["loop"]["running"], s["builds"]), (1, False, []))
-        self.assertEqual(s["tools"], [{"name": "py", "installed": True}, {"name": "gone", "installed": False}])
+        self.assertEqual([(t["name"], t["ready"], t["installed"], t["enabled"], t["has_model"]) for t in s["tools"]],
+                         [("py", True, True, True, False), ("gone", False, False, True, False)])
         self.assertEqual(s["trending"][0]["description"], "<script>x</script>")  # raw: the page escapes it
 
     def test_blocks_other_hosts_and_non_json_posts(self):
@@ -60,6 +61,28 @@ class GuiTest(unittest.TestCase):
         self.req("POST", "/api/ideas", {"append": True, "text": "second idea"})
         self.assertEqual((loop.IDEAS).read_text(), "first idea\nsecond idea\n")
         self.assertEqual(self.req("GET", "/api/state")[1]["ideas"], "first idea\nsecond idea\n")
+
+    def test_save_agents_order_switch_model_and_time_limit(self):
+        ok = [{"name": "gone", "enabled": True, "model": "", "timeout": None},
+              {"name": "py", "enabled": False, "model": "opus-5.5", "timeout": 1200}]
+        self.assertEqual(self.req("POST", "/api/tools", {"tools": ok}), (200, {"ok": True, "error": None}))
+        cfg = json.loads(loop.HARNESSES.read_text())
+        self.assertEqual(list(cfg), ["gone", "py"])
+        self.assertEqual(cfg["py"], {"cmd": ["python3"], "enabled": False, "model": "opus-5.5", "timeout": 1200})
+        tools = self.req("GET", "/api/state")[1]["tools"]
+        self.assertEqual([(t["name"], t["ready"], t["installed"]) for t in tools], [("gone", False, False), ("py", False, True)])
+        for bad in ([{**ok[0]}, {**ok[1], "model": "x; rm -rf /"}], [{**ok[0]}, {**ok[1], "timeout": 5}], [ok[0]]):
+            status, r = self.req("POST", "/api/tools", {"tools": bad})
+            self.assertEqual((status, r["ok"]), (400, False))
+        self.assertEqual(json.loads(loop.HARNESSES.read_text()), cfg)  # rejected saves change nothing
+
+    def test_current_job_from_log(self):
+        log = ["=== loop started x", "[2026-01-01T00:00:00Z] idea:todo app", "  codex started", "  codex: failed, NO STATUS",
+               "  claude-code started"]
+        self.assertEqual({k: v for k, v in gui.current(log).items() if k != "harness_started"},
+                         {"key": "idea:todo app", "started": "2026-01-01T00:00:00Z", "harness": "claude-code"})
+        self.assertNotIn("harness", gui.current(log + ["  claude-code: ok, PASS"]))
+        self.assertEqual(gui.current(log + ["=== loop started y"]), {})
 
     def test_start_and_stop_loop(self):
         self.assertTrue(self.req("POST", "/api/loop/start", {"harness": "py", "max_jobs": 2})[1]["ok"])
