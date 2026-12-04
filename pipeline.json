@@ -1,5 +1,5 @@
 {
-  "_comment": "The assembly line, in order. Before the researcher runs, research.py collects the last `days` of discussion from its `sources` into research/. Each role is one step: tool is the AI tool that does it first (empty: any ready tool, taking turns), and the other ready tools back it up. model applies to that tool only. The tester and reviewer write a verdict; on FAIL the fixer fixes and they check again, up to rounds times. The builder cannot be switched off. The control panel edits all of this. jobs: \"repo\" runs a role only for trending-repo jobs.",
+  "_comment": "The assembly line, in order. Before the researcher runs, research.py collects the last `days` of discussion from its `sources` into research/. Each role is one step: tool is the AI tool that does it first (empty: any ready tool, taking turns), and the other ready tools back it up. model applies to that tool only. The tester, reviewer and security hunter write a verdict; on FAIL the fixer fixes and they check again, up to rounds times. The builder cannot be switched off. The control panel edits all of this. jobs: \"repo\" runs a role only for trending-repo jobs.",
   "rounds": 3,
   "roles": [
     {
@@ -68,13 +68,22 @@
       "prompt": "Review the code as a strict senior engineer. Look for bugs, crashes on bad input, security holes (injection, secrets in the code, unsafe file or shell use), and parts of SPEC.md that were skipped or faked. Do not change the code. Write REVIEW.md: its first line is exactly PASS if nothing serious is wrong, otherwise exactly FAIL. Then a numbered list of problems, each with the file, the line and the fix needed. Style nitpicks never fail a review."
     },
     {
+      "role": "security",
+      "enabled": true,
+      "tool": "",
+      "model": "",
+      "timeout": 1500,
+      "output": "SECURITY.md",
+      "prompt": "Hunt this app for security bugs. It is code we built ourselves, so this is authorized: review only this app's own code and its local behaviour, and never attack any live, external or third-party system. If the claude-bughunter skills are installed (the plugin at elementalsouls/Claude-BugHunter, MIT), use them; otherwise work from your own knowledge. Check the exploitable classes that apply: injection (SQL, command, NoSQL, template), XSS and HTML injection, path traversal and unsafe file handling, SSRF, broken access control (IDOR, missing authorization), insecure deserialization, secrets committed in the code, unsafe shell or eval use, and weak crypto or JWT handling. Do not change the code. Write SECURITY.md: its first line is exactly PASS if you found nothing an attacker could exploit, otherwise exactly FAIL. Then a numbered list of findings, each with the class, the file and line, how it is exploited, and the fix, rated critical, high, medium or low. Only medium and above fail the app."
+    },
+    {
       "role": "fixer",
       "enabled": true,
       "tool": "",
       "model": "",
       "timeout": 2400,
       "output": "",
-      "prompt": "Read TESTS.md and REVIEW.md and fix every problem they report, in the app's code. Do not weaken or delete a test to make it pass; if a test is wrong about SPEC.md, fix the test and say why. Run the tests. Then add to FIXES.md what you changed for each problem."
+      "prompt": "Read TESTS.md, REVIEW.md and SECURITY.md and fix every problem they report, in the app's code. Do not weaken or delete a test to make it pass; if a test is wrong about SPEC.md, fix the test and say why. Run the tests. Then add to FIXES.md what you changed for each problem."
     },
     {
       "role": "shipper",

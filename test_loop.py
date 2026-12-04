@@ -13,9 +13,9 @@ role = re.search(r"You are the ([\w-]+)", prompt)[1]
 log = pathlib.Path(".calls")
 calls = (log.read_text().split() if log.exists() else []) + [role]
 log.write_text(" ".join(calls))
-todo = plan.get(role, ["PASS" if role in ("tester", "reviewer") else "ok"])
+todo = plan.get(role, ["PASS" if role in ("tester", "reviewer", "security") else "ok"])
 out = todo[min(calls.count(role), len(todo)) - 1]
-files = {"researcher": "RESEARCH.md", "reverse-engineer": "REVERSE.md", "planner": "SPEC.md", "tester": "TESTS.md", "reviewer": "REVIEW.md", "shipper": "README.md"}
+files = {"researcher": "RESEARCH.md", "reverse-engineer": "REVERSE.md", "security": "SECURITY.md", "planner": "SPEC.md", "tester": "TESTS.md", "reviewer": "REVIEW.md", "shipper": "README.md"}
 if out == "crash":
     sys.exit(1)
 if role in files and out != "silent":
@@ -60,14 +60,15 @@ class LoopTest(unittest.TestCase):
         return [(x["role"], x["harness"], x["verdict"]) for x in r["attempts"]]
 
     def test_line_plans_builds_checks_fixes_rechecks_and_ships(self):
-        r = loop.run_job("idea:x", "Build this app: x", PIPE, [("ai", tool(tester=["FAIL", "PASS"], reviewer=["PASS"]))], 30)
+        r = loop.run_job("idea:x", "Build this app: x", PIPE, [("ai", tool(tester=["FAIL", "PASS"], reviewer=["PASS"], security=["PASS"]))], 30)
         self.assertEqual((r["status"], r["harness"], r["rounds"]), ("pass", "ai", 1))
-        self.assertEqual(self.roles(r), [("researcher", "ai", "done"), ("planner", "ai", "done"), ("builder", "ai", "done"), ("tester", "ai", "FAIL"),
-                                         ("reviewer", "ai", "PASS"), ("fixer", "ai", "done"), ("tester", "ai", "PASS"),
-                                         ("reviewer", "ai", "PASS"), ("shipper", "ai", "done")])
+        self.assertEqual(self.roles(r), [("researcher", "ai", "done"), ("planner", "ai", "done"), ("builder", "ai", "done"),
+                                         ("tester", "ai", "FAIL"), ("reviewer", "ai", "PASS"), ("security", "ai", "PASS"),
+                                         ("fixer", "ai", "done"), ("tester", "ai", "PASS"), ("reviewer", "ai", "PASS"),
+                                         ("security", "ai", "PASS"), ("shipper", "ai", "done")])
         app = self.dir / "apps" / "idea-x"
         self.assertTrue((app / ".git").exists())
-        self.assertEqual(len(list((self.dir / "logs" / "idea-x").iterdir())), 9)
+        self.assertEqual(len(list((self.dir / "logs" / "idea-x").iterdir())), 11)
         collect = loop.research.collect
         self.assertEqual(collect.call_args.args[:2], ("x", app / "research"))
         self.assertIsNone(collect.call_args.kwargs["repo"])  # logs stay out of the app folder
@@ -75,13 +76,14 @@ class LoopTest(unittest.TestCase):
 
     def test_line_fails_when_fix_rounds_run_out_and_does_not_ship(self):
         pipe = {**PIPE, "rounds": 2}
-        r = loop.run_job("idea:y", "g", pipe, [("ai", tool(reviewer=["FAIL"], tester=["PASS"]))], 30)
+        r = loop.run_job("idea:y", "g", pipe, [("ai", tool(security=["FAIL"], reviewer=["PASS"], tester=["PASS"]))], 30)
         self.assertEqual((r["status"], r["rounds"]), ("fail", 2))
         self.assertEqual([x[0] for x in self.roles(r)].count("fixer"), 2)
+        self.assertEqual([x[0] for x in self.roles(r)].count("security"), 3)  # once a round
         self.assertNotIn("shipper", [x[0] for x in self.roles(r)])
         no_fixer = {**PIPE, "roles": [x if x["role"] != "fixer" else {**x, "enabled": False} for x in PIPE["roles"]]}
         r = loop.run_job("idea:z", "g", no_fixer, [("ai", tool(reviewer=["FAIL"], tester=["PASS"]))], 30)
-        self.assertEqual(([x[0] for x in self.roles(r)], r["status"]), (["researcher", "planner", "builder", "tester", "reviewer"], "fail"))
+        self.assertEqual(([x[0] for x in self.roles(r)], r["status"]), (["researcher", "planner", "builder", "tester", "reviewer", "security"], "fail"))
 
     def test_next_tool_takes_over_a_step_its_tool_failed(self):
         r = loop.run_job("idea:w", "g", PIPE, [("bad", tool(tester=["silent"], builder=["crash"])), ("good", tool())], 30)
@@ -156,7 +158,7 @@ class LoopTest(unittest.TestCase):
             if not name.startswith("_"):
                 self.assertIn("{prompt}", spec["cmd"], name)
         self.assertEqual([r["role"] for r in PIPE["roles"]], ["researcher", "reverse-engineer", "planner", "builder", "tester",
-                                                               "reviewer", "fixer", "shipper"])
+                                                               "reviewer", "security", "fixer", "shipper"])
         for r in PIPE["roles"]:
             self.assertEqual(loop.TASK.format(role=r["role"], goal="g", instructions=r["prompt"]).count("You are the " + r["role"]), 1)
             if r["role"] in loop.CHECKS:

@@ -51,7 +51,8 @@ class GuiTest(unittest.TestCase):
         self.assertEqual([(t["name"], t["ready"], t["installed"], t["enabled"], t["has_model"]) for t in s["tools"]],
                          [("py", True, True, True, False), ("gone", False, False, True, False)])
         self.assertEqual(s["trending"][0]["description"], "<script>x</script>")  # raw: the page escapes it
-        self.assertEqual([r["role"] for r in s["pipeline"]["roles"]][:3], ["researcher", "reverse-engineer", "planner"])
+        self.assertEqual([r["role"] for r in s["pipeline"]["roles"]], ["researcher", "reverse-engineer", "planner", "builder",
+                                                                      "tester", "reviewer", "security", "fixer", "shipper"])
         self.assertEqual({x["name"]: x["key"] for x in s["sources"]}["firecrawl"], "FIRECRAWL_API_KEY")
 
     def test_blocks_other_hosts_and_non_json_posts(self):

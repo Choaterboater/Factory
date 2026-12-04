@@ -208,7 +208,7 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
 
     <section class="view" id="v-pipeline" aria-labelledby="h-pipeline">
       <div class="head"><h1 id="h-pipeline">Pipeline</h1></div>
-      <p class="lede">Every job goes down this line in order. The researcher reads what people said about the topic recently, and for trending repos the reverse engineer takes the original apart; the planner builds the spec from both. The tester and reviewer each give a verdict; if either fails the app, the fixer fixes it and they check again, up to the number of fix rounds. A role with no tool chosen uses any ready tool, taking turns between jobs. If a tool fails at a step, the next ready tool takes over. Changes apply from the next job.</p>
+      <p class="lede">Every job goes down this line in order. The researcher reads what people said about the topic recently, and for trending repos the reverse engineer takes the original apart; the planner builds the spec from both. The tester, reviewer and security hunter each give a verdict; if any fails the app, the fixer fixes it and they check again, up to the number of fix rounds. A role with no tool chosen uses any ready tool, taking turns between jobs. If a tool fails at a step, the next ready tool takes over. Changes apply from the next job.</p>
       <div class="box">
         <div class="boxhead"><h2>Assembly line</h2><span class="meta">The builder can't be switched off</span></div>
         <div class="scroll"><table class="stack">
@@ -278,7 +278,8 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ");
   const ROLE = {researcher: "Reads recent talk about the topic: wants, pain points, rivals",
     "reverse-engineer": "Takes the trending repo apart (repo jobs only)", planner: "Writes the spec and acceptance criteria", builder: "Builds the app to the spec",
-    tester: "Tests it against the spec: PASS or FAIL", reviewer: "Reviews the code for bugs and security: PASS or FAIL",
+    tester: "Tests it against the spec: PASS or FAIL",
+    security: "Hunts the code for exploitable security bugs (claude-bughunter)", reviewer: "Reviews the code for bugs and security: PASS or FAIL",
     fixer: "Fixes what the tester and reviewer found", shipper: "Finishes the README once the app passes"};
   const DONE = {researcher: "researched", "reverse-engineer": "reverse engineered", planner: "planned", builder: "built", fixer: "fixed", shipper: "shipped"};
   // ok: step done or check passed; fail: a check found problems; err: the tool crashed, timed out or wrote nothing
@@ -413,7 +414,7 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
     const r = roleOf(a), k = kind(a);
     if (k === "err") return `${r} failed with ${esc(a.harness)}${a.exit === "timeout" ? " (timed out)" : ""}`;
     if (DONE[r]) return `${DONE[r]} by ${esc(a.harness)}`;
-    return `${r === "tester" ? "tests" : "review"} ${k === "fail" ? "failed" : "passed"}`;
+    return `${({tester: "tests", reviewer: "review", security: "security"})[r] || r} ${k === "fail" ? "failed" : "passed"}`;
   }
 
   function renderBuilds() {

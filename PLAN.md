@@ -55,7 +55,8 @@ Runs without stopping and with no human in the loop. Each round:
    | Builder | Builds the app to the spec | the code, `README.md` |
    | Tester | Tests it against the spec without touching the app's code; PASS or FAIL | `TESTS.md` |
    | Reviewer | Reviews the code for bugs, security holes and skipped features; PASS or FAIL | `REVIEW.md` |
-   | Fixer | Fixes what the tester and reviewer found; then they check again, up to `rounds` times (default 3) | the fixes, `FIXES.md` |
+   | Security | Hunts the code for exploitable bugs (injection, XSS, IDOR, SSRF, secrets, weak crypto…), using the claude-bughunter skills when installed; medium+ findings fail the app. PASS or FAIL | `SECURITY.md` |
+   | Fixer | Fixes what the tester, reviewer and security hunter found; then they check again, up to `rounds` times (default 3) | the fixes, `FIXES.md` |
    | Shipper | Once the app passes, makes the README accurate and cleans up | `README.md` |
 
    The researcher and reverse engineer help but aren't required: if no tool can finish them, the line goes on.
@@ -83,6 +84,17 @@ Before the researcher runs, the loop collects the last N days (default 30) of di
 | Bluesky | Posts | none |
 
 A source without its key is skipped, and one that fails (down, rate-limited) is noted while the rest still run. Set keys as environment variables where `gui.py` / `loop.py` run; they are never written to files. Everything collected is marked as untrusted internet content, and the researcher is told to use it as evidence only. Run it by hand with `python3 research.py "notes app" --days 30`.
+
+## Security bug hunt
+
+The **security** role is a code audit of the app the factory just built — our own code, authorized and defensive; it never touches live or external systems. It is strongest with the **claude-bughunter** plugin (MIT, by Sachin Sharma, https://github.com/elementalsouls/Claude-BugHunter), whose 85 skills auto-load by topic in Claude Code and cover the common vulnerability classes. Install it once in the tool that staffs this role:
+
+```text
+/plugin marketplace add elementalsouls/Claude-BugHunter
+/plugin install claude-bughunter@elementalsouls
+```
+
+Without the plugin the role still runs from the tool's own knowledge. Findings rated medium or above fail the app, so the fixer has to resolve them before it ships. Switch the role off in the panel if you only want the reviewer's lighter security pass.
 
 ## Control panel (`gui.py`)
 
