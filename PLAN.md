@@ -1,7 +1,7 @@
 # Software Factory: plan
 
 Goal: a pipeline that finds GitHub repos trending daily, weekly and monthly, adds them to a registry,
-sizes each one up, and gets them ready to build. It runs every day without anyone starting it.
+sizes each one up, and builds them. 
 
 ## Pipeline
 
@@ -13,14 +13,13 @@ sizes each one up, and gets them ready to build. It runs every day without anyon
 | 4. Fetch | `build` | Shallow-clone into `repos/`. | done (v1) |
 | 5. Recipe | `build` | Find the build system in the clone (Cargo, npm, Go, Python, Make, CMake, Docker…) and save its build and test commands to the registry. | done (v2) |
 | 6. Catalog | `report` | Write `CATALOG.md`: the top repos for each window, fastest-growing first, with language, license and build recipe. | done (v2) |
-| 7. Automate | GitHub Actions | Every day: scan, write the catalog, commit `registry.json` and `CATALOG.md`. | done (v2) |
 
 ## Decisions
-- **Recipes are recorded, not run.** These are unvetted repos, so the factory writes down how to build each one and a person chooses what to run.
+- **`build` runs untrusted code.** It runs each repo's build (npm scripts, build.rs, Makefiles) with a per-repo timeout and log. Run it in a throwaway machine or container.
 - **No new dependencies.** Python standard library and `git` only.
 - **No extra API calls per repo.** Profile data comes from the search results already fetched, and recipes come from files in the local clone, so a scan stays within GitHub's unauthenticated limits.
 
 ## Not included (add when needed)
-- Running builds or tests automatically (needs a sandbox).
+- Running tests (recipes record the test command; `build` does not run it).
 - A web dashboard (`CATALOG.md` renders on GitHub).
 - Better spam detection than the `.github`/fork/archived/keyword filter (keyword-stuffed "portable"/"webui" bait still gets through).
