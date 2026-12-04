@@ -90,18 +90,18 @@ class GuiTest(unittest.TestCase):
                          {"enabled": False, "tool": "py", "model": "opus-5.5", "timeout": 600, "output": "RESEARCH.md",
                           "days": 14, "sources": ["reddit", "github"]})  # kept in the standard order
         self.assertTrue(next(r for r in saved["roles"] if r["role"] == "builder")["enabled"])
-        for change, body in [("tool", {"tool": "nope"}), ("model", {"model": "x; rm -rf /"}), ("timeout", {"timeout": 5}),
-                             ("prompt", {"prompt": "short"})]:
-            bad = [{**roles[0], **body}] + roles[1:]
-            status, r = self.req("POST", "/api/pipeline", {"rounds": 1, "roles": bad})
-            self.assertEqual((status, r["ok"]), (400, False), change)
-        self.assertEqual(self.req("POST", "/api/pipeline", {"rounds": 99, "roles": roles})[0], 400)
-        for change in ({"days": 0}, {"sources": ["reddit", "myspace"]}, {"sources": "reddit"}):
-            bad = [{**r, **({"days": 30, "sources": ["reddit"]} if r["role"] == "researcher" else {}), **(change if r["role"] == "researcher" else {})}
-                   for r in roles]
-            self.assertEqual(self.req("POST", "/api/pipeline", {"rounds": 1, "roles": bad})[0], 400, change)
+        # it only guards against a broken config, not against the person running it:
+        # an empty prompt, a non-number, or a changed role set is refused; model/tool/length aren't policed
+        self.assertEqual(self.req("POST", "/api/pipeline", {"rounds": 1, "roles": [{**roles[0], "prompt": " "}] + roles[1:]})[0], 400)
+        self.assertEqual(self.req("POST", "/api/pipeline", {"rounds": "lots", "roles": roles})[0], 400)
         self.assertEqual(self.req("POST", "/api/pipeline", {"rounds": 1, "roles": roles[1:]})[0], 400)
         self.assertEqual(json.loads(loop.PIPELINE.read_text()), saved)  # rejected saves change nothing
+        # anything reasonable goes through: no model/tool/length policing, and unknown research sources are quietly dropped
+        self.assertEqual(self.req("POST", "/api/pipeline", {"rounds": 1,
+            "roles": [{**roles[0], "model": "any/model:1", "timeout": 5}] + roles[1:]})[1]["ok"], True)
+        over = [{**r, "sources": ["reddit", "myspace"]} if r["role"] == "researcher" else r for r in roles]
+        self.req("POST", "/api/pipeline", {"rounds": 1, "roles": over})
+        self.assertEqual(json.loads(loop.PIPELINE.read_text())["roles"][0]["sources"], ["reddit"])
 
     def test_save_publish_config(self):
         pipe = self.req("GET", "/api/state")[1]["pipeline"]
@@ -112,8 +112,7 @@ class GuiTest(unittest.TestCase):
         pub = json.loads(loop.PIPELINE.read_text())["publish"]
         self.assertEqual(pub, {"enabled": True, "owner": "me-co", "private": False, "prefix": "app-"})
         self.assertEqual(self.req("GET", "/api/state")[1]["pipeline"]["publish"]["owner"], "me-co")
-        for bad in ({"enabled": True, "owner": ""}, {"enabled": False, "owner": "bad owner!"}):
-            self.assertEqual(self.req("POST", "/api/pipeline", {**body, "publish": bad})[0], 400)
+        self.assertEqual(self.req("POST", "/api/pipeline", {**body, "publish": {"enabled": True, "owner": ""}})[0], 400)
         self.assertIn("gh", self.req("GET", "/api/state")[1])
 
     def test_current_job_from_log(self):

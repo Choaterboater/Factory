@@ -76,9 +76,6 @@ def current(log):
     return cur
 
 
-MODEL = re.compile(r"[\w.:/@+-]{0,100}")
-
-
 def save_tools(rows):
     """Apply the panel's tool settings (order, on/off) to harnesses.json. Returns an error or None."""
     cfg = loop.load_json(loop.HARNESSES, {})
@@ -94,40 +91,33 @@ def save_tools(rows):
 
 def save_pipeline(body):
     """Apply the panel's assembly line settings to pipeline.json. Returns an error or None."""
-    pipe, tools = loop.load_json(loop.PIPELINE, {}), [n for n in loop.load_json(loop.HARNESSES, {}) if not n.startswith("_")]
+    pipe = loop.load_json(loop.PIPELINE, {})
     old, rows = {r["role"]: r for r in pipe.get("roles", [])}, body.get("roles") or []
     if not all(isinstance(r, dict) for r in rows) or sorted(str(r.get("role")) for r in rows) != sorted(old):
         return "the roles changed; reload the page"
-    rounds = body.get("rounds")
-    if not (isinstance(rounds, int) and 0 <= rounds <= 10):
-        return "fix rounds must be 0 to 10"
+    try:  # just keep the file usable; this is a local tool you run yourself
+        rounds = max(0, int(body.get("rounds", 0)))
+    except (TypeError, ValueError):
+        return "fix rounds must be a number"
     roles = []
     for r in rows:
-        name, model, timeout, prompt = r["role"], str(r.get("model") or "").strip(), r.get("timeout"), str(r.get("prompt") or "").strip()
-        if r.get("tool") and r["tool"] not in tools:
-            return f"{name}: unknown tool {r['tool']}"
-        if not MODEL.fullmatch(model):
-            return f"{name}: model names use letters, digits and . : / @ + - _ only"
-        if timeout is not None and not (isinstance(timeout, int) and 60 <= timeout <= 86400):
-            return f"{name}: time limit must be 1 to 1440 minutes"
-        if not 20 <= len(prompt) <= 4000:
-            return f"{name}: instructions must be 20 to 4000 characters"
-        row = {**old[name], "enabled": bool(r.get("enabled", True)) or name == "builder", "tool": r.get("tool") or "",
-               "model": model, "timeout": timeout, "prompt": prompt}
+        name, prompt = r["role"], str(r.get("prompt") or "").strip()
+        if not prompt:
+            return f"{name}: give the role some instructions"
+        try:
+            timeout = int(r["timeout"]) if r.get("timeout") else None
+            days = max(1, int(r.get("days", 30)))
+        except (TypeError, ValueError):
+            return f"{name}: time limit and days must be numbers"
+        row = {**old[name], "enabled": bool(r.get("enabled", True)) or name == "builder", "tool": str(r.get("tool") or ""),
+               "model": str(r.get("model") or "").strip(), "timeout": timeout, "prompt": prompt}
         if "days" in r or "sources" in r:
-            days, sources = r.get("days"), r.get("sources")
-            if not (isinstance(days, int) and 1 <= days <= 365):
-                return f"{name}: look back 1 to 365 days"
-            if not isinstance(sources, list) or not set(sources) <= set(research.SOURCES):
-                return f"{name}: unknown research source"
-            row.update(days=days, sources=[x for x in research.SOURCES if x in sources])
+            row.update(days=days, sources=[x for x in research.SOURCES if x in (r.get("sources") or [])])
         roles.append(row)
     out = {**pipe, "rounds": rounds, "roles": roles}
     if "publish" in body:
         pub = body["publish"] or {}
         owner = str(pub.get("owner") or "").strip()
-        if owner and not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})", owner):
-            return "GitHub owner: letters, digits and hyphens only"
         if pub.get("enabled") and not owner:
             return "set a GitHub owner to publish to"
         out["publish"] = {**pipe.get("publish", {}), "enabled": bool(pub.get("enabled")), "owner": owner,
