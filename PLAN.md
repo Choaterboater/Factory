@@ -49,12 +49,16 @@ Runs without stopping and with no human in the loop. Each round:
 
    | Role | Does | Writes |
    |---|---|---|
-   | Planner | Turns the idea or repo into a spec with numbered acceptance criteria | `SPEC.md` |
+   | Researcher | Reads what people said about the topic in the last 30 days (collected by `research.py`, below): who wants it, pain points, requests, rival apps | `RESEARCH.md` |
+   | Reverse engineer | Trending-repo jobs only: clones the repo into `ref/` and maps how it works, what's weak, and whether its license lets us copy code | `REVERSE.md` |
+   | Planner | Turns the idea or repo into a spec with numbered acceptance criteria, based on the research and the reverse engineering | `SPEC.md` |
    | Builder | Builds the app to the spec | the code, `README.md` |
    | Tester | Tests it against the spec without touching the app's code; PASS or FAIL | `TESTS.md` |
    | Reviewer | Reviews the code for bugs, security holes and skipped features; PASS or FAIL | `REVIEW.md` |
    | Fixer | Fixes what the tester and reviewer found; then they check again, up to `rounds` times (default 3) | the fixes, `FIXES.md` |
    | Shipper | Once the app passes, makes the README accurate and cleans up | `README.md` |
+
+   The researcher and reverse engineer help but aren't required: if no tool can finish them, the line goes on.
 
 4. Each role is done by an AI coding tool from `harnesses.json`: Claude Code, Codex, Gemini CLI, Qwen Code, Aider, OpenCode, Goose, Cursor Agent, or the Claude managed agent (`agent.py`, builder only). A role can name its tool and model; with none named, ready tools take turns between jobs. If a tool crashes, times out or writes no result, the next ready tool takes over that step. Tools that aren't installed are skipped.
 5. A job passes when the tester and reviewer both say PASS (with both switched off: when the build finishes). Each step's log goes to `logs/<name>/`, outside the app, so the checkers judge the app and not the builder's account of it.
@@ -64,13 +68,29 @@ Runs without stopping and with no human in the loop. Each round:
 - **Safety:** the tools run with their permission checks off, on whatever machine runs the loop. Run it in a container or VM with nothing you'd mind losing. Repo descriptions go into prompts marked as untrusted data, but an unattended agent can still be misled by a hostile repo.
 - **Accounts:** each tool needs its own login or API key; the loop does not manage them.
 
+## Research (`research.py`)
+
+Before the researcher runs, the loop collects the last N days (default 30) of discussion about the job's topic into `apps/<name>/research/`, one markdown file per source plus `SOURCES.md`:
+
+| Source | What it gets | Key |
+|---|---|---|
+| Reddit | Posts and the top comments of the busiest threads | none |
+| Hacker News | Stories and comments (Algolia search) | none |
+| X | Recent posts; X's search reaches back 7 days at most | `X_BEARER_TOKEN` |
+| Firecrawl | Web search for the topic and for "<topic> alternatives", pages as text | `FIRECRAWL_API_KEY` |
+| GitHub | Similar repos, and for repo jobs the original's recent issues and pull requests | `GITHUB_TOKEN` optional |
+| Stack Overflow | Questions on the topic | none |
+| Bluesky | Posts | none |
+
+A source without its key is skipped, and one that fails (down, rate-limited) is noted while the rest still run. Set keys as environment variables where `gui.py` / `loop.py` run; they are never written to files. Everything collected is marked as untrusted internet content, and the researcher is told to use it as evidence only. Run it by hand with `python3 research.py "notes app" --days 30`.
+
 ## Control panel (`gui.py`)
 
 `python3 gui.py`, then open http://127.0.0.1:8765. A sidebar holds the loop controls; five views hold the rest:
 
 - **Sidebar:** Start / Stop the loop, which tools it may use (as set in the pipeline, or only one), an optional job limit, and the job, role and tool at work now.
 - **Overview:** pass rate, a timeline with one lane per role and one block per step (green done or passed, red found problems, grey tool failed, striped blue running), and the live log. Scan GitHub from here.
-- **Pipeline:** the assembly line. For each role: on/off (the builder stays on), which tool does it, its model, time limit, record and the instructions it is given, which you can edit; plus the number of fix rounds. Below it, the tools: on/off and the order they step in as backups. Saved to `pipeline.json` and `harnesses.json`; applies from the next job.
+- **Pipeline:** the assembly line. Research sources (on/off, key status) and how many days to look back sit under it. For each role: on/off (the builder stays on), which tool does it, its model, time limit, record and the instructions it is given, which you can edit; plus the number of fix rounds. Below it, the tools: on/off and the order they step in as backups. Saved to `pipeline.json` and `harnesses.json`; applies from the next job.
 - **Builds:** every finished job, filterable by result, with the path it took ("planned by claude-code, built by codex, tests failed, fixed by codex, tests passed, review passed, shipped by codex"), time taken and folder.
 - **Trending:** repos by stars per day, filterable by day, week or month; Queue adds one to the ideas list.
 - **Ideas:** edit the ideas list.

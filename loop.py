@@ -2,7 +2,9 @@
 """Autonomous app factory: runs forever with no human in the loop.
 
 Each round it takes the next job (your ideas in ideas.txt first, then trending GitHub repos, fastest-growing
-first) and sends it down the assembly line in pipeline.json: a planner writes the spec, a builder builds it,
+first) and sends it down the assembly line in pipeline.json: a researcher reads the last 30 days of talk about
+the topic (Reddit, Hacker News, X, the web via Firecrawl, GitHub, Stack Overflow, Bluesky), a reverse engineer
+takes the trending repo apart, a planner writes the spec, a builder builds it,
 a tester and a reviewer check it, a fixer fixes what they found (then they check again), and a shipper
 finishes the README. Each role is done by an AI coding tool from harnesses.json (Claude Code, Codex, Gemini,
 Aider, OpenCode, ...); if that tool fails, the next one takes over. Results go to builds.json and BUILDS.md.
@@ -18,7 +20,7 @@ The tools run with their permission checks off, on the machine that runs this. R
 import argparse, datetime as dt, json, shutil, subprocess, sys, time
 from pathlib import Path
 
-import factory
+import factory, research
 
 HERE = Path(__file__).resolve().parent
 HARNESSES = HERE / "harnesses.json"
@@ -31,7 +33,8 @@ APPS = HERE / "apps"
 
 TASK = """You are the {role} on an automated software assembly line, working unattended. No human will answer
 questions: make sensible choices yourself and keep going. Work only in the current directory, which holds the app.
-Other agents do the other steps (planner, builder, tester, reviewer, fixer, shipper): do only your own.
+Other agents do the other steps (researcher, reverse-engineer, planner, builder, tester, reviewer, fixer,
+shipper): do only your own.
 
 The job:
 {goal}
@@ -137,8 +140,17 @@ def run_job(key, goal, pipe, tools, timeout, turn=0):
     roles = {r["role"]: r for r in pipe["roles"] if r.get("enabled", True) or r["role"] == "builder"}
 
     def step(name):
-        return run_step(roles[name], dest, goal, crew(roles[name], tools, turn), timeout, record, logs) if name in roles else "skipped"
+        r = roles.get(name)
+        if not r or (r.get("jobs") and not key.startswith(r["jobs"] + ":")):
+            return "skipped"
+        return run_step(r, dest, goal, crew(r, tools, turn), timeout, record, logs)
 
+    if "researcher" in roles:
+        r = roles["researcher"]
+        found = research.collect(research.topic(key), dest / "research", r.get("sources", research.SOURCES), r.get("days", 30),
+                                 repo=key[5:] if key.startswith("repo:") else None)
+        print(f"  research collected: " + ", ".join(f"{s} {v}" for s, v in found.items()), flush=True)
+    step("researcher"), step("reverse-engineer")  # helpful, not required: the line goes on without them
     built = step("planner") is not None and step("builder") is not None
     passed, rounds = False, 0
     while built:

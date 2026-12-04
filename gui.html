@@ -102,6 +102,13 @@ main{padding:28px clamp(16px,3vw,40px) 48px;max-width:1280px;width:100%}
 .rounds .field{width:4.5em}
 td select.field{min-width:10em;width:100%}
 #line td:first-child{min-width:14em}
+.sources{padding:14px 16px;border-top:1px solid var(--line);display:grid;gap:10px}
+.sources h3{font-size:14px;line-height:1.3;margin:0;font-weight:700}
+.days{display:flex;align-items:center;gap:8px;font-size:14px}
+.days .field{width:5em}
+.srcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 16px}
+.src{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer}
+.src .switch{margin-top:2px;flex:none}
 tr.detail td{background:var(--sunk);padding:12px 16px}
 tr.detail label{display:grid;gap:6px;font-size:13px;color:var(--ink2)}
 tr.detail textarea{min-height:130px;border:1px solid var(--line);border-radius:6px;font:14px/1.55 "Red Hat Text",system-ui,sans-serif}
@@ -201,13 +208,14 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
 
     <section class="view" id="v-pipeline" aria-labelledby="h-pipeline">
       <div class="head"><h1 id="h-pipeline">Pipeline</h1></div>
-      <p class="lede">Every job goes down this line in order. The tester and reviewer each give a verdict; if either fails the app, the fixer fixes it and they check again, up to the number of fix rounds. A role with no tool chosen uses any ready tool, taking turns between jobs. If a tool fails at a step, the next ready tool takes over. Changes apply from the next job.</p>
+      <p class="lede">Every job goes down this line in order. The researcher reads what people said about the topic recently, and for trending repos the reverse engineer takes the original apart; the planner builds the spec from both. The tester and reviewer each give a verdict; if either fails the app, the fixer fixes it and they check again, up to the number of fix rounds. A role with no tool chosen uses any ready tool, taking turns between jobs. If a tool fails at a step, the next ready tool takes over. Changes apply from the next job.</p>
       <div class="box">
         <div class="boxhead"><h2>Assembly line</h2><span class="meta">The builder can't be switched off</span></div>
         <div class="scroll"><table class="stack">
           <thead><tr><th>Step</th><th>On</th><th>Tool</th><th>Model</th><th class="n">Time limit</th><th class="n">Record</th><th><span class="sr">Instructions</span></th></tr></thead>
           <tbody id="line"></tbody>
         </table></div>
+        <div class="sources" id="sources"></div>
         <div class="savebar"><label class="rounds" for="rounds">Fix rounds<input id="rounds" class="field num" type="number" min="0" max="10"></label><button class="btn primary" id="saveline" disabled>Save changes</button><button class="btn" id="discardline" disabled>Discard</button><span class="msg" id="linemsg" aria-live="polite"></span></div>
       </div>
       <div class="box">
@@ -267,11 +275,12 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
   const pill = s => s ? `<span class="pill ${s === "pass" ? "pass" : "fail"}">${s === "pass" ? "Passed" : "Failed"}</span>` : "";
   const chev = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d === "up" ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"}"/></svg>`;
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-  const ROLE = {planner: "Writes the spec and acceptance criteria", builder: "Builds the app to the spec",
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ");
+  const ROLE = {researcher: "Reads recent talk about the topic: wants, pain points, rivals",
+    "reverse-engineer": "Takes the trending repo apart (repo jobs only)", planner: "Writes the spec and acceptance criteria", builder: "Builds the app to the spec",
     tester: "Tests it against the spec: PASS or FAIL", reviewer: "Reviews the code for bugs and security: PASS or FAIL",
     fixer: "Fixes what the tester and reviewer found", shipper: "Finishes the README once the app passes"};
-  const DONE = {planner: "planned", builder: "built", fixer: "fixed", shipper: "shipped"};
+  const DONE = {researcher: "researched", "reverse-engineer": "reverse engineered", planner: "planned", builder: "built", fixer: "fixed", shipper: "shipped"};
   // ok: step done or check passed; fail: a check found problems; err: the tool crashed, timed out or wrote nothing
   const kind = a => a.exit !== "ok" || /^NO /.test(a.verdict) ? "err" : a.verdict === "FAIL" ? "fail" : "ok";
   const roleOf = a => a.role || "builder";  // records from before the assembly line
@@ -377,6 +386,11 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
       <td data-l=""><button class="btn small" data-open="${esc(r.role)}" aria-expanded="${open.has(r.role)}">Instructions</button></td></tr>${
       open.has(r.role) ? `<tr class="detail"><td colspan="7" class="wide"><label>What the ${esc(r.role)} is told to do<textarea data-prompt="${i}" spellcheck="true">${esc(r.prompt)}</textarea></label></td></tr>` : ""}`;
     }).join("");
+    const rr = line.roles.find(r => r.role === "researcher");
+    $("sources").innerHTML = rr ? `<h3>Research sources</h3>
+      <p class="meta">Collected before the researcher runs. Keys are read from the environment that gui.py and loop.py run in; a source without its key is skipped.</p>
+      <label class="days" for="days">Look back<input class="field num" type="number" min="1" max="365" id="days" value="${esc(rr.days ?? 30)}">days</label>
+      <div class="srcs">${S.sources.map(x => `<label class="src"><input type="checkbox" class="switch" data-src="${esc(x.name)}" ${(rr.sources || []).includes(x.name) ? "checked" : ""}><span>${esc(x.label)}<span class="sub">${x.key ? (x.key_set ? "Key found" : `Needs ${esc(x.key)}`) : "Free"}${x.name === "x" ? ", 7 days at most" : ""}</span></span></label>`).join("")}</div>` : "";
     $("saveline").disabled = $("discardline").disabled = !lineDirty;
   }
 
@@ -476,10 +490,18 @@ textarea{width:100%;min-height:260px;padding:12px 14px;border:0;border-radius:8p
     lineChanged();
   });
   $("rounds").oninput = () => { line.rounds = $("rounds").value; lineChanged(); };
+  $("sources").addEventListener("input", e => {
+    const rr = line.roles.find(r => r.role === "researcher"), t = e.target;
+    if (t.id === "days") rr.days = t.value;
+    else if (t.dataset.src) rr.sources = S.sources.map(x => x.name).filter(n => n === t.dataset.src ? t.checked : (rr.sources || []).includes(n));
+    else return;
+    lineChanged();
+  });
   $("saveline").onclick = async () => {
     $("saveline").disabled = true;
     const r = await post("/api/pipeline", {rounds: Math.round(+line.rounds), roles: line.roles.map(x => ({role: x.role, enabled: x.enabled,
-      tool: x.tool, model: x.model, timeout: x.mins ? Math.round(+x.mins * 60) : null, prompt: x.prompt}))});
+      tool: x.tool, model: x.model, timeout: x.mins ? Math.round(+x.mins * 60) : null, prompt: x.prompt,
+      ...(x.role === "researcher" ? {days: Math.round(+x.days), sources: x.sources || []} : {})}))});
     saved(r, "linemsg");
     if (r.ok) lineDirty = false; else $("saveline").disabled = false;
     await refresh();

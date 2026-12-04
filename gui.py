@@ -11,7 +11,7 @@ import argparse, json, os, re, signal, subprocess, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import factory, loop
+import factory, loop, research
 
 HERE = Path(__file__).resolve().parent
 PAGE = HERE / "gui.html"
@@ -112,8 +112,16 @@ def save_pipeline(body):
             return f"{name}: time limit must be 1 to 1440 minutes"
         if not 20 <= len(prompt) <= 4000:
             return f"{name}: instructions must be 20 to 4000 characters"
-        roles.append({**old[name], "enabled": bool(r.get("enabled", True)) or name == "builder", "tool": r.get("tool") or "",
-                      "model": model, "timeout": timeout, "prompt": prompt})
+        row = {**old[name], "enabled": bool(r.get("enabled", True)) or name == "builder", "tool": r.get("tool") or "",
+               "model": model, "timeout": timeout, "prompt": prompt}
+        if "days" in r or "sources" in r:
+            days, sources = r.get("days"), r.get("sources")
+            if not (isinstance(days, int) and 1 <= days <= 365):
+                return f"{name}: look back 1 to 365 days"
+            if not isinstance(sources, list) or not set(sources) <= set(research.SOURCES):
+                return f"{name}: unknown research source"
+            row.update(days=days, sources=[x for x in research.SOURCES if x in sources])
+        roles.append(row)
     loop.PIPELINE.write_text(json.dumps({**pipe, "rounds": rounds, "roles": roles}, indent=2) + "\n")
     return None
 
@@ -136,6 +144,8 @@ def state():
                    "has_model": bool(h.get("model_flag")), "roles": h.get("roles"), "program": h["cmd"][0]}
                   for n, h in harnesses.items() if not n.startswith("_")],
         "pipeline": loop.load_json(loop.PIPELINE, {"rounds": 0, "roles": []}),
+        "sources": [{"name": n, "label": research.NAMES[n], "key": research.KEYS.get(n), "key_set": bool(os.environ.get(research.KEYS.get(n, "")))}
+                    for n in research.SOURCES],
         "ideas": loop.IDEAS.read_text() if loop.IDEAS.exists() else "",
         "trending": [{"name": k, "url": e["url"], "stars": e["stars"], "per_day": e.get("stars_per_day", 0),
                       "language": e.get("language", ""), "description": e.get("description", ""),

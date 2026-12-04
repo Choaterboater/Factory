@@ -51,7 +51,8 @@ class GuiTest(unittest.TestCase):
         self.assertEqual([(t["name"], t["ready"], t["installed"], t["enabled"], t["has_model"]) for t in s["tools"]],
                          [("py", True, True, True, False), ("gone", False, False, True, False)])
         self.assertEqual(s["trending"][0]["description"], "<script>x</script>")  # raw: the page escapes it
-        self.assertEqual([r["role"] for r in s["pipeline"]["roles"]][:2], ["planner", "builder"])
+        self.assertEqual([r["role"] for r in s["pipeline"]["roles"]][:3], ["researcher", "reverse-engineer", "planner"])
+        self.assertEqual({x["name"]: x["key"] for x in s["sources"]}["firecrawl"], "FIRECRAWL_API_KEY")
 
     def test_blocks_other_hosts_and_non_json_posts(self):
         self.assertEqual(self.req("GET", "/api/state", host="evil.example:80")[0], 403)
@@ -79,19 +80,25 @@ class GuiTest(unittest.TestCase):
         pipe = self.req("GET", "/api/state")[1]["pipeline"]
         roles = [{k: r[k] for k in ("role", "enabled", "tool", "model", "timeout", "prompt")} for r in pipe["roles"]]
         roles[0].update(enabled=False, tool="py", model="opus-5.5", timeout=600, prompt="Plan it in SPEC.md, briefly please.")
-        roles[1]["enabled"] = False  # the builder cannot be switched off
+        next(r for r in roles if r["role"] == "builder")["enabled"] = False  # the builder cannot be switched off
+        next(r for r in roles if r["role"] == "researcher").update(days=14, sources=["github", "reddit"])
         self.assertEqual(self.req("POST", "/api/pipeline", {"rounds": 1, "roles": roles}), (200, {"ok": True, "error": None}))
         saved = json.loads(loop.PIPELINE.read_text())
         self.assertEqual(saved["rounds"], 1)
-        self.assertEqual({k: saved["roles"][0][k] for k in ("enabled", "tool", "model", "timeout", "output")},
-                         {"enabled": False, "tool": "py", "model": "opus-5.5", "timeout": 600, "output": "SPEC.md"})
-        self.assertTrue(saved["roles"][1]["enabled"])
+        self.assertEqual({k: saved["roles"][0][k] for k in ("enabled", "tool", "model", "timeout", "output", "days", "sources")},
+                         {"enabled": False, "tool": "py", "model": "opus-5.5", "timeout": 600, "output": "RESEARCH.md",
+                          "days": 14, "sources": ["reddit", "github"]})  # kept in the standard order
+        self.assertTrue(next(r for r in saved["roles"] if r["role"] == "builder")["enabled"])
         for change, body in [("tool", {"tool": "nope"}), ("model", {"model": "x; rm -rf /"}), ("timeout", {"timeout": 5}),
                              ("prompt", {"prompt": "short"})]:
             bad = [{**roles[0], **body}] + roles[1:]
             status, r = self.req("POST", "/api/pipeline", {"rounds": 1, "roles": bad})
             self.assertEqual((status, r["ok"]), (400, False), change)
         self.assertEqual(self.req("POST", "/api/pipeline", {"rounds": 99, "roles": roles})[0], 400)
+        for change in ({"days": 0}, {"sources": ["reddit", "myspace"]}, {"sources": "reddit"}):
+            bad = [{**r, **({"days": 30, "sources": ["reddit"]} if r["role"] == "researcher" else {}), **(change if r["role"] == "researcher" else {})}
+                   for r in roles]
+            self.assertEqual(self.req("POST", "/api/pipeline", {"rounds": 1, "roles": bad})[0], 400, change)
         self.assertEqual(self.req("POST", "/api/pipeline", {"rounds": 1, "roles": roles[1:]})[0], 400)
         self.assertEqual(json.loads(loop.PIPELINE.read_text()), saved)  # rejected saves change nothing
 
