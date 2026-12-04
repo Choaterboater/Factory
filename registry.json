@@ -5,7 +5,7 @@
     "description": "Does GTA VI run on PC yet? A live tracker of community recompilation and emulation efforts, updated daily.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "",
     "periods": [
       "monthly"
@@ -16,8 +16,9 @@
       "system": "node",
       "test": ""
     },
-    "stars": 8361,
-    "stars_per_day": 692.6,
+    "size_mb": 8,
+    "stars": 8362,
+    "stars_per_day": 692.4,
     "topics": [],
     "url": "https://github.com/4lwayz/portwatch-vi"
   },
@@ -27,7 +28,7 @@
     "description": "XNU as a loadable kernel module inside Linux (macOS personality for arm64 Linux)",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "NOASSERTION",
     "periods": [
       "monthly"
@@ -38,8 +39,9 @@
       "system": "none",
       "test": ""
     },
-    "stars": 5488,
-    "stars_per_day": 403.2,
+    "size_mb": 4,
+    "stars": 5489,
+    "stars_per_day": 403.1,
     "topics": [],
     "url": "https://github.com/AFK-surf/xnulinux"
   },
@@ -49,7 +51,7 @@
     "description": "\u300a\u84dd\u8272\u661f\u539f: \u65c5\u8c23\u300b\u5f00\u6e90\u8f85\u52a9\u5de5\u5177 by Cabbird Team",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "AGPL-3.0",
     "periods": [
       "daily"
@@ -60,8 +62,9 @@
       "system": "cmake",
       "test": "ctest --test-dir build"
     },
-    "stars": 88,
-    "stars_per_day": 88.0,
+    "size_mb": 14,
+    "stars": 89,
+    "stars_per_day": 89.0,
     "topics": [
       "azur-promilia",
       "azurpromilia",
@@ -75,14 +78,20 @@
     "description": "Native desktop apps in Rust, rendered on the CPU.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T17:49:44Z",
+    "recipe": {
+      "build": "cargo build --release",
+      "system": "cargo",
+      "test": "cargo test"
+    },
+    "size_mb": 3,
     "stars": 554,
-    "stars_per_day": 98.3,
+    "stars_per_day": 98.2,
     "topics": [
       "cpui",
       "framework",
@@ -100,14 +109,20 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "HTML",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-01T13:47:32Z",
-    "stars": 596,
-    "stars_per_day": 140.8,
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "size_mb": 14823,
+    "stars": 597,
+    "stars_per_day": 140.9,
     "topics": [],
     "url": "https://github.com/Danil0v3s/ui-catalogue"
   },
@@ -117,7 +132,7 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "",
     "periods": [
       "daily"
@@ -128,6 +143,7 @@
       "system": "node",
       "test": ""
     },
+    "size_mb": 0,
     "stars": 103,
     "stars_per_day": 103.0,
     "topics": [
@@ -145,7 +161,7 @@
     "description": "Don't rewrite it in Rust. Rewrite the 5% that's slow: profile your app, port the hot functions with your coding agent, prove they behave the same. Python, JS/TS, Ruby, Java, Kotlin, Go, PHP, C/C++, C#, R.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "Apache-2.0",
     "periods": [
       "monthly"
@@ -156,8 +172,9 @@
       "system": "cargo",
       "test": "cargo test"
     },
-    "stars": 5834,
-    "stars_per_day": 469.3,
+    "size_mb": 2,
+    "stars": 5840,
+    "stars_per_day": 469.7,
     "topics": [
       "agent-skills",
       "ai-agents",
@@ -188,14 +205,20 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T18:05:37Z",
+    "recipe": {
+      "build": "make",
+      "system": "make",
+      "test": "make test"
+    },
+    "size_mb": 1,
     "stars": 1048,
-    "stars_per_day": 264.4,
+    "stars_per_day": 264.1,
     "topics": [],
     "url": "https://github.com/EchoStretch/kstuff-ng"
   },
@@ -205,7 +228,7 @@
     "description": "Glow Coin (GCOIN) is a Quantumglow-inspired Solana prototype for signing, encrypting, and auditing off-chain receipts linked to public transactions.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "",
     "periods": [
       "daily"
@@ -216,6 +239,7 @@
       "system": "node",
       "test": "npm test"
     },
+    "size_mb": 3,
     "stars": 86,
     "stars_per_day": 86.0,
     "topics": [],
@@ -227,7 +251,7 @@
     "description": "\u57fa\u4e8e Shizuku \u514d Root \u6e05\u9664\u56fd\u4ea7\u5b89\u5353 SystemHelper\u3001RegService \u7b49\u7cfb\u7edf\u9884\u88c5\u9690\u79c1\u6570\u636e\u6536\u96c6\u6a21\u5757",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Kotlin",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
@@ -238,6 +262,7 @@
       "system": "gradle",
       "test": "./gradlew test"
     },
+    "size_mb": 1,
     "stars": 5289,
     "stars_per_day": 232.2,
     "topics": [],
@@ -249,12 +274,18 @@
     "description": "Private AI meeting notes that stay on your computer. No meeting bot. Free and open source for Mac, Windows and Linux. An alternative to Granola, Otter and Fireflies.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
     ],
     "pushed_at": "2026-12-04T00:37:19Z",
+    "recipe": {
+      "build": "pnpm install",
+      "system": "node",
+      "test": "pnpm test"
+    },
+    "size_mb": 31,
     "stars": 4161,
     "stars_per_day": 179.3,
     "topics": [
@@ -287,14 +318,20 @@
     "description": "\u53bb\u4f60\u5988\u7684\u9650\u901f\uff0c\u767e\u5ea6\u7f51\u76d8\u4e0d\u9650\u901f\u4e0b\u8f7d\uff01",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Go",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "NOASSERTION",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T13:04:17Z",
-    "stars": 791,
-    "stars_per_day": 223.0,
+    "recipe": {
+      "build": "go build ./...",
+      "system": "go",
+      "test": "go test ./..."
+    },
+    "size_mb": 0,
+    "stars": 793,
+    "stars_per_day": 223.3,
     "topics": [
       "baidu",
       "baidu-api",
@@ -311,7 +348,7 @@
     "description": "ung220z-tool \u662f\u4e00\u4e2a\u9488\u5bf9 UNG220Z\uff0c\u53e6\u542b\u4e2d\u5174/\u70fd\u706b/\u534e\u4e3a/\u4e5d\u8054\u591a\u5382\u5546\u9002\u914d\u3001\u56fa\u4ef6\u6307\u7eb9\u8bc6\u522b\u4e0e\u5206\u5bb6\u65cf\u6392\u969c\u5efa\u8bae\u7684\u4e00\u952e\u51ed\u636e\u63d0\u53d6\u5de5\u5177\uff0c\u4ec5\u9650\u5728\u4f60\u81ea\u5df1\u7684\u8bbe\u5907\u4e0a\u7528\u4e8e\u627e\u56de\u5fd8\u8bb0\u7684\u7ba1\u7406\u5bc6\u7801\u3001\u8fc1\u79fb\u5bbd\u5e26\u914d\u7f6e\u6216\u5b89\u5168\u81ea\u67e5\u3002",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
@@ -322,8 +359,9 @@
       "system": "none",
       "test": ""
     },
-    "stars": 7132,
-    "stars_per_day": 384.0,
+    "size_mb": 0,
+    "stars": 7135,
+    "stars_per_day": 384.1,
     "topics": [],
     "url": "https://github.com/Hut-hzf/ung220z-tool"
   },
@@ -333,7 +371,7 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "ISC",
     "periods": [
       "monthly"
@@ -344,7 +382,8 @@
       "system": "node",
       "test": "npm test"
     },
-    "stars": 4837,
+    "size_mb": 0,
+    "stars": 4838,
     "stars_per_day": 175.0,
     "topics": [],
     "url": "https://github.com/JenkinWoo/sheeridVerify"
@@ -355,7 +394,7 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "",
     "periods": [
       "daily"
@@ -366,6 +405,7 @@
       "system": "python",
       "test": "pytest"
     },
+    "size_mb": 1,
     "stars": 270,
     "stars_per_day": 270.0,
     "topics": [
@@ -379,7 +419,7 @@
     "description": "Hunyuan3D 2 Webui, hunyuan3d 2 webui, Hunyuan3D 2 Webui Windows, Hunyuan3D 2 Webui x64, Hunyuan3D 2 Webui 2026, Hunyuan3D 2 Webui Portable, AI WebUI, Local AI, CUDA",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "daily"
@@ -390,6 +430,7 @@
       "system": "none",
       "test": ""
     },
+    "size_mb": 0,
     "stars": 65,
     "stars_per_day": 65.0,
     "topics": [
@@ -403,7 +444,7 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "",
     "periods": [
       "daily"
@@ -414,8 +455,9 @@
       "system": "none",
       "test": ""
     },
-    "stars": 367,
-    "stars_per_day": 367.0,
+    "size_mb": 14,
+    "stars": 371,
+    "stars_per_day": 371.0,
     "topics": [],
     "url": "https://github.com/MiniMax-AI/MiniMax-M4"
   },
@@ -425,14 +467,20 @@
     "description": "Honeypots that hack the hacking agent back",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "NOASSERTION",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-01T15:02:46Z",
-    "stars": 559,
-    "stars_per_day": 182.7,
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "size_mb": 0,
+    "stars": 563,
+    "stars_per_day": 183.7,
     "topics": [],
     "url": "https://github.com/NebuSec/ArtexPot"
   },
@@ -442,14 +490,20 @@
     "description": "Portable GPU-accelerated macOS VM launcher for Windows. \u5728X86 Windows \u5e73\u53f0\u4e0a\u8fd0\u884c\u5e26\u56fe\u5f62\u52a0\u901f\u7684 macOS \u865a\u62df\u673a",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Go",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T18:01:46Z",
-    "stars": 2027,
-    "stars_per_day": 362.1,
+    "recipe": {
+      "build": "go build ./...",
+      "system": "go",
+      "test": "go test ./..."
+    },
+    "size_mb": 6,
+    "stars": 2032,
+    "stars_per_day": 362.7,
     "topics": [
       "golang",
       "gpu-acceleration",
@@ -470,7 +524,7 @@
     "description": "DeepFaceLive Portable, deepfacelive portable x64, DeepFaceLive Portable Windows, DeepFaceLive Portable x64, DeepFaceLive Portable 2026, DeepFaceLive Portable Portable",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "daily"
@@ -481,6 +535,7 @@
       "system": "none",
       "test": ""
     },
+    "size_mb": 0,
     "stars": 65,
     "stars_per_day": 65.0,
     "topics": [
@@ -494,7 +549,7 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "weekly",
@@ -506,8 +561,9 @@
       "system": "cargo",
       "test": "cargo test"
     },
-    "stars": 6325,
-    "stars_per_day": 1023.7,
+    "size_mb": 71,
+    "stars": 6327,
+    "stars_per_day": 1023.2,
     "topics": [],
     "url": "https://github.com/QuixiAI/nvdriver"
   },
@@ -517,14 +573,20 @@
     "description": "Optical UI, damped-spring choreography, 512K shallow-water vial, pixel mascots & dual-mode thought suite for Antigravity (GPL-3.0)",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "GPL-3.0",
     "periods": [
       "monthly"
     ],
     "pushed_at": "2026-11-30T20:47:32Z",
+    "recipe": {
+      "build": "npm install",
+      "system": "node",
+      "test": "npm test"
+    },
+    "size_mb": 23,
     "stars": 4281,
-    "stars_per_day": 253.0,
+    "stars_per_day": 252.9,
     "topics": [
       "antigravity",
       "desktop-customization",
@@ -544,7 +606,7 @@
     "description": "Google One \u591a\u5546\u54c1\u8ba2\u9605\u94fe\u8def\u590d\u73b0\u7b14\u8bb0\uff1aAI \u53ef\u6267\u884c\u624b\u518c + \u8e29\u5751\u6e05\u5355",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Shell",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "daily"
@@ -555,8 +617,9 @@
       "system": "none",
       "test": ""
     },
-    "stars": 366,
-    "stars_per_day": 366.0,
+    "size_mb": 0,
+    "stars": 371,
+    "stars_per_day": 371.0,
     "topics": [],
     "url": "https://github.com/RX-003/g1-multiline-research"
   },
@@ -566,14 +629,20 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-04T00:41:19Z",
+    "recipe": {
+      "build": "cargo build --release",
+      "system": "cargo",
+      "test": "cargo test"
+    },
+    "size_mb": 111,
     "stars": 718,
-    "stars_per_day": 116.1,
+    "stars_per_day": 116.0,
     "topics": [],
     "url": "https://github.com/ReTerryDavis/ReVIctory"
   },
@@ -583,7 +652,7 @@
     "description": "iOS accessory-level location simulator(iAP2 / MFi-v3 / NMEA)",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Swift",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "AGPL-3.0",
     "periods": [
       "monthly"
@@ -594,8 +663,9 @@
       "system": "none",
       "test": ""
     },
-    "stars": 4736,
-    "stars_per_day": 569.7,
+    "size_mb": 3,
+    "stars": 4737,
+    "stars_per_day": 569.5,
     "topics": [],
     "url": "https://github.com/Reukix/Reloc"
   },
@@ -605,14 +675,20 @@
     "description": "Checks LLM model files for hidden malware and poisoned chat templates without running them, and builds clean copies of GGUF files.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T21:16:10Z",
+    "recipe": {
+      "build": "pip install -e .",
+      "system": "python",
+      "test": "pytest"
+    },
+    "size_mb": 1,
     "stars": 649,
-    "stars_per_day": 102.3,
+    "stars_per_day": 102.2,
     "topics": [
       "ai-security",
       "gguf",
@@ -630,14 +706,20 @@
     "description": "Open-source market event engine. Solana, Robinhood Chain, and file imports become one record: who, action, asset, time, and a proof you can recompute.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-01T10:49:09Z",
+    "recipe": {
+      "build": "npm install && npm run build",
+      "system": "node",
+      "test": "npm test"
+    },
+    "size_mb": 2,
     "stars": 1160,
-    "stars_per_day": 344.6,
+    "stars_per_day": 344.1,
     "topics": [
       "blockchain",
       "cli",
@@ -658,14 +740,20 @@
     "description": "Antigravity 2.0 \u539f\u751f\u754c\u9762\u589e\u5f3a\u63d2\u4ef6\uff1a\u754c\u9762\u6c49\u5316\u3001\u7c7b Codex \u7d27\u51d1\u6392\u7248\u4e0e\u9636\u6bb5\u6c47\u62a5\u3001\u4e0a\u4e0b\u6587\u4e0e\u7f13\u5b58\u76d1\u63a7\u3001\u4f1a\u8bdd\u5206\u652f\u53ca\u672c\u5730\u7528\u91cf\u9762\u677f",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
     ],
     "pushed_at": "2026-12-03T14:25:54Z",
+    "recipe": {
+      "build": "npm install",
+      "system": "node",
+      "test": "npm test"
+    },
+    "size_mb": 19,
     "stars": 4321,
-    "stars_per_day": 252.1,
+    "stars_per_day": 252.0,
     "topics": [
       "antigravity",
       "antigravity-plugin",
@@ -681,7 +769,7 @@
     "description": "MR Office is now part of MRNote \u2192 github.com/mrnote-ai/MRNote. The open-source editors closest to Microsoft Office (documents, spreadsheets, presentations, PDF, code) continue there with the MRNote AI workspace: notebooks, canvas, databases, calendar. Copilot edits real Word, Excel and PowerPoint files; MCP for Claude, ChatGPT, Codex.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "AGPL-3.0",
     "periods": [
       "monthly"
@@ -692,7 +780,8 @@
       "system": "node",
       "test": ""
     },
-    "stars": 5024,
+    "size_mb": 170,
+    "stars": 5025,
     "stars_per_day": 215.7,
     "topics": [
       "ai",
@@ -724,14 +813,20 @@
     "description": "VI patches for PS5",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T19:37:21Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "size_mb": 6,
     "stars": 1153,
-    "stars_per_day": 166.4,
+    "stars_per_day": 166.3,
     "topics": [],
     "url": "https://github.com/ZiZc3/VI-Patch"
   },
@@ -741,14 +836,20 @@
     "description": "An <img> drop-in WebComponent that brings any photo to life with depth and parallax effects, right on the device.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T02:48:14Z",
+    "recipe": {
+      "build": "pnpm install && pnpm run build",
+      "system": "node",
+      "test": "pnpm test"
+    },
+    "size_mb": 98,
     "stars": 835,
-    "stars_per_day": 225.1,
+    "stars_per_day": 224.9,
     "topics": [
       "depth-estimation",
       "photo-gallery",
@@ -765,12 +866,18 @@
     "description": "VILauncher: install, update and play community game projects. You bring your own game build.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T05:04:00Z",
+    "recipe": {
+      "build": "pnpm install && pnpm run build",
+      "system": "node",
+      "test": ""
+    },
+    "size_mb": 113,
     "stars": 947,
     "stars_per_day": 135.4,
     "topics": [
@@ -792,7 +899,7 @@
     "description": "Chat Demo",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
@@ -803,6 +910,7 @@
       "system": "node",
       "test": ""
     },
+    "size_mb": 0,
     "stars": 5635,
     "stars_per_day": 259.6,
     "topics": [],
@@ -814,14 +922,20 @@
     "description": "jaxe: Xbox Series compatibility layer, tuned for stable frame pacing. GPL-3.0.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T03:10:15Z",
+    "recipe": {
+      "build": "cargo build --release",
+      "system": "cargo",
+      "test": "cargo test"
+    },
+    "size_mb": 3,
     "stars": 1101,
-    "stars_per_day": 170.4,
+    "stars_per_day": 170.2,
     "topics": [],
     "url": "https://github.com/eikkapine/jaxe"
   },
@@ -831,7 +945,7 @@
     "description": "Rewrite your app in Rust, piece by piece, checked against the original at every step. Works with TypeScript, JavaScript, Python, Go, Ruby, Java, C, PHP, C#, Kotlin, PowerShell and Swift.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "Apache-2.0",
     "periods": [
       "monthly"
@@ -842,8 +956,9 @@
       "system": "cargo",
       "test": "cargo test"
     },
+    "size_mb": 50,
     "stars": 13484,
-    "stars_per_day": 769.0,
+    "stars_per_day": 768.8,
     "topics": [
       "agent-skills",
       "claude-code",
@@ -874,7 +989,7 @@
     "description": "Turn an old Android phone into a customizable desk panel and touch control deck for Windows, Linux and macOS. 124 widgets and 30 templates for system stats, AI coding, media and automation, in 13 languages. USB or paired Wi-Fi. No cloud required.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
@@ -885,8 +1000,9 @@
       "system": "none",
       "test": ""
     },
-    "stars": 11421,
-    "stars_per_day": 433.5,
+    "size_mb": 44,
+    "stars": 11428,
+    "stars_per_day": 433.7,
     "topics": [
       "android",
       "claude-code",
@@ -914,14 +1030,20 @@
     "description": "Truss is a programming language designed for agent-written software",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T09:57:50Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "size_mb": 9,
     "stars": 735,
-    "stars_per_day": 192.0,
+    "stars_per_day": 191.7,
     "topics": [],
     "url": "https://github.com/finiteloop/truss"
   },
@@ -931,14 +1053,20 @@
     "description": "yoji is a minimal agentic workspace that organizes everything you need in one place, so you can stay focused on what matters.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T16:38:16Z",
+    "recipe": {
+      "build": "pnpm install && pnpm run build",
+      "system": "node",
+      "test": "pnpm test"
+    },
+    "size_mb": 7,
     "stars": 583,
-    "stars_per_day": 95.4,
+    "stars_per_day": 95.3,
     "topics": [],
     "url": "https://github.com/firecrawl/yoji"
   },
@@ -948,14 +1076,20 @@
     "description": "Ref-to-PPTX \u00b7 \u4ece\u89c6\u89c9\u53c2\u8003\u62c6\u89e3\u5230\u53ef\u7f16\u8f91 PowerPoint \u7684\u5236\u4f5c Skill",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-01T04:20:37Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "size_mb": 16,
     "stars": 548,
-    "stars_per_day": 92.1,
+    "stars_per_day": 92.0,
     "topics": [],
     "url": "https://github.com/forguse/ref-to-pptx-skill"
   },
@@ -965,7 +1099,7 @@
     "description": "f*ck_data_brokers.py is a free, open-source Python script that sends opt-out and deletion requests to data brokers on your behalf.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
@@ -976,8 +1110,9 @@
       "system": "python",
       "test": "pytest"
     },
-    "stars": 4375,
-    "stars_per_day": 599.6,
+    "size_mb": 1,
+    "stars": 4376,
+    "stars_per_day": 599.4,
     "topics": [
       "ccpa",
       "cli",
@@ -1002,14 +1137,20 @@
     "description": "454 procedural graphics studies in GLSL ES 3.00 for WebGL2, from woven cloth and animal fur to glacial terrain and atmospheric optics. Each study includes shader source and a rendered preview.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "GLSL",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-11-30T13:13:54Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "size_mb": 113,
     "stars": 1157,
-    "stars_per_day": 173.8,
+    "stars_per_day": 173.7,
     "topics": [
       "computer-graphics",
       "fragment-shader",
@@ -1030,7 +1171,7 @@
     "description": "An MobileGestalt editor for iOS 27.x, featuring region-code tweaks, device presets, backups.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Swift",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "GPL-3.0",
     "periods": [
       "monthly"
@@ -1041,8 +1182,9 @@
       "system": "none",
       "test": ""
     },
+    "size_mb": 3,
     "stars": 9288,
-    "stars_per_day": 374.2,
+    "stars_per_day": 374.1,
     "topics": [],
     "url": "https://github.com/huami1314/GestaltX"
   },
@@ -1052,12 +1194,18 @@
     "description": "Run your own Switch games natively on iPhone, iPad and Mac: game code rewritten to ARM64, graphics direct to Metal, one app for the whole library. Bring your own games and keys. \u628a\u4f60\u81ea\u5df1\u7684 Switch \u6e38\u620f\u539f\u751f\u5e26\u5230 iPhone / iPad / Mac\u3002",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C#",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "Apache-2.0",
     "periods": [
       "monthly"
     ],
     "pushed_at": "2026-12-04T00:50:08Z",
+    "recipe": {
+      "build": "make",
+      "system": "make",
+      "test": "make test"
+    },
+    "size_mb": 161,
     "stars": 4289,
     "stars_per_day": 166.2,
     "topics": [
@@ -1080,7 +1228,7 @@
     "description": "Show the battery level of wireless mice, headsets, keyboards and controllers on the Windows 10/11 taskbar. Lightweight tray app, no vendor software needed. Supports Logitech, Razer, SteelSeries, Corsair, HyperX, Glorious, PS4/PS5 DualSense, Xbox and Bluetooth devices.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "GPL-3.0",
     "periods": [
       "monthly"
@@ -1091,7 +1239,8 @@
       "system": "cmake",
       "test": "ctest --test-dir build"
     },
-    "stars": 6167,
+    "size_mb": 2,
+    "stars": 6168,
     "stars_per_day": 357.9,
     "topics": [],
     "url": "https://github.com/krisgfx9/Wireless-Device-Battery-Monitor"
@@ -1102,14 +1251,20 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "GPL-3.0",
     "periods": [
       "weekly"
     ],
-    "pushed_at": "2026-12-03T21:42:00Z",
-    "stars": 1865,
-    "stars_per_day": 313.6,
+    "pushed_at": "2026-12-04T01:01:48Z",
+    "recipe": {
+      "build": "cargo build --release",
+      "system": "cargo",
+      "test": "cargo test"
+    },
+    "size_mb": 3,
+    "stars": 1868,
+    "stars_per_day": 313.9,
     "topics": [],
     "url": "https://github.com/lobomfz/VIctory-xmem"
   },
@@ -1119,14 +1274,20 @@
     "description": "A 326M-parameter decoder-only Transformer trained from scratch on 6.4B tokens using a single RTX 3060 Ti. Includes the full pretraining, SFT, and inference pipeline.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T20:44:32Z",
-    "stars": 584,
-    "stars_per_day": 498.4,
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "size_mb": 0,
+    "stars": 592,
+    "stars_per_day": 503.3,
     "topics": [],
     "url": "https://github.com/luka0x12/Lyra"
   },
@@ -1136,14 +1297,20 @@
     "description": "Art-directed web design engine & anti-slop filter for AI coding agents: 6 WCAG archetypes, Tailwind v4 & shadcn exporters, 25-rule CLI gate + auto-fixer, and 5-tool MCP server.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-02T16:00:45Z",
+    "recipe": {
+      "build": "npm install",
+      "system": "node",
+      "test": "npm test"
+    },
+    "size_mb": 39,
     "stars": 601,
-    "stars_per_day": 136.3,
+    "stars_per_day": 136.1,
     "topics": [
       "accessibility",
       "agent-skills",
@@ -1173,14 +1340,20 @@
     "description": "Run macOS applications on your Windows desktop, with a background runtime and integrated app windows.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-03T22:04:09Z",
-    "stars": 2206,
-    "stars_per_day": 1311.0,
+    "recipe": {
+      "build": "cmake -B build && cmake --build build",
+      "system": "cmake",
+      "test": "ctest --test-dir build"
+    },
+    "size_mb": 25,
+    "stars": 2208,
+    "stars_per_day": 1308.7,
     "topics": [],
     "url": "https://github.com/mxhm11cr/WSM"
   },
@@ -1190,19 +1363,20 @@
     "description": "The Super Game Agent \u2014 ship your first $100K game with AI. Unity & Unreal for 20+ coding agents (Claude Code, Codex, DeepSeek) with 100+ viral games to remix. Publish 3D & mini-games to TapTap, WeChat, Douyin, Telegram & itch.io, and playable ads to 9 networks (AppLovin, Meta, TikTok & more).",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "Apache-2.0",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-04T00:55:11Z",
+    "pushed_at": "2026-12-04T01:04:27Z",
     "recipe": {
       "build": "npm install",
       "system": "node",
       "test": "npm test"
     },
+    "size_mb": 1654,
     "stars": 5213,
-    "stars_per_day": 606.2,
+    "stars_per_day": 605.8,
     "topics": [
       "agent-skills",
       "ai-agents",
@@ -1233,14 +1407,20 @@
     "description": "\u65e0\u5ba1\u67e5 NSFW AI \u56fe\u50cf\u4e0e\u89c6\u9891\u5de5\u5177\u5bfc\u822a\uff08\u7b80\u4f53\u4e2d\u6587\u6c49\u5316\u7248\uff0c\u542b 54 \u6b3e\u5de5\u5177\u4e0e 8 \u6b3e\u7cbe\u9009\u6a21\u578b\u6559\u7a0b\uff0c18+\uff09",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "HTML",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-02T23:35:02Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "size_mb": 3,
     "stars": 1089,
-    "stars_per_day": 426.7,
+    "stars_per_day": 426.0,
     "topics": [],
     "url": "https://github.com/paipiange/uncensored-nsfw-ai-zh"
   },
@@ -1250,7 +1430,7 @@
     "description": "A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "GPL-2.0",
     "periods": [
       "monthly"
@@ -1261,7 +1441,8 @@
       "system": "node",
       "test": "pnpm test"
     },
-    "stars": 6120,
+    "size_mb": 7,
+    "stars": 6122,
     "stars_per_day": 289.8,
     "topics": [],
     "url": "https://github.com/pithings/unkernel"
@@ -1272,17 +1453,18 @@
     "description": "Solana Qubit payment backend, protected vault programs, and client SDK.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "daily"
     ],
-    "pushed_at": "2026-12-04T00:55:00Z",
+    "pushed_at": "2026-12-04T01:02:44Z",
     "recipe": {
       "build": "cargo build --release",
       "system": "cargo",
       "test": "cargo test"
     },
+    "size_mb": 1,
     "stars": 148,
     "stars_per_day": 148.0,
     "topics": [],
@@ -1294,7 +1476,7 @@
     "description": "Linger is An Open-Source Personal Agent That Runs Fully on Your PC.  We aim to break Big Tech\u2019s grip on AI by bringing powerful local AI to everyday computers through efficient model\u2013harness co-design, so everyone can run their own.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "NOASSERTION",
     "periods": [
       "monthly"
@@ -1305,7 +1487,8 @@
       "system": "node",
       "test": "pnpm test"
     },
-    "stars": 6011,
+    "size_mb": 79,
+    "stars": 6012,
     "stars_per_day": 251.7,
     "topics": [
       "agent-teams",
@@ -1331,7 +1514,7 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
@@ -1342,8 +1525,9 @@
       "system": "none",
       "test": ""
     },
-    "stars": 4353,
-    "stars_per_day": 163.5,
+    "size_mb": 13,
+    "stars": 4352,
+    "stars_per_day": 163.4,
     "topics": [],
     "url": "https://github.com/tangerineturtle1/NX2navi"
   },
@@ -1353,14 +1537,20 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "MIT",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-01T08:18:23Z",
+    "recipe": {
+      "build": "",
+      "system": "none",
+      "test": ""
+    },
+    "size_mb": 0,
     "stars": 817,
-    "stars_per_day": 193.0,
+    "stars_per_day": 192.8,
     "topics": [],
     "url": "https://github.com/wespreadjam/openaeo"
   },
@@ -1370,7 +1560,7 @@
     "description": "A 1.2 MB pure-Rust rewrite of headless Blender built for AI agents \u2014 3D B-rep modeling engine, CLI, and MCP server",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-04T00:59:57+00:00",
+    "last_seen": "2026-12-04T01:06:30+00:00",
     "license": "GPL-3.0",
     "periods": [
       "weekly",
@@ -1382,8 +1572,9 @@
       "system": "cargo",
       "test": "cargo test"
     },
-    "stars": 5122,
-    "stars_per_day": 3985.1,
+    "size_mb": 8,
+    "stars": 5133,
+    "stars_per_day": 3979.5,
     "topics": [
       "3d",
       "3mf",

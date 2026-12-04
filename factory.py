@@ -5,7 +5,7 @@ profile them, clone them and record how to build them. See PLAN.md.
   python3 factory.py scan [--period daily|weekly|monthly|all] [--limit 25] [--language python]
   python3 factory.py add owner/repo [owner/repo ...]
   python3 factory.py list [--period weekly]
-  python3 factory.py build [--period daily] [--max 10]   # shallow-clone into repos/ and record build recipes
+  python3 factory.py build [--period daily] [--max 10] [--max-mb 500]   # shallow-clone into repos/ and record build recipes
   python3 factory.py report [--top 25]                   # write CATALOG.md
 """
 import argparse, datetime as dt, json, os, re, subprocess, sys, urllib.parse, urllib.request
@@ -73,6 +73,7 @@ def merge(reg, repo, period, now):
                  language=repo.get("language") or "", stars=repo["stargazers_count"], last_seen=now,
                  license=(repo.get("license") or {}).get("spdx_id") or "", topics=repo.get("topics") or [],
                  created_at=repo["created_at"], pushed_at=repo.get("pushed_at") or "",
+                 size_mb=round(repo.get("size", 0) / 1024),  # GitHub reports KB; it undercounts LFS
                  stars_per_day=round(repo["stargazers_count"] / max(age_days, 1), 1))
     if period not in entry["periods"]:
         entry["periods"].append(period)
@@ -131,6 +132,9 @@ def cmd_build(a):
     reg = load()
     for name, e in selected(reg, a.period)[: a.max]:
         dest = REPOS / name.replace("/", "__")
+        if not dest.exists() and e.get("size_mb", 0) > a.max_mb:
+            print(f"skip   {name} ({e['size_mb']} MB > --max-mb {a.max_mb})")
+            continue
         if not dest.exists() and subprocess.run(["git", "clone", "--depth", "1", "--quiet", e["clone_url"], str(dest)]).returncode:
             print(f"FAILED {name}")
             continue
@@ -179,6 +183,7 @@ def main(argv=None):
     s = sub.add_parser("add"); s.add_argument("repos", nargs="+"); s.set_defaults(fn=cmd_add)
     s = sub.add_parser("list"); s.add_argument("--period"); s.set_defaults(fn=cmd_list)
     s = sub.add_parser("build"); s.add_argument("--period"); s.add_argument("--max", type=int, default=10)
+    s.add_argument("--max-mb", type=int, default=500)
     s.set_defaults(fn=cmd_build)
     s = sub.add_parser("report"); s.add_argument("--top", type=int, default=25); s.set_defaults(fn=cmd_report)
     a = ap.parse_args(argv)

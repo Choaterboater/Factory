@@ -69,6 +69,15 @@ class FactoryTest(unittest.TestCase):
         self.assertIn("## Manual", md)
         self.assertNotIn("## Weekly", md)
 
+    def test_build_skips_oversized_repos(self):
+        reg = {"x/huge": {"stars": 1, "periods": ["daily"], "size_mb": 30000, "clone_url": "u"}}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(factory, "REPOS", Path(d)), \
+                mock.patch.object(factory, "load", return_value=reg), mock.patch.object(factory, "save"), \
+                mock.patch.object(factory.subprocess, "run") as run:
+            factory.main(["build", "--max-mb", "500"])
+        run.assert_not_called()
+        self.assertNotIn("recipe", reg["x/huge"])
+
 
 if __name__ == "__main__":
     unittest.main()
