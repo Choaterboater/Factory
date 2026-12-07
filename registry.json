@@ -5,15 +5,15 @@
     "description": "The full source code for Portal 2, including some leftovers from Half-Life 2: Episode Three and other games from Source engine.",
     "first_seen": "2026-12-06T07:21:56+00:00",
     "language": "C++",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-11-30T16:38:51Z",
     "size_mb": 445,
-    "stars": 638,
-    "stars_per_day": 113.4,
+    "stars": 672,
+    "stars_per_day": 101.3,
     "topics": [
       "half-life",
       "half-life-2",
@@ -35,20 +35,20 @@
     "description": "Does GTA VI run on PC yet? A live tracker of community recompilation and emulation efforts, updated daily.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-06T06:45:43Z",
+    "pushed_at": "2026-12-07T06:18:38Z",
     "recipe": {
       "build": "npm install",
       "system": "node",
       "test": ""
     },
-    "size_mb": 8,
-    "stars": 8592,
-    "stars_per_day": 599.3,
+    "size_mb": 10,
+    "stars": 8718,
+    "stars_per_day": 568.3,
     "topics": [],
     "url": "https://github.com/4lwayz/portwatch-vi"
   },
@@ -58,22 +58,53 @@
     "description": "XNU as a loadable kernel module inside Linux (macOS personality for arm64 Linux)",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "NOASSERTION",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-06T06:28:04Z",
+    "pushed_at": "2026-12-06T07:41:39Z",
     "recipe": {
       "build": "",
       "system": "none",
       "test": ""
     },
     "size_mb": 4,
-    "stars": 5744,
-    "stars_per_day": 361.8,
+    "stars": 5850,
+    "stars_per_day": 346.5,
     "topics": [],
     "url": "https://github.com/AFK-surf/xnulinux"
+  },
+  "Aditya1404Sal/wasmdroid": {
+    "clone_url": "https://github.com/Aditya1404Sal/wasmdroid.git",
+    "created_at": "2026-12-06T06:16:11Z",
+    "description": "\ud83d\udcf1 Android 17 (LineageOS 24) running entirely in a browser tab, on a real Linux kernel compiled to WebAssembly. No install, no cloud phone: open the page, drop in an APK, and it runs.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "JavaScript",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "MIT",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-07T05:50:51Z",
+    "size_mb": 1,
+    "stars": 137,
+    "stars_per_day": 130.5,
+    "topics": [
+      "android",
+      "android-emulator",
+      "apk",
+      "arm64",
+      "browser",
+      "jit",
+      "lineageos",
+      "linux-kernel",
+      "unkernel",
+      "wasm",
+      "webassembly",
+      "webgl2"
+    ],
+    "url": "https://github.com/Aditya1404Sal/wasmdroid"
   },
   "AnalogLouseLodge/PumpFun-Sniper-Bot": {
     "clone_url": "https://github.com/AnalogLouseLodge/PumpFun-Sniper-Bot.git",
@@ -403,6 +434,45 @@
     ],
     "url": "https://github.com/Cavernoipalace/PumpFun-Sniper-Bot"
   },
+  "Centiwithincrucible/DeepFaceLive-Portable-Package": {
+    "clone_url": "https://github.com/Centiwithincrucible/DeepFaceLive-Portable-Package.git",
+    "created_at": "2026-12-06T00:10:29Z",
+    "description": "DeepFaceLive Portable offers a standalone 64-bit Windows package with configuration profiles, an optional overlay, and remappable keys.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:10:52Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.9,
+    "topics": [
+      "backup",
+      "configuration",
+      "deepfacelive",
+      "deepfacelive-portable",
+      "deepfacelive-portable-x64",
+      "desktop",
+      "desktop-application",
+      "hotkeys",
+      "overlay",
+      "portable",
+      "portable-app",
+      "profiles",
+      "settings",
+      "standalone",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-x64",
+      "x64",
+      "x86-64"
+    ],
+    "url": "https://github.com/Centiwithincrucible/DeepFaceLive-Portable-Package"
+  },
   "ChainSoundStrike/PumpFun-Sniper-Windows": {
     "clone_url": "https://github.com/ChainSoundStrike/PumpFun-Sniper-Windows.git",
     "created_at": "2026-12-05T23:54:05Z",
@@ -500,6 +570,84 @@
     ],
     "url": "https://github.com/CityChampionBoutique/orca-community"
   },
+  "Cityclihonor/Atlasos-Playbook-Setup": {
+    "clone_url": "https://github.com/Cityclihonor/Atlasos-Playbook-Setup.git",
+    "created_at": "2026-12-06T00:08:54Z",
+    "description": "Atlasos Playbook Setup provides a standalone Windows x64 package with local configuration, dynamic module loading, and optional overlay controls.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:09:15Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.8,
+    "topics": [
+      "atlasos",
+      "atlasos-playbook",
+      "atlasos-playbook-setup",
+      "atlasos-playbook-setup-2026",
+      "backup",
+      "configuration",
+      "configuration-management",
+      "dynamic-loading",
+      "hotkeys",
+      "local-settings",
+      "modules",
+      "playbook-setup",
+      "portable",
+      "profiles",
+      "standalone",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-x64",
+      "x86-64"
+    ],
+    "url": "https://github.com/Cityclihonor/Atlasos-Playbook-Setup"
+  },
+  "Colorsuihaul/Atlasos-Playbook-Windows-Setup": {
+    "clone_url": "https://github.com/Colorsuihaul/Atlasos-Playbook-Windows-Setup.git",
+    "created_at": "2026-12-06T00:09:08Z",
+    "description": "Atlasos Playbook Setup offers a Windows x64 package with local profiles, optional backups, and configurable access controls.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:09:27Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.9,
+    "topics": [
+      "atlasos",
+      "atlasos-playbook",
+      "atlasos-playbook-setup",
+      "atlasos-playbook-setup-2026",
+      "backup",
+      "configuration",
+      "configuration-management",
+      "dynamic-loading",
+      "hotkeys",
+      "local-settings",
+      "modules",
+      "playbook-setup",
+      "portable",
+      "profiles",
+      "standalone",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-x64",
+      "x86-64"
+    ],
+    "url": "https://github.com/Colorsuihaul/Atlasos-Playbook-Windows-Setup"
+  },
   "Colorsuihaul/PumpFun-Sniper-Bot-x64": {
     "clone_url": "https://github.com/Colorsuihaul/PumpFun-Sniper-Bot-x64.git",
     "created_at": "2026-12-05T23:54:14Z",
@@ -538,6 +686,84 @@
       "x86-64"
     ],
     "url": "https://github.com/Colorsuihaul/PumpFun-Sniper-Bot-x64"
+  },
+  "ConstableTruss5/Rust-External-Menu-x64": {
+    "clone_url": "https://github.com/ConstableTruss5/Rust-External-Menu-x64.git",
+    "created_at": "2026-12-06T00:02:02Z",
+    "description": "Rust External Menu is a portable Windows x64 menu with an optional overlay and remappable hotkeys.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:02:24Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.5,
+    "topics": [
+      "64-bit",
+      "configuration",
+      "external-menu",
+      "external-overlay",
+      "game-menu",
+      "game-overlay",
+      "hotkeys",
+      "module-loader",
+      "overlay",
+      "portable",
+      "remappable-hotkeys",
+      "rust-external-menu",
+      "rust-external-menu-x64",
+      "rust-game",
+      "rust-menu",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-x64",
+      "x64"
+    ],
+    "url": "https://github.com/ConstableTruss5/Rust-External-Menu-x64"
+  },
+  "Corddelladisclose/Rust-External-Overlay": {
+    "clone_url": "https://github.com/Corddelladisclose/Rust-External-Overlay.git",
+    "created_at": "2026-12-06T00:02:02Z",
+    "description": "Rust External Menu gives Rust players a portable Windows x64 menu with optional overlay and hotkey controls.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:02:24Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.5,
+    "topics": [
+      "64-bit",
+      "configuration",
+      "external-menu",
+      "external-overlay",
+      "game-menu",
+      "game-overlay",
+      "hotkeys",
+      "module-loader",
+      "overlay",
+      "portable",
+      "remappable-hotkeys",
+      "rust-external-menu",
+      "rust-external-menu-x64",
+      "rust-game",
+      "rust-menu",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-x64",
+      "x64"
+    ],
+    "url": "https://github.com/Corddelladisclose/Rust-External-Overlay"
   },
   "DEEIX-AI/cpui": {
     "clone_url": "https://github.com/DEEIX-AI/cpui.git",
@@ -599,15 +825,15 @@
     "description": "100x is a skill by a former Cursor engineer that turns prompts into formally verified, production-ready code",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-05T14:28:44Z",
+    "pushed_at": "2026-12-06T18:49:31Z",
     "size_mb": 10,
-    "stars": 4535,
-    "stars_per_day": 353.1,
+    "stars": 4954,
+    "stars_per_day": 357.7,
     "topics": [
       "agent-skills",
       "ai-agents",
@@ -652,15 +878,16 @@
     "description": "From-scratch arm64 OS in Rust with a desktop, written entirely by LLMs. Zero dependencies, 739 KiB kernel.",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-05T07:22:11+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
-      "daily"
+      "daily",
+      "weekly"
     ],
     "pushed_at": "2026-12-04T07:41:45Z",
     "size_mb": 19,
-    "stars": 379,
-    "stars_per_day": 379.0,
+    "stars": 797,
+    "stars_per_day": 266.5,
     "topics": [],
     "url": "https://github.com/DimitriFourny/vibeOS"
   },
@@ -699,7 +926,7 @@
     "description": "Don't rewrite it in Rust. Rewrite the 5% that's slow: profile your app, port the hot functions with your coding agent, prove they behave the same. Python, JS/TS, Ruby, Java, Kotlin, Go, PHP, C/C++, C#, R.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "Apache-2.0",
     "periods": [
       "monthly"
@@ -711,8 +938,8 @@
       "test": "cargo test"
     },
     "size_mb": 2,
-    "stars": 6701,
-    "stars_per_day": 456.0,
+    "stars": 6860,
+    "stars_per_day": 437.0,
     "topics": [
       "agent-skills",
       "ai-agents",
@@ -737,13 +964,43 @@
     ],
     "url": "https://github.com/EL4CTEO/fast-anything"
   },
+  "Eas00000n/persona-loop": {
+    "clone_url": "https://github.com/Eas00000n/persona-loop.git",
+    "created_at": "2026-12-06T09:39:11Z",
+    "description": "\u628a AI \u89d2\u8272\u4eba\u8bbe\u8c03\u5230\u300c\u50cf\u4eba\u5728\u8bf4\u8bdd\u300d\u7684 skill\uff1a\u751f\u6210\u51e0\u767e\u6761\u6837\u672c \u2192 agent \u76f2\u5ba1 \u2192 \u6539\u4eba\u8bbe \u2192 \u5faa\u73af\u3002Tune an AI character's persona until it sounds human.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "MIT",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T18:00:01Z",
+    "size_mb": 1,
+    "stars": 112,
+    "stars_per_day": 112.0,
+    "topics": [
+      "agent-skills",
+      "ai-character",
+      "chatbot",
+      "claude-code",
+      "claude-skills",
+      "codex",
+      "evals",
+      "llm",
+      "persona",
+      "prompt-engineering",
+      "roleplay"
+    ],
+    "url": "https://github.com/Eas00000n/persona-loop"
+  },
   "EchoStretch/kstuff-ng": {
     "clone_url": "https://github.com/EchoStretch/kstuff-ng.git",
     "created_at": "2026-11-30T01:52:39Z",
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "GPL-3.0",
     "periods": [
       "weekly"
@@ -755,8 +1012,8 @@
       "test": "make test"
     },
     "size_mb": 1,
-    "stars": 1183,
-    "stars_per_day": 189.9,
+    "stars": 1226,
+    "stars_per_day": 169.5,
     "topics": [],
     "url": "https://github.com/EchoStretch/kstuff-ng"
   },
@@ -789,7 +1046,7 @@
     "description": "\u57fa\u4e8e Shizuku \u514d Root \u6e05\u9664\u56fd\u4ea7\u5b89\u5353 SystemHelper\u3001RegService \u7b49\u7cfb\u7edf\u9884\u88c5\u9690\u79c1\u6570\u636e\u6536\u96c6\u6a21\u5757",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Kotlin",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
@@ -801,8 +1058,8 @@
       "test": "./gradlew test"
     },
     "size_mb": 1,
-    "stars": 5879,
-    "stars_per_day": 234.8,
+    "stars": 6081,
+    "stars_per_day": 233.5,
     "topics": [],
     "url": "https://github.com/Eynnzerr/TelemetryCleaner"
   },
@@ -925,20 +1182,20 @@
     "description": "\u53bb\u4f60\u5988\u7684\u9650\u901f\uff0c\u767e\u5ea6\u7f51\u76d8\u4e0d\u9650\u901f\u4e0b\u8f7d\uff01",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Go",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "NOASSERTION",
     "periods": [
       "weekly"
     ],
-    "pushed_at": "2026-12-05T15:21:34Z",
+    "pushed_at": "2026-12-06T17:50:45Z",
     "recipe": {
       "build": "go build ./...",
       "system": "go",
       "test": "go test ./..."
     },
     "size_mb": 0,
-    "stars": 1200,
-    "stars_per_day": 206.5,
+    "stars": 1321,
+    "stars_per_day": 193.8,
     "topics": [
       "baidu",
       "baidu-api",
@@ -988,6 +1245,36 @@
     ],
     "url": "https://github.com/GreenMaharajaCount/Valorant-External-Menu"
   },
+  "HKUDS/Game-Anything": {
+    "clone_url": "https://github.com/HKUDS/Game-Anything.git",
+    "created_at": "2026-12-06T05:12:35Z",
+    "description": "Game-Anything: Play Games. Learn Anything",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "JavaScript",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "MIT",
+    "periods": [
+      "daily",
+      "weekly"
+    ],
+    "pushed_at": "2026-12-07T01:02:32Z",
+    "size_mb": 303,
+    "stars": 1191,
+    "stars_per_day": 1088.9,
+    "topics": [
+      "agentic-ai",
+      "ai-agents",
+      "browser-games",
+      "edtech",
+      "game-based-learning",
+      "game-development",
+      "game-generation",
+      "llm",
+      "reinforcement-learning",
+      "rl-environment"
+    ],
+    "url": "https://github.com/HKUDS/Game-Anything"
+  },
   "Henglie/Evihcra": {
     "clone_url": "https://github.com/Henglie/Evihcra.git",
     "created_at": "2026-11-28T11:45:22Z",
@@ -1028,7 +1315,7 @@
     "description": "ung220z-tool \u662f\u4e00\u4e2a\u9488\u5bf9 UNG220Z\uff0c\u53e6\u542b\u4e2d\u5174/\u70fd\u706b/\u534e\u4e3a/\u4e5d\u8054\u591a\u5382\u5546\u9002\u914d\u3001\u56fa\u4ef6\u6307\u7eb9\u8bc6\u522b\u4e0e\u5206\u5bb6\u65cf\u6392\u969c\u5efa\u8bae\u7684\u4e00\u952e\u51ed\u636e\u63d0\u53d6\u5de5\u5177\uff0c\u4ec5\u9650\u5728\u4f60\u81ea\u5df1\u7684\u8bbe\u5907\u4e0a\u7528\u4e8e\u627e\u56de\u5fd8\u8bb0\u7684\u7ba1\u7406\u5bc6\u7801\u3001\u8fc1\u79fb\u5bbd\u5e26\u914d\u7f6e\u6216\u5b89\u5168\u81ea\u67e5\u3002",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
@@ -1040,8 +1327,8 @@
       "test": ""
     },
     "size_mb": 0,
-    "stars": 7414,
-    "stars_per_day": 355.8,
+    "stars": 7508,
+    "stars_per_day": 343.8,
     "topics": [],
     "url": "https://github.com/Hut-hzf/ung220z-tool"
   },
@@ -1124,15 +1411,15 @@
     "description": "",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "Python",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
-    "pushed_at": "2026-12-05T23:11:11Z",
+    "pushed_at": "2026-12-07T05:32:02Z",
     "size_mb": 2,
-    "stars": 670,
-    "stars_per_day": 116.5,
+    "stars": 1125,
+    "stars_per_day": 166.5,
     "topics": [],
     "url": "https://github.com/LumineResearch/Lumine2"
   },
@@ -1142,7 +1429,7 @@
     "description": "",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "",
     "periods": [
       "daily",
@@ -1155,8 +1442,8 @@
       "test": ""
     },
     "size_mb": 15,
-    "stars": 1051,
-    "stars_per_day": 349.0,
+    "stars": 1139,
+    "stars_per_day": 283.7,
     "topics": [],
     "url": "https://github.com/MiniMax-AI/MiniMax-M4"
   },
@@ -1194,7 +1481,7 @@
     "description": "Honeypots that hack the hacking agent back",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "NOASSERTION",
     "periods": [
       "weekly"
@@ -1206,8 +1493,8 @@
       "test": ""
     },
     "size_mb": 0,
-    "stars": 920,
-    "stars_per_day": 172.8,
+    "stars": 1111,
+    "stars_per_day": 175.5,
     "topics": [],
     "url": "https://github.com/NebuSec/ArtexPot"
   },
@@ -1459,20 +1746,20 @@
     "description": "Optical UI, damped-spring choreography, 512K shallow-water vial, pixel mascots & dual-mode thought suite for Antigravity (GPL-3.0)",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "GPL-3.0",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-06T06:58:59Z",
+    "pushed_at": "2026-12-07T04:18:34Z",
     "recipe": {
       "build": "npm install",
       "system": "node",
       "test": "npm test"
     },
     "size_mb": 26,
-    "stars": 4675,
-    "stars_per_day": 243.6,
+    "stars": 4835,
+    "stars_per_day": 239.4,
     "topics": [
       "antigravity",
       "desktop-customization",
@@ -1492,7 +1779,7 @@
     "description": "Google One \u591a\u5546\u54c1\u8ba2\u9605\u94fe\u8def\u590d\u73b0\u7b14\u8bb0\uff1a\u64cd\u4f5c\u624b\u518c + \u8e29\u5751\u6e05\u5355",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "daily",
@@ -1505,8 +1792,8 @@
       "test": ""
     },
     "size_mb": 0,
-    "stars": 876,
-    "stars_per_day": 327.3,
+    "stars": 1013,
+    "stars_per_day": 275.2,
     "topics": [],
     "url": "https://github.com/RX-003/g1-multiline-research"
   },
@@ -1566,7 +1853,7 @@
     "description": "iOS accessory-level location simulator(iAP2 / MFi-v3 / NMEA)",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Swift",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "AGPL-3.0",
     "periods": [
       "monthly"
@@ -1578,8 +1865,8 @@
       "test": ""
     },
     "size_mb": 3,
-    "stars": 4937,
-    "stars_per_day": 466.7,
+    "stars": 5012,
+    "stars_per_day": 432.7,
     "topics": [],
     "url": "https://github.com/Reukix/Reloc"
   },
@@ -1614,6 +1901,45 @@
     ],
     "url": "https://github.com/Root0ne/gguf-radar"
   },
+  "Routeaucanal/Ink-Game-Autofarm": {
+    "clone_url": "https://github.com/Routeaucanal/Ink-Game-Autofarm.git",
+    "created_at": "2026-12-06T00:05:45Z",
+    "description": "Ink Game Autofarm Script is a portable Windows x64 utility for Ink Game players, with local configuration and profile management.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:06:07Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.7,
+    "topics": [
+      "autofarm",
+      "automation",
+      "backup",
+      "configuration",
+      "game-automation",
+      "gaming",
+      "ink-game",
+      "ink-game-autofarm-script",
+      "local-configuration",
+      "module-loader",
+      "portable",
+      "profiles",
+      "roblox",
+      "script",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-utility",
+      "windows-x64",
+      "x86-64"
+    ],
+    "url": "https://github.com/Routeaucanal/Ink-Game-Autofarm"
+  },
   "SailmakerSave/portwatch-vi-toolkit": {
     "clone_url": "https://github.com/SailmakerSave/portwatch-vi-toolkit.git",
     "created_at": "2026-12-04T00:16:03Z",
@@ -1644,6 +1970,24 @@
     ],
     "url": "https://github.com/SailmakerSave/portwatch-vi-toolkit"
   },
+  "SatMiner/satminer": {
+    "clone_url": "https://github.com/SatMiner/satminer.git",
+    "created_at": "2026-12-07T02:57:19Z",
+    "description": "SatMiner protocol site, practice mining console, and Bitcoin network feeds.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "JavaScript",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-07T05:36:08Z",
+    "size_mb": 4,
+    "stars": 114,
+    "stars_per_day": 114.0,
+    "topics": [],
+    "url": "https://github.com/SatMiner/satminer"
+  },
   "Spymcconnector/hyperframes-studio-plus": {
     "clone_url": "https://github.com/Spymcconnector/hyperframes-studio-plus.git",
     "created_at": "2026-12-04T00:15:52Z",
@@ -1672,6 +2016,162 @@
       "video-generation"
     ],
     "url": "https://github.com/Spymcconnector/hyperframes-studio-plus"
+  },
+  "Storagelisilo/GreenLuma-2026-Windows": {
+    "clone_url": "https://github.com/Storagelisilo/GreenLuma-2026-Windows.git",
+    "created_at": "2026-12-06T00:06:44Z",
+    "description": "GreenLuma 2026 runs as a standalone Windows x64 utility with configurable local profiles and dynamic component loading.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:07:05Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.7,
+    "topics": [
+      "backup",
+      "configuration",
+      "configuration-management",
+      "greenluma",
+      "greenluma-2026",
+      "greenluma-2026-x64",
+      "local-settings",
+      "module-loader",
+      "portable",
+      "portable-app",
+      "profiles",
+      "runtime",
+      "visual-cpp",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-desktop",
+      "windows-utility",
+      "x64",
+      "x86-64"
+    ],
+    "url": "https://github.com/Storagelisilo/GreenLuma-2026-Windows"
+  },
+  "TileAreaNurture/Flux-Local-Ai": {
+    "clone_url": "https://github.com/TileAreaNurture/Flux-Local-Ai.git",
+    "created_at": "2026-12-06T00:07:03Z",
+    "description": "Flux Local Ai is a portable Windows x64 package with an optional overlay, remappable hotkeys, and local configuration profiles.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:07:23Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.8,
+    "topics": [
+      "artificial-intelligence",
+      "backup",
+      "configuration",
+      "desktop-application",
+      "flux-local-ai",
+      "hotkeys",
+      "json",
+      "keyboard-shortcuts",
+      "local-ai",
+      "local-settings",
+      "overlay",
+      "portable",
+      "portable-app",
+      "profiles",
+      "standalone",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-x64",
+      "x86-64"
+    ],
+    "url": "https://github.com/TileAreaNurture/Flux-Local-Ai"
+  },
+  "Toothulcompact/Flux-Local-Ai-Portable": {
+    "clone_url": "https://github.com/Toothulcompact/Flux-Local-Ai-Portable.git",
+    "created_at": "2026-12-06T00:07:08Z",
+    "description": "Flux Local Ai provides a portable Windows x64 distribution with an optional overlay, configurable keys, and local settings management.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:08:06Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.8,
+    "topics": [
+      "artificial-intelligence",
+      "backup",
+      "configuration",
+      "desktop-application",
+      "flux-local-ai",
+      "hotkeys",
+      "json",
+      "keyboard-shortcuts",
+      "local-ai",
+      "local-settings",
+      "overlay",
+      "portable",
+      "portable-app",
+      "profiles",
+      "standalone",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-x64",
+      "x86-64"
+    ],
+    "url": "https://github.com/Toothulcompact/Flux-Local-Ai-Portable"
+  },
+  "TopDeliverer/Flux-Local-Ai-Windows": {
+    "clone_url": "https://github.com/TopDeliverer/Flux-Local-Ai-Windows.git",
+    "created_at": "2026-12-06T00:07:09Z",
+    "description": "Flux Local Ai is a standalone Windows x64 distribution with configurable hotkeys, an optional on-screen panel, and local profiles.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:07:30Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.8,
+    "topics": [
+      "artificial-intelligence",
+      "backup",
+      "configuration",
+      "desktop-application",
+      "flux-local-ai",
+      "hotkeys",
+      "json",
+      "keyboard-shortcuts",
+      "local-ai",
+      "local-settings",
+      "overlay",
+      "portable",
+      "portable-app",
+      "profiles",
+      "standalone",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-x64",
+      "x86-64"
+    ],
+    "url": "https://github.com/TopDeliverer/Flux-Local-Ai-Windows"
   },
   "Tracktercharge/RustyFiles-X": {
     "clone_url": "https://github.com/Tracktercharge/RustyFiles-X.git",
@@ -1744,7 +2244,7 @@
     "description": "Open-source market event engine. Solana, Robinhood Chain, and file imports become one record: who, action, asset, time, and a proof you can recompute.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "weekly"
@@ -1756,8 +2256,8 @@
       "test": "npm test"
     },
     "size_mb": 2,
-    "stars": 1162,
-    "stars_per_day": 206.3,
+    "stars": 1150,
+    "stars_per_day": 173.3,
     "topics": [
       "blockchain",
       "cli",
@@ -1778,20 +2278,20 @@
     "description": "Antigravity 2.0 \u539f\u751f\u754c\u9762\u589e\u5f3a\u63d2\u4ef6\uff1a\u754c\u9762\u6c49\u5316\u3001\u7c7b Codex \u7d27\u51d1\u6392\u7248\u4e0e\u9636\u6bb5\u6c47\u62a5\u3001\u4e0a\u4e0b\u6587\u4e0e\u7f13\u5b58\u76d1\u63a7\u3001\u4f1a\u8bdd\u5206\u652f\u53ca\u672c\u5730\u7528\u91cf\u9762\u677f",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-05T20:45:01Z",
+    "pushed_at": "2026-12-06T11:35:11Z",
     "recipe": {
       "build": "npm install",
       "system": "node",
       "test": "npm test"
     },
-    "size_mb": 21,
-    "stars": 4852,
-    "stars_per_day": 250.0,
+    "size_mb": 22,
+    "stars": 5048,
+    "stars_per_day": 247.3,
     "topics": [
       "antigravity",
       "antigravity-plugin",
@@ -1807,20 +2307,20 @@
     "description": "MR Office is now part of MRNote \u2192 github.com/mrnote-ai/MRNote. The open-source editors closest to Microsoft Office (documents, spreadsheets, presentations, PDF, code) continue there with the MRNote AI workspace: notebooks, canvas, databases, calendar. Copilot edits real Word, Excel and PowerPoint files; MCP for Claude, ChatGPT, Codex.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "AGPL-3.0",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-03T22:04:29Z",
+    "pushed_at": "2026-12-07T02:14:54Z",
     "recipe": {
       "build": "npm install && npm run build",
       "system": "node",
       "test": ""
     },
     "size_mb": 170,
-    "stars": 5072,
-    "stars_per_day": 198.4,
+    "stars": 5092,
+    "stars_per_day": 191.7,
     "topics": [
       "ai",
       "ai-agent",
@@ -1851,15 +2351,15 @@
     "description": "\u767d\u5ad6\u4e0e\u8d44\u8baf\u8d44\u6e90\u805a\u5408\u96f7\u8fbe\uff1a100+\u4e2a\u6e90\u5b9a\u65f6\u91c7\u96c6 + AI \u4e8c\u5ba1\u8fc7\u6ee4\u5047\u798f\u5229 + \u83b7\u53d6\u65b9\u5f0f\u5206\u7ea7\u9694\u79bb\u62bd\u5956/\u8bd5\u7528/\u63a8\u5e7f + Telegram \u5373\u65f6\u63a8\u9001",
     "first_seen": "2026-12-06T07:21:56+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-06T07:09:27Z",
+    "pushed_at": "2026-12-07T02:35:33Z",
     "size_mb": 9,
-    "stars": 4521,
-    "stars_per_day": 189.0,
+    "stars": 4960,
+    "stars_per_day": 199.0,
     "topics": [],
     "url": "https://github.com/ZiChuanLan/freebie-radar"
   },
@@ -1892,15 +2392,15 @@
     "description": "Beyond Linux, CUDA, and the OS: bare-metal UEFI Ring-0 self-evolving AI OS running Qwen4-35B-A3B on a single RTX 3090 in pure x86-64 NASM & SM86 SASS (150 tok/s, 64K ctx in 22 GB VRAM, Tiny C + hot-reload).",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "Assembly",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-05T23:02:56Z",
-    "size_mb": 5,
-    "stars": 6195,
-    "stars_per_day": 563.4,
+    "pushed_at": "2026-12-06T13:06:08Z",
+    "size_mb": 6,
+    "stars": 6460,
+    "stars_per_day": 538.4,
     "topics": [
       "assembly",
       "avx2",
@@ -1925,7 +2425,7 @@
     "description": "An <img> drop-in WebComponent that brings any photo to life with depth and parallax effects, right on the device.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "weekly"
@@ -1937,8 +2437,8 @@
       "test": "pnpm test"
     },
     "size_mb": 98,
-    "stars": 919,
-    "stars_per_day": 153.8,
+    "stars": 936,
+    "stars_per_day": 134.1,
     "topics": [
       "depth-estimation",
       "photo-gallery",
@@ -1948,6 +2448,38 @@
       "webgpu"
     ],
     "url": "https://github.com/antfu/img-auto-parallax"
+  },
+  "atomsprout/vphone-windows": {
+    "clone_url": "https://github.com/atomsprout/vphone-windows.git",
+    "created_at": "2026-12-06T02:37:02Z",
+    "description": "Run full iOS as a windowed app on x86-64 Windows: an emulated virtual iPhone on QEMU, GPU-rendered through Vulkan.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "PowerShell",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "NOASSERTION",
+    "periods": [
+      "daily",
+      "weekly"
+    ],
+    "pushed_at": "2026-12-07T06:53:23Z",
+    "size_mb": 9,
+    "stars": 687,
+    "stars_per_day": 571.7,
+    "topics": [
+      "arm64",
+      "emulator",
+      "ios",
+      "iphone",
+      "metal",
+      "qemu",
+      "reverse-engineering",
+      "tcg",
+      "virtualization",
+      "vphone",
+      "vulkan",
+      "windows"
+    ],
+    "url": "https://github.com/atomsprout/vphone-windows"
   },
   "blizzardmitemode56/VIctory-Plus": {
     "clone_url": "https://github.com/blizzardmitemode56/VIctory-Plus.git",
@@ -1978,6 +2510,45 @@
       "xbox-series-x"
     ],
     "url": "https://github.com/blizzardmitemode56/VIctory-Plus"
+  },
+  "bodytellerribbon/Fish-It-Roblox-Script": {
+    "clone_url": "https://github.com/bodytellerribbon/Fish-It-Roblox-Script.git",
+    "created_at": "2026-12-06T00:08:25Z",
+    "description": "Fish It Roblox Script provides a portable Windows x64 package with an optional overlay, remappable hotkeys, and local configuration.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:08:51Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.8,
+    "topics": [
+      "64-bit",
+      "configuration",
+      "dynamic-loading",
+      "fish-it",
+      "fish-it-roblox-script",
+      "fishing-game",
+      "hotkeys",
+      "json",
+      "module-loader",
+      "overlay",
+      "portable",
+      "portable-app",
+      "roblox",
+      "roblox-script",
+      "script-hub",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-x64",
+      "x86-64"
+    ],
+    "url": "https://github.com/bodytellerribbon/Fish-It-Roblox-Script"
   },
   "bodytellerribbon/Polymarket-MEV-Bot-x64": {
     "clone_url": "https://github.com/bodytellerribbon/Polymarket-MEV-Bot-x64.git",
@@ -2120,6 +2691,30 @@
     "topics": [],
     "url": "https://github.com/coytx/gora"
   },
+  "d3xvn/pawn": {
+    "clone_url": "https://github.com/d3xvn/pawn.git",
+    "created_at": "2026-12-06T10:39:07Z",
+    "description": "A 0.94M-parameter chess transformer that plays without search: 74.6% on DeepMind's puzzle benchmark",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "MIT",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T12:16:32Z",
+    "size_mb": 4,
+    "stars": 147,
+    "stars_per_day": 147.0,
+    "topics": [
+      "ai",
+      "chess",
+      "chess-engine",
+      "llm",
+      "transformers"
+    ],
+    "url": "https://github.com/d3xvn/pawn"
+  },
   "dazacode/vilauncher": {
     "clone_url": "https://github.com/dazacode/vilauncher.git",
     "created_at": "2026-11-27T01:11:31Z",
@@ -2159,7 +2754,7 @@
     "description": "Chat Demo",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
@@ -2171,8 +2766,8 @@
       "test": ""
     },
     "size_mb": 0,
-    "stars": 5668,
-    "stars_per_day": 236.5,
+    "stars": 5680,
+    "stars_per_day": 227.5,
     "topics": [],
     "url": "https://github.com/deepseek-ai/chat-demo"
   },
@@ -2205,20 +2800,20 @@
     "description": "Rewrite your app in Rust, piece by piece, checked against the original at every step. Works with TypeScript, JavaScript, Python, Go, Ruby, Java, C, PHP, C#, Kotlin, PowerShell and Swift.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-05T22:27:49Z",
+    "pushed_at": "2026-12-07T07:14:57Z",
     "recipe": {
       "build": "cargo build --release",
       "system": "cargo",
       "test": "cargo test"
     },
-    "size_mb": 258,
-    "stars": 14465,
-    "stars_per_day": 730.6,
+    "size_mb": 252,
+    "stars": 14778,
+    "stars_per_day": 710.4,
     "topics": [
       "agent-skills",
       "claude-code",
@@ -2249,20 +2844,20 @@
     "description": "Turn an old Android phone into a customizable desk panel and touch control deck for Windows, Linux and macOS. 124 widgets and 30 templates for system stats, AI coding, media and automation, in 13 languages. USB or paired Wi-Fi. No cloud required.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-06T01:13:48Z",
+    "pushed_at": "2026-12-07T01:19:06Z",
     "recipe": {
       "build": "",
       "system": "none",
       "test": ""
     },
-    "size_mb": 50,
-    "stars": 12580,
-    "stars_per_day": 439.7,
+    "size_mb": 53,
+    "stars": 13277,
+    "stars_per_day": 448.4,
     "topics": [
       "android",
       "claude-code",
@@ -2290,7 +2885,7 @@
     "description": "Truss is a programming language designed for agent-written software",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "Apache-2.0",
     "periods": [
       "weekly"
@@ -2302,8 +2897,8 @@
       "test": ""
     },
     "size_mb": 9,
-    "stars": 851,
-    "stars_per_day": 139.6,
+    "stars": 861,
+    "stars_per_day": 121.3,
     "topics": [],
     "url": "https://github.com/finiteloop/truss"
   },
@@ -2378,20 +2973,20 @@
     "description": "f*ck_data_brokers.py is a free, open-source Python script that sends opt-out and deletion requests to data brokers on your behalf.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-06T01:25:12Z",
+    "pushed_at": "2026-12-06T23:41:25Z",
     "recipe": {
       "build": "pip install -e .",
       "system": "python",
       "test": "pytest"
     },
     "size_mb": 1,
-    "stars": 4722,
-    "stars_per_day": 493.8,
+    "stars": 4859,
+    "stars_per_day": 459.9,
     "topics": [
       "ccpa",
       "cli",
@@ -2444,13 +3039,31 @@
     ],
     "url": "https://github.com/gokayfem/glsl-studies"
   },
+  "google-deepmind/formal-papers": {
+    "clone_url": "https://github.com/google-deepmind/formal-papers.git",
+    "created_at": "2026-12-04T17:14:54Z",
+    "description": "Open collection of machine-checked mathematical and computer science formalizations in Lean 4",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "Lean",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "Apache-2.0",
+    "periods": [
+      "weekly"
+    ],
+    "pushed_at": "2026-12-05T22:52:04Z",
+    "size_mb": 1216,
+    "stars": 1035,
+    "stars_per_day": 399.3,
+    "topics": [],
+    "url": "https://github.com/google-deepmind/formal-papers"
+  },
   "huami1314/GestaltX": {
     "clone_url": "https://github.com/huami1314/GestaltX.git",
     "created_at": "2026-11-09T05:15:48Z",
     "description": "An MobileGestalt editor for iOS 27.x, featuring region-code tweaks, device presets, backups.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Swift",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "GPL-3.0",
     "periods": [
       "monthly"
@@ -2462,10 +3075,48 @@
       "test": ""
     },
     "size_mb": 3,
-    "stars": 9365,
-    "stars_per_day": 345.7,
+    "stars": 9395,
+    "stars_per_day": 334.4,
     "topics": [],
     "url": "https://github.com/huami1314/GestaltX"
+  },
+  "huami1314/WCLab": {
+    "clone_url": "https://github.com/huami1314/WCLab.git",
+    "created_at": "2026-12-06T09:03:55Z",
+    "description": "\u5fae\u4fe1\u5b9e\u9a8c\u5ba4\uff1a\u5728 iPhone \u4e0a\u5f00\u5173\u5fae\u4fe1\u7070\u5ea6\u5b9e\u9a8c\uff0c\u4e0d\u6ce8\u5165\u3001\u4e0d\u91cd\u7b7e\u3001\u4e0d\u8d8a\u72f1",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "Swift",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "GPL-3.0",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T16:29:54Z",
+    "size_mb": 0,
+    "stars": 186,
+    "stars_per_day": 186.0,
+    "topics": [],
+    "url": "https://github.com/huami1314/WCLab"
+  },
+  "ibelick/skills": {
+    "clone_url": "https://github.com/ibelick/skills.git",
+    "created_at": "2026-11-30T08:15:42Z",
+    "description": "Making things with agents.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "Markdown",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "MIT",
+    "periods": [
+      "weekly"
+    ],
+    "pushed_at": "2026-12-04T08:41:04Z",
+    "size_mb": 0,
+    "stars": 2051,
+    "stars_per_day": 294.4,
+    "topics": [
+      "skills"
+    ],
+    "url": "https://github.com/ibelick/skills"
   },
   "jhaizhou-ops/S2Arm": {
     "clone_url": "https://github.com/jhaizhou-ops/S2Arm.git",
@@ -2509,7 +3160,7 @@
     "description": "Show the battery level of wireless mice, headsets, keyboards and controllers on the Windows 10/11 taskbar. Lightweight tray app, no vendor software needed. Supports Logitech, Razer, SteelSeries, Corsair, HyperX, Glorious, PS4/PS5 DualSense, Xbox and Bluetooth devices.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "GPL-3.0",
     "periods": [
       "monthly"
@@ -2521,10 +3172,29 @@
       "test": "ctest --test-dir build"
     },
     "size_mb": 2,
-    "stars": 6348,
-    "stars_per_day": 325.6,
+    "stars": 6465,
+    "stars_per_day": 315.4,
     "topics": [],
     "url": "https://github.com/krisgfx9/Wireless-Device-Battery-Monitor"
+  },
+  "larpcity/larp": {
+    "clone_url": "https://github.com/larpcity/larp.git",
+    "created_at": "2026-12-05T11:09:19Z",
+    "description": "larp (CNF Build) - GPL-3.0-or-later Xbox Series to Windows D3D12 compatibility layer source (commit 1c2a608). No game files, code, or assets.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "HLSL",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "GPL-3.0",
+    "periods": [
+      "weekly",
+      "monthly"
+    ],
+    "pushed_at": "2026-12-07T07:26:59Z",
+    "size_mb": 20,
+    "stars": 6836,
+    "stars_per_day": 3703.2,
+    "topics": [],
+    "url": "https://github.com/larpcity/larp"
   },
   "lobomfz/VIctory-xmem": {
     "clone_url": "https://github.com/lobomfz/VIctory-xmem.git",
@@ -2555,7 +3225,7 @@
     "description": "A 326M-parameter decoder-only Transformer trained from scratch on 6.4B tokens using a single RTX 3060 Ti. Includes the full pretraining, SFT, and inference pipeline.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "Apache-2.0",
     "periods": [
       "weekly"
@@ -2567,8 +3237,8 @@
       "test": ""
     },
     "size_mb": 0,
-    "stars": 1659,
-    "stars_per_day": 482.7,
+    "stars": 1746,
+    "stars_per_day": 393.2,
     "topics": [],
     "url": "https://github.com/luka0x12/Lyra"
   },
@@ -2648,20 +3318,21 @@
     "description": "Run macOS applications on your Windows desktop, with a background runtime and integrated app windows.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "Apache-2.0",
     "periods": [
-      "weekly"
+      "weekly",
+      "monthly"
     ],
-    "pushed_at": "2026-12-05T22:09:59Z",
+    "pushed_at": "2026-12-06T18:15:46Z",
     "recipe": {
       "build": "cmake -B build && cmake --build build",
       "system": "cmake",
       "test": "ctest --test-dir build"
     },
-    "size_mb": 33,
-    "stars": 3891,
-    "stars_per_day": 985.6,
+    "size_mb": 38,
+    "stars": 4635,
+    "stars_per_day": 936.0,
     "topics": [],
     "url": "https://github.com/mxhm11cr/WSM"
   },
@@ -2728,20 +3399,20 @@
     "description": "The Super Game Agent \u2014 ship your first $100K game with AI. Unity & Unreal for 20+ coding agents (Claude Code, Codex, DeepSeek) with 100+ viral games to remix. Publish 3D & mini-games to TapTap, WeChat, Douyin, Telegram & itch.io, and playable ads to 9 networks (AppLovin, Meta, TikTok & more).",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "Apache-2.0",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-06T06:14:26Z",
+    "pushed_at": "2026-12-07T07:25:29Z",
     "recipe": {
       "build": "npm install",
       "system": "node",
       "test": "npm test"
     },
-    "size_mb": 1694,
-    "stars": 5692,
-    "stars_per_day": 523.9,
+    "size_mb": 1693,
+    "stars": 5913,
+    "stars_per_day": 498.2,
     "topics": [
       "agent-skills",
       "ai-agents",
@@ -2790,16 +3461,16 @@
     "description": "",
     "first_seen": "2026-12-04T07:24:28+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "weekly",
       "monthly"
     ],
-    "pushed_at": "2026-12-06T07:21:56Z",
-    "size_mb": 71,
-    "stars": 7139,
-    "stars_per_day": 845.5,
+    "pushed_at": "2026-12-07T07:25:08Z",
+    "size_mb": 75,
+    "stars": 7400,
+    "stars_per_day": 783.2,
     "topics": [],
     "url": "https://github.com/nvdriver/nvdriver"
   },
@@ -2809,7 +3480,7 @@
     "description": "AI assistant and MCP server for Blender: visual chat, scene tools, multi-agent workflows. Works with ChatGPT/GPT, Claude, Gemini, Ollama, OpenCode. Blender AI addon, copilot for 3D, bpy Python scripting, MCP integration.",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "daily",
@@ -2817,8 +3488,8 @@
     ],
     "pushed_at": "2026-12-04T15:19:32Z",
     "size_mb": 0,
-    "stars": 1208,
-    "stars_per_day": 723.7,
+    "stars": 1580,
+    "stars_per_day": 591.1,
     "topics": [
       "ai-agents",
       "ai-assistant",
@@ -2849,15 +3520,15 @@
     "description": "MCP Filesystem Tools",
     "first_seen": "2026-12-06T07:21:56+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-01T22:52:24Z",
     "size_mb": 0,
-    "stars": 1980,
-    "stars_per_day": 454.8,
+    "stars": 2691,
+    "stars_per_day": 502.3,
     "topics": [],
     "url": "https://github.com/openai/mcpfs"
   },
@@ -2867,7 +3538,7 @@
     "description": "\u65e0\u5ba1\u67e5 NSFW AI \u56fe\u50cf\u4e0e\u89c6\u9891\u5de5\u5177\u5bfc\u822a\uff08\u7b80\u4f53\u4e2d\u6587\u6c49\u5316\u7248\uff0c\u542b 54 \u6b3e\u5de5\u5177\u4e0e 8 \u6b3e\u7cbe\u9009\u6a21\u578b\u6559\u7a0b\uff0c18+\uff09",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "HTML",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
       "weekly"
@@ -2879,8 +3550,8 @@
       "test": ""
     },
     "size_mb": 3,
-    "stars": 1271,
-    "stars_per_day": 263.8,
+    "stars": 1305,
+    "stars_per_day": 224.2,
     "topics": [],
     "url": "https://github.com/paipiange/uncensored-nsfw-ai-zh"
   },
@@ -2890,20 +3561,20 @@
     "description": "A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "GPL-2.0",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-05T16:14:15Z",
+    "pushed_at": "2026-12-07T01:08:31Z",
     "recipe": {
       "build": "pnpm install && pnpm run build",
       "system": "node",
       "test": "pnpm test"
     },
     "size_mb": 12,
-    "stars": 6542,
-    "stars_per_day": 279.7,
+    "stars": 6670,
+    "stars_per_day": 273.5,
     "topics": [],
     "url": "https://github.com/pithings/unkernel"
   },
@@ -2929,6 +3600,45 @@
     "stars_per_day": 147.0,
     "topics": [],
     "url": "https://github.com/qubitsolana/solanaqubit"
+  },
+  "raymotormanwhisper/1-Venom-Evolution-Windows": {
+    "clone_url": "https://github.com/raymotormanwhisper/1-Venom-Evolution-Windows.git",
+    "created_at": "2026-12-06T00:05:28Z",
+    "description": "1 Venom Evolution Script provides a portable Windows x64 package with configuration profiles, module loading, and optional hotkeys.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:05:52Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.7,
+    "topics": [
+      "1-venom-evolution-script",
+      "1-venom-evolution-script-2026",
+      "backup",
+      "configuration",
+      "hotkeys",
+      "local-settings",
+      "luau",
+      "module-loader",
+      "overlay",
+      "portable",
+      "profiles",
+      "roblox",
+      "runtime",
+      "script-executor",
+      "script-hub",
+      "venom-evolution",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "x64"
+    ],
+    "url": "https://github.com/raymotormanwhisper/1-Venom-Evolution-Windows"
   },
   "rinbayconra1977/mit-institute-free-ai-api": {
     "clone_url": "https://github.com/rinbayconra1977/mit-institute-free-ai-api.git",
@@ -2976,15 +3686,15 @@
     "description": "Dictator for Windows: an AI agent for your PC that types what you say. Dictation in any app, any model, Telegram under your rules.",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "Python",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
     "pushed_at": "2026-12-04T12:32:42Z",
     "size_mb": 4,
-    "stars": 759,
-    "stars_per_day": 268.6,
+    "stars": 758,
+    "stars_per_day": 197.9,
     "topics": [
       "ai-agent",
       "dictation",
@@ -3027,15 +3737,15 @@
     "description": "A free, open-source virtual AI Key and AI Port for UniFi Protect: plain-English search, event descriptions and third-party camera detections with local models.",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "Python",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "Apache-2.0",
     "periods": [
       "weekly"
     ],
-    "pushed_at": "2026-12-06T05:39:33Z",
+    "pushed_at": "2026-12-07T03:31:02Z",
     "size_mb": 6,
-    "stars": 1119,
-    "stars_per_day": 249.4,
+    "stars": 1227,
+    "stars_per_day": 223.5,
     "topics": [
       "ai-key",
       "computer-vision",
@@ -3080,20 +3790,20 @@
     "description": "Linger is An Open-Source Personal Agent That Runs Fully on Your PC.  We aim to break Big Tech\u2019s grip on AI by bringing powerful local AI to everyday computers through efficient model\u2013harness co-design, so everyone can run their own.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "NOASSERTION",
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-06T06:28:06Z",
+    "pushed_at": "2026-12-07T07:24:16Z",
     "recipe": {
       "build": "pnpm install && pnpm run build",
       "system": "node",
       "test": "pnpm test"
     },
-    "size_mb": 82,
-    "stars": 6229,
-    "stars_per_day": 238.2,
+    "size_mb": 85,
+    "stars": 6320,
+    "stars_per_day": 232.8,
     "topics": [
       "agent-teams",
       "ai-agent",
@@ -3111,6 +3821,45 @@
       "voice-assistant"
     ],
     "url": "https://github.com/simplexai-labs/linger"
+  },
+  "smokecrickettype/Ink-Game-Autofarm-Portable": {
+    "clone_url": "https://github.com/smokecrickettype/Ink-Game-Autofarm-Portable.git",
+    "created_at": "2026-12-06T00:10:50Z",
+    "description": "Ink Game Autofarm Script is a standalone Windows utility for Ink Game players that stores settings locally and supports optional backups.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T00:12:00Z",
+    "size_mb": 0,
+    "stars": 112,
+    "stars_per_day": 85.9,
+    "topics": [
+      "autofarm",
+      "automation",
+      "backup",
+      "configuration",
+      "game-automation",
+      "gaming",
+      "ink-game",
+      "ink-game-autofarm-script",
+      "local-configuration",
+      "module-loader",
+      "portable",
+      "profiles",
+      "roblox",
+      "script",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "windows-utility",
+      "windows-x64",
+      "x86-64"
+    ],
+    "url": "https://github.com/smokecrickettype/Ink-Game-Autofarm-Portable"
   },
   "sunlegendtape/claude-mem-plus": {
     "clone_url": "https://github.com/sunlegendtape/claude-mem-plus.git",
@@ -3141,6 +3890,37 @@
       "typescript"
     ],
     "url": "https://github.com/sunlegendtape/claude-mem-plus"
+  },
+  "sustawsenttechnologies/.code": {
+    "clone_url": "https://github.com/sustawsenttechnologies/.code.git",
+    "created_at": "2026-12-06T02:00:03Z",
+    "description": ".code 18 (2018) is a complete development environment for Windows. Write, build, run and package applications in 16 languages from one IDE, with native compilers, a professional code editor, managed toolchains and an installer that keeps everything up to date.",
+    "first_seen": "2026-12-07T07:27:33+00:00",
+    "language": "C#",
+    "last_seen": "2026-12-07T07:27:33+00:00",
+    "license": "NOASSERTION",
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-06T23:29:11Z",
+    "size_mb": 9,
+    "stars": 122,
+    "stars_per_day": 99.4,
+    "topics": [
+      "compiler",
+      "csharp",
+      "developer-tools",
+      "dotnet",
+      "go",
+      "ide",
+      "python",
+      "rust",
+      "windows",
+      "windows-10",
+      "windows-11",
+      "wpf"
+    ],
+    "url": "https://github.com/sustawsenttechnologies/.code"
   },
   "tangerineturtle1/NX2navi": {
     "clone_url": "https://github.com/tangerineturtle1/NX2navi.git",
@@ -3278,21 +4058,21 @@
     "description": "A 1.2 MB pure-Rust rewrite of headless Blender built for AI agents \u2014 3D B-rep modeling engine, CLI, and MCP server",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-06T07:21:56+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "GPL-3.0",
     "periods": [
       "weekly",
       "monthly"
     ],
-    "pushed_at": "2026-12-05T18:21:20Z",
+    "pushed_at": "2026-12-07T06:24:26Z",
     "recipe": {
       "build": "cargo build --release",
       "system": "cargo",
       "test": "cargo test"
     },
-    "size_mb": 10,
-    "stars": 10272,
-    "stars_per_day": 2893.1,
+    "size_mb": 15,
+    "stars": 11735,
+    "stars_per_day": 2576.6,
     "topics": [
       "3d",
       "3mf",
@@ -3311,15 +4091,16 @@
     "description": "An Agent Skill for making pixel art games and animations",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-05T07:22:11+00:00",
+    "last_seen": "2026-12-07T07:27:33+00:00",
     "license": "MIT",
     "periods": [
-      "daily"
+      "daily",
+      "weekly"
     ],
-    "pushed_at": "2026-12-04T01:06:22Z",
+    "pushed_at": "2026-12-05T21:00:14Z",
     "size_mb": 12,
-    "stars": 297,
-    "stars_per_day": 233.8,
+    "stars": 1105,
+    "stars_per_day": 337.5,
     "topics": [],
     "url": "https://github.com/xikhar/pixelcore"
   }
