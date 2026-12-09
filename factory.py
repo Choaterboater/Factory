@@ -222,7 +222,7 @@ def report(reg, top, today):
 
 
 def cmd_report(a):
-    CATALOG.write_text(report(load(), a.top, dt.date.today()))
+    CATALOG.write_text(report(load(), a.top, dt.date.today()), encoding="utf-8")  # cp1252 default fails on ★
     print(f"wrote {CATALOG}")
 
 
