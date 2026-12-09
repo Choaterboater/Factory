@@ -110,6 +110,51 @@
     ],
     "url": "https://github.com/AIFansX/Antigravity-Chrome"
   },
+  "AIshihzong/awesome-reverse-engineer-anything": {
+    "capabilities": [
+      "reverse-engineering",
+      "ai-agent",
+      "mcp",
+      "model-provider"
+    ],
+    "clone_url": "https://github.com/AIshihzong/awesome-reverse-engineer-anything.git",
+    "created_at": "2026-10-13T13:04:16Z",
+    "description": "Awesome REA (Reverse Engineer Anything): curated AI reverse engineering cases. What AI agents (REA, Craft Anything, Claude Code, Codex) reverse-engineered and rebuilt, open-source alternatives by app, and which ones really used REA. Unofficial, bilingual, every case checked.",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "CC0-1.0",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-07T13:50:12Z",
+    "size_mb": 1,
+    "stars": 1205,
+    "stars_per_day": 21.0,
+    "topics": [
+      "ai-agents",
+      "ai-reverse-engineering",
+      "awesome",
+      "awesome-list",
+      "case-studies",
+      "claude-code",
+      "clean-room",
+      "codex",
+      "craft-anything",
+      "decompilation",
+      "game-preservation",
+      "ghidra",
+      "hardware-hacking",
+      "interoperability",
+      "mcp",
+      "open-source-alternatives",
+      "rea",
+      "reimplementation",
+      "reverse-engineer-anything",
+      "reverse-engineering"
+    ],
+    "url": "https://github.com/AIshihzong/awesome-reverse-engineer-anything"
+  },
   "AdhaRafi/antigravity-mcp-starter-pack": {
     "clone_url": "https://github.com/AdhaRafi/antigravity-mcp-starter-pack.git",
     "created_at": "2026-12-08T03:27:46Z",
@@ -158,6 +203,42 @@
       "webgl2"
     ],
     "url": "https://github.com/Aditya1404Sal/wasmdroid"
+  },
+  "Aider-AI/aider": {
+    "capabilities": [
+      "cli",
+      "model-provider"
+    ],
+    "clone_url": "https://github.com/Aider-AI/aider.git",
+    "created_at": "2023-05-09T18:57:49Z",
+    "description": "aider is AI pair programming in your terminal",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "Apache-2.0",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-05-22T14:02:20Z",
+    "size_mb": 137,
+    "stars": 50410,
+    "stars_per_day": 38.5,
+    "topics": [
+      "anthropic",
+      "chatgpt",
+      "claude-3",
+      "cli",
+      "command-line",
+      "gemini",
+      "gpt-3",
+      "gpt-35-turbo",
+      "gpt-4",
+      "gpt-4o",
+      "llama",
+      "openai",
+      "sonnet"
+    ],
+    "url": "https://github.com/Aider-AI/aider"
   },
   "AnalogLouseLodge/PumpFun-Sniper-Bot": {
     "clone_url": "https://github.com/AnalogLouseLodge/PumpFun-Sniper-Bot.git",
@@ -1540,6 +1621,28 @@
     "topics": [],
     "url": "https://github.com/LAP87/OpenDJI"
   },
+  "LaurieWired/GhidraMCP": {
+    "capabilities": [
+      "reverse-engineering",
+      "mcp"
+    ],
+    "clone_url": "https://github.com/LaurieWired/GhidraMCP.git",
+    "created_at": "2025-03-23T05:36:55Z",
+    "description": "MCP Server for Ghidra",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Java",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "Apache-2.0",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-10-10T20:08:37Z",
+    "size_mb": 0,
+    "stars": 12213,
+    "stars_per_day": 19.5,
+    "topics": [],
+    "url": "https://github.com/LaurieWired/GhidraMCP"
+  },
   "Lightikindle/hunyuan3d-2-webui": {
     "clone_url": "https://github.com/Lightikindle/hunyuan3d-2-webui.git",
     "created_at": "2026-12-03T14:54:22Z",
@@ -1868,6 +1971,38 @@
       "windows"
     ],
     "url": "https://github.com/Onyxoacolander/ai-image-upscaler"
+  },
+  "OpenHands/OpenHands": {
+    "capabilities": [
+      "model-provider",
+      "cli"
+    ],
+    "clone_url": "https://github.com/OpenHands/OpenHands.git",
+    "created_at": "2024-03-13T03:33:31Z",
+    "description": "\ud83d\ude4c OpenHands: AI-Driven Development",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "TypeScript",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "MIT",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-09T22:35:50Z",
+    "size_mb": 728,
+    "stars": 95239,
+    "stars_per_day": 95.1,
+    "topics": [
+      "agent",
+      "artificial-intelligence",
+      "chatgpt",
+      "claude-ai",
+      "cli",
+      "developer-tools",
+      "gpt",
+      "llm",
+      "openai"
+    ],
+    "url": "https://github.com/OpenHands/OpenHands"
   },
   "PIE-xu/WCDuoGlass": {
     "clone_url": "https://github.com/PIE-xu/WCDuoGlass.git",
@@ -2552,6 +2687,39 @@
     "topics": [],
     "url": "https://github.com/VoiceStudio-Labs/VoiceStudio"
   },
+  "VoltAgent/awesome-claude-code-subagents": {
+    "capabilities": [
+      "ai-agent",
+      "model-provider"
+    ],
+    "clone_url": "https://github.com/VoltAgent/awesome-claude-code-subagents.git",
+    "created_at": "2025-07-30T12:31:51Z",
+    "description": "A collection of 100+ specialized Claude Code subagents covering a wide range of development use cases",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Shell",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "MIT",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-11-02T06:50:02Z",
+    "size_mb": 1,
+    "stars": 27057,
+    "stars_per_day": 54.4,
+    "topics": [
+      "ai-agent-framework",
+      "ai-agent-tools",
+      "ai-agents",
+      "awesome",
+      "awesome-list",
+      "claude",
+      "claude-ai",
+      "claude-code-subagents",
+      "claude-subagents",
+      "subagents"
+    ],
+    "url": "https://github.com/VoltAgent/awesome-claude-code-subagents"
+  },
   "Wangdev0/ebti": {
     "clone_url": "https://github.com/Wangdev0/ebti.git",
     "created_at": "2026-11-30T16:12:36Z",
@@ -2700,6 +2868,29 @@
     "topics": [],
     "url": "https://github.com/ZiZc3/VI-Patch"
   },
+  "aicodeking/leanrea": {
+    "capabilities": [
+      "reverse-engineering",
+      "mcp",
+      "cli"
+    ],
+    "clone_url": "https://github.com/aicodeking/leanrea.git",
+    "created_at": "2026-10-17T02:53:24Z",
+    "description": "One 8 KB skill that replaces REA (Reverse Engineer Anything): plain CLI tools, no MCP. Benchmarked: 38% faster, 35% cheaper.",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "MIT",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-10-19T11:34:21Z",
+    "size_mb": 0,
+    "stars": 5449,
+    "stars_per_day": 101.2,
+    "topics": [],
+    "url": "https://github.com/aicodeking/leanrea"
+  },
   "alesha-pro/llm.asm": {
     "clone_url": "https://github.com/alesha-pro/llm.asm.git",
     "created_at": "2026-11-25T07:28:51Z",
@@ -2762,6 +2953,27 @@
       "webgpu"
     ],
     "url": "https://github.com/antfu/img-auto-parallax"
+  },
+  "anthropics/claude-code": {
+    "capabilities": [
+      "model-provider"
+    ],
+    "clone_url": "https://github.com/anthropics/claude-code.git",
+    "created_at": "2025-02-22T17:41:21Z",
+    "description": "Claude Code is an agentic coding tool that lives in your terminal, understands your codebase, and helps you code faster by executing routine tasks, explaining complex code, and handling git workflows - all through natural language commands.",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "TypeScript",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-09T21:56:01Z",
+    "size_mb": 39,
+    "stars": 158685,
+    "stars_per_day": 242.2,
+    "topics": [],
+    "url": "https://github.com/anthropics/claude-code"
   },
   "antostanislav/Dota1Guide": {
     "clone_url": "https://github.com/antostanislav/Dota1Guide.git",
@@ -2830,6 +3042,40 @@
       "windows"
     ],
     "url": "https://github.com/atomsprout/vphone-windows"
+  },
+  "bethington/ghidra-mcp": {
+    "capabilities": [
+      "reverse-engineering",
+      "mcp"
+    ],
+    "clone_url": "https://github.com/bethington/ghidra-mcp.git",
+    "created_at": "2025-08-30T06:40:03Z",
+    "description": "Ghidra MCP Server \u2014 200+ MCP tools for AI-powered reverse engineering. GUI plugin + headless server, lazy tool loading, convention enforcement, batch operations, Ghidra Server integration, and Docker deployment.",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Java",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "Apache-2.0",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-08T05:46:49Z",
+    "size_mb": 16,
+    "stars": 6471,
+    "stars_per_day": 13.9,
+    "topics": [
+      "ai",
+      "binary-analysis",
+      "ghidra",
+      "ghidra-extension",
+      "java",
+      "mcp",
+      "mcp-server",
+      "model-context-protocol",
+      "python",
+      "reverse-engineering",
+      "static-analysis"
+    ],
+    "url": "https://github.com/bethington/ghidra-mcp"
   },
   "bigedpauprof1983/commonvault": {
     "clone_url": "https://github.com/bigedpauprof1983/commonvault.git",
@@ -3287,6 +3533,28 @@
     "topics": [],
     "url": "https://github.com/deepseek-ai/chat-demo"
   },
+  "earendil-works/pi": {
+    "capabilities": [
+      "ai-agent",
+      "model-provider"
+    ],
+    "clone_url": "https://github.com/earendil-works/pi.git",
+    "created_at": "2025-08-09T14:03:50Z",
+    "description": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "TypeScript",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "MIT",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-09T23:07:20Z",
+    "size_mb": 158,
+    "stars": 126437,
+    "stars_per_day": 259.4,
+    "topics": [],
+    "url": "https://github.com/earendil-works/pi"
+  },
   "egenbearo1986/patinel-shader": {
     "clone_url": "https://github.com/egenbearo1986/patinel-shader.git",
     "created_at": "2026-12-08T12:11:11Z",
@@ -3682,6 +3950,80 @@
     "topics": [],
     "url": "https://github.com/google-deepmind/formal-papers"
   },
+  "google-gemini/gemini-cli": {
+    "capabilities": [
+      "ai-agent",
+      "mcp",
+      "model-provider",
+      "cli"
+    ],
+    "clone_url": "https://github.com/google-gemini/gemini-cli.git",
+    "created_at": "2025-04-17T17:04:31Z",
+    "description": "An open-source AI agent that brings the power of Gemini directly into your terminal.",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "TypeScript",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "Apache-2.0",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-09T23:24:42Z",
+    "size_mb": 104,
+    "stars": 109839,
+    "stars_per_day": 182.7,
+    "topics": [
+      "ai",
+      "ai-agents",
+      "cli",
+      "gemini",
+      "gemini-api",
+      "mcp-client",
+      "mcp-server"
+    ],
+    "url": "https://github.com/google-gemini/gemini-cli"
+  },
+  "hesreallyhim/awesome-claude-code": {
+    "capabilities": [
+      "devtool",
+      "model-provider"
+    ],
+    "clone_url": "https://github.com/hesreallyhim/awesome-claude-code.git",
+    "created_at": "2025-04-19T20:55:59Z",
+    "description": "A hand-picked collection of the finest of resources for the most awesome of agents, Claude Code, the undisputed champion of coding companions, from the unstoppable team at Anthropic PBC (no affiliation). A delectable showcase of top tier skills, ambidextrous agents, scintillating status lines, top notch developer tooling, and also we have plugins",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "NOASSERTION",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-09T21:06:27Z",
+    "size_mb": 36,
+    "stars": 59732,
+    "stars_per_day": 99.7,
+    "topics": [
+      "agent-skills",
+      "agentic-code",
+      "agentic-coding",
+      "ai-workflow-optimization",
+      "ai-workflows",
+      "anthropic",
+      "anthropic-claude",
+      "awesome",
+      "awesome-claude-code",
+      "awesome-list",
+      "awesome-lists",
+      "awesome-resources",
+      "claude",
+      "claude-code",
+      "coding-agent",
+      "coding-agents",
+      "coding-assistant",
+      "coding-assistants",
+      "llm"
+    ],
+    "url": "https://github.com/hesreallyhim/awesome-claude-code"
+  },
   "huami1314/GestaltX": {
     "clone_url": "https://github.com/huami1314/GestaltX.git",
     "created_at": "2026-11-09T05:15:48Z",
@@ -4066,6 +4408,106 @@
     ],
     "url": "https://github.com/mogons/post-quantum-cryptography-rs"
   },
+  "morluto/rea": {
+    "capabilities": [
+      "reverse-engineering",
+      "mcp",
+      "model-provider",
+      "cli"
+    ],
+    "clone_url": "https://github.com/morluto/rea.git",
+    "created_at": "2026-04-14T00:51:32Z",
+    "description": "Reverse engineer anything, Reimagine everything. RE anything from app behavior down to native binaries.   Discord:                  https://discord.gg/reatools",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "TypeScript",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "MIT",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-09T23:14:58Z",
+    "size_mb": 290,
+    "stars": 494679,
+    "stars_per_day": 2061.7,
+    "topics": [
+      "agent-skills",
+      "ai",
+      "android",
+      "claude-code",
+      "cli",
+      "cpp",
+      "dsh-plugin",
+      "html",
+      "java",
+      "javascript",
+      "linux",
+      "mcp",
+      "nodejs",
+      "python",
+      "rea",
+      "react",
+      "rust",
+      "security",
+      "touhou",
+      "typescript"
+    ],
+    "url": "https://github.com/morluto/rea"
+  },
+  "mrexodia/ida-pro-mcp": {
+    "capabilities": [
+      "reverse-engineering",
+      "mcp"
+    ],
+    "clone_url": "https://github.com/mrexodia/ida-pro-mcp.git",
+    "created_at": "2025-03-25T22:23:41Z",
+    "description": "AI-powered reverse engineering assistant that bridges IDA Pro with language models through MCP.",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "MIT",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-02T01:21:22Z",
+    "size_mb": 2,
+    "stars": 13724,
+    "stars_per_day": 22.0,
+    "topics": [
+      "ai",
+      "aiagent",
+      "binary-analysis",
+      "ida-plugin",
+      "ida-pro",
+      "mcp",
+      "mcp-server",
+      "modelcontextprotocol",
+      "reverse-engineering"
+    ],
+    "url": "https://github.com/mrexodia/ida-pro-mcp"
+  },
+  "mrphrazer/ghidra-headless-mcp": {
+    "capabilities": [
+      "reverse-engineering",
+      "ai-agent",
+      "mcp"
+    ],
+    "clone_url": "https://github.com/mrphrazer/ghidra-headless-mcp.git",
+    "created_at": "2026-03-08T05:51:54Z",
+    "description": "Headless Ghidra MCP server \u2014 giving AI agents deep reverse-engineering capabilities.",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "GPL-2.0",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-09-16T14:34:06Z",
+    "size_mb": 0,
+    "stars": 201,
+    "stars_per_day": 0.7,
+    "topics": [],
+    "url": "https://github.com/mrphrazer/ghidra-headless-mcp"
+  },
   "mxhm11cr/WSM": {
     "clone_url": "https://github.com/mxhm11cr/WSM.git",
     "created_at": "2026-12-02T08:36:55Z",
@@ -4372,6 +4814,27 @@
     ],
     "url": "https://github.com/onuncapca1973/patchmind-free-api-for-blender"
   },
+  "openai/codex": {
+    "capabilities": [
+      "ai-agent"
+    ],
+    "clone_url": "https://github.com/openai/codex.git",
+    "created_at": "2025-04-13T05:37:54Z",
+    "description": "Lightweight coding agent that runs in your terminal",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Rust",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "Apache-2.0",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-09T23:16:58Z",
+    "size_mb": 800,
+    "stars": 137771,
+    "stars_per_day": 227.4,
+    "topics": [],
+    "url": "https://github.com/openai/codex"
+  },
   "openai/mcpfs": {
     "clone_url": "https://github.com/openai/mcpfs.git",
     "created_at": "2026-12-01T22:52:12Z",
@@ -4521,6 +4984,40 @@
     ],
     "url": "https://github.com/raymotormanwhisper/1-Venom-Evolution-Windows"
   },
+  "rehan-remade/universal-modder": {
+    "capabilities": [
+      "reverse-engineering",
+      "mcp",
+      "model-provider"
+    ],
+    "clone_url": "https://github.com/rehan-remade/universal-modder.git",
+    "created_at": "2026-09-30T05:00:35Z",
+    "description": "Point Claude at any game. Skills, tools and the fal MCP that let Claude Code mod almost any PC game you own: recon, reverse engineering, fal-generated art/3D/audio, in-game testing, showcase videos.",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "MIT",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-09T18:23:50Z",
+    "size_mb": 41,
+    "stars": 10125,
+    "stars_per_day": 143.1,
+    "topics": [
+      "age-of-empires",
+      "claude-code",
+      "claude-code-plugin",
+      "fal",
+      "game-assets",
+      "game-modding",
+      "mcp",
+      "modding",
+      "reverse-engineering",
+      "tmodloader"
+    ],
+    "url": "https://github.com/rehan-remade/universal-modder"
+  },
   "richardsondx/lean-canadian-law": {
     "clone_url": "https://github.com/richardsondx/lean-canadian-law.git",
     "created_at": "2026-12-08T07:14:57Z",
@@ -4599,6 +5096,28 @@
       "opencode"
     ],
     "url": "https://github.com/rinbayconra1977/mit-institute-free-ai-api"
+  },
+  "rizinorg/rizin-mcp": {
+    "capabilities": [
+      "reverse-engineering",
+      "mcp"
+    ],
+    "clone_url": "https://github.com/rizinorg/rizin-mcp.git",
+    "created_at": "2026-06-27T18:18:27Z",
+    "description": "Rizin MCP server",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Rust",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "LGPL-3.0",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-10-30T14:29:29Z",
+    "size_mb": 0,
+    "stars": 3,
+    "stars_per_day": 0.0,
+    "topics": [],
+    "url": "https://github.com/rizinorg/rizin-mcp"
   },
   "sai2fast/zword": {
     "clone_url": "https://github.com/sai2fast/zword.git",
@@ -5434,5 +5953,92 @@
     "stars_per_day": 394.0,
     "topics": [],
     "url": "https://github.com/xikhar/pixelcore"
+  },
+  "zhaoxuya520/reverse-skill": {
+    "capabilities": [
+      "reverse-engineering",
+      "skill-pack",
+      "model-provider"
+    ],
+    "clone_url": "https://github.com/zhaoxuya520/reverse-skill.git",
+    "created_at": "2026-05-13T14:37:57Z",
+    "description": "Reverse Engineering / Authorized Penetration Testing / Security Research Skill Router Pack AI-powered routing + On-demand toolchain bootstrapping + Self-evolving knowledge base  Supports Claude Code, Kiro, Cursor, Cline, and other AI coding clients \u9006\u5411/\u6e17\u900f/\u5b89\u5168\u6280\u80fd\u8def\u7531\u5305 - AI \u81ea\u52a8\u8def\u7531 + \u6309\u9700\u81ea\u4e3e\u5de5\u5177\u94fe + \u81ea\u52a8\u8fdb\u5316\u7ecf\u9a8c\u5e93 | \u652f\u6301 Claude Code / Kiro / Cursor / Cline \u7b49\u4ee3\u7801 AI \u5ba2\u6237\u7aef",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "PowerShell",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "MIT",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-11-14T13:59:55Z",
+    "size_mb": 3,
+    "stars": 46023,
+    "stars_per_day": 218.8,
+    "topics": [],
+    "url": "https://github.com/zhaoxuya520/reverse-skill"
+  },
+  "zhuyansen/awesome-ai-reverse-engineering": {
+    "capabilities": [
+      "reverse-engineering",
+      "ai-agent",
+      "mcp"
+    ],
+    "clone_url": "https://github.com/zhuyansen/awesome-ai-reverse-engineering.git",
+    "created_at": "2026-10-13T10:15:46Z",
+    "description": "Open-source AI reverse engineering tools for coding agents: Ghidra MCP, IDA Pro MCP, jadx, Frida, skills and REA. 122 repos, each read and security-graded. EN + \u4e2d\u6587.",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "NOASSERTION",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-12-09T22:37:50Z",
+    "size_mb": 0,
+    "stars": 185,
+    "stars_per_day": 3.2,
+    "topics": [
+      "agent-skills",
+      "awesome",
+      "awesome-list",
+      "decompiler",
+      "ghidra",
+      "ida-pro",
+      "mcp",
+      "reverse-engineering"
+    ],
+    "url": "https://github.com/zhuyansen/awesome-ai-reverse-engineering"
+  },
+  "zinja-coder/apktool-mcp-server": {
+    "capabilities": [
+      "reverse-engineering",
+      "mcp"
+    ],
+    "clone_url": "https://github.com/zinja-coder/apktool-mcp-server.git",
+    "created_at": "2025-04-19T19:20:05Z",
+    "description": "A MCP Server for APK Tool (Part of Android Reverse Engineering MCP Suites)",
+    "first_seen": "2026-12-09T23:26:04+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-09T23:26:04+00:00",
+    "license": "Apache-2.0",
+    "periods": [
+      "manual"
+    ],
+    "pushed_at": "2026-07-02T14:20:56Z",
+    "size_mb": 6,
+    "stars": 722,
+    "stars_per_day": 1.2,
+    "topics": [
+      "ai",
+      "android",
+      "apktool",
+      "llm",
+      "mcp",
+      "mcp-server",
+      "mobile",
+      "reverse-engineering",
+      "vapt"
+    ],
+    "url": "https://github.com/zinja-coder/apktool-mcp-server"
   }
 }
