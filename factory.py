@@ -2,13 +2,13 @@
 """Software factory: find trending GitHub repos (daily/weekly/monthly), keep them in a registry,
 profile them, clone them and record how to build them. See PLAN.md.
 
-  python3 factory.py scan [--period daily|weekly|monthly|all] [--limit 25] [--language python]
+  python3 factory.py scan [--period daily|weekly|monthly|all] [--limit 25] [--language python] [--topics t1,t2]
   python3 factory.py add owner/repo [owner/repo ...]
   python3 factory.py list [--period weekly]
   python3 factory.py build [--period daily] [--max 10] [--max-mb 500]   # shallow-clone into repos/ and record build recipes
   python3 factory.py report [--top 25]                   # write CATALOG.md
 """
-import argparse, datetime as dt, json, os, re, subprocess, sys, urllib.parse, urllib.request
+import argparse, collections, datetime as dt, json, os, re, subprocess, sys, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,14 +21,17 @@ SPAM = re.compile(r"cheat|trainer|crack|keygen|aimbot|wallhack|injector|executor
                   r"|mod[- ]?menu|external menu|hack client|premium account", re.I)
 # Capability tags: conservative keyword match against topics+description so RE and app-building tools
 # surface in list/catalog even when star-sorted searches bury them under mega-repos. Leading word
-# boundary only (prefix keywords like "decompil" must still match "decompiler"); see PLAN.md.
+# boundary only (prefix keywords like "decompil" must still match "decompiler"); hyphens/underscores
+# become spaces on both sides so topic forms ("reverse-engineering") match phrases. See PLAN.md.
 # Keep lists tight to avoid tagging unrelated repos ("cli" is matched as a topic, not a substring).
 CAPABILITY_KEYWORDS = {
     "reverse-engineering": ("reverse engineer", "decompil", "deobfuscat", "disassembl", "ghidra",
                             "ida pro", "radare", "rizin", "frida", "binary analysis", "modding"),
     "app-building": ("app builder", "build apps", "app building", "app generator", "website builder",
-                     "no-code", "nocode", "low-code", "lovable", "scaffold"),
-    "ai-agent": ("ai agent", "coding agent", "autonomous agent", "agent framework", "subagent"),
+                     "no-code", "nocode", "low-code", "lovable", "scaffold", "sdk", "framework",
+                     "software development kit", "component library"),
+    "ai-agent": ("ai agent", "coding agent", "autonomous agent", "agent framework", "subagent",
+                 "claude code", "codex"),
     "mcp": ("mcp", "model context protocol"),
     "skill-pack": ("agent skill", "claude skill", "skill router", "skills for"),
     "cli": ("cli tool", "command-line", "terminal tool"),  # bare "cli" matches via topic, see capabilities()
@@ -36,8 +39,10 @@ CAPABILITY_KEYWORDS = {
     "model-provider": ("llm api", "model provider", "claude", "chatgpt", "openai", "gemini",
                        "gpt", "opus", "sonnet", "llama"),
 }
-CAPABILITY_PATTERNS = {tag: re.compile(r"\b(?:" + "|".join(words) + r")", re.I)
+CAPABILITY_PATTERNS = {tag: re.compile(r"\b(?:" + "|".join(w.replace("-", " ") for w in words) + r")", re.I)
                        for tag, words in CAPABILITY_KEYWORDS.items()}
+# Model/agent names noted from descriptions so the catalog can report which models repos target.
+MODELS = re.compile(r"\b(?:opus|sonnet|haiku|gpt[\w.-]*|chatgpt|claude|gemini|grok|llama|mistral|qwen|deepseek|glm|codex)\b", re.I)
 # (marker file, system, build command, test command); first match wins, so more specific systems come first.
 RECIPES = [
     ("Cargo.toml", "cargo", "cargo build --release", "cargo test"),
@@ -70,25 +75,48 @@ def gh_get(path):
         return json.load(r)
 
 
-def trending(period, limit, language=None, today=None):
+def spammy(repo):
+    """True for star-farmed bait: the SPAM regex plus download pages, template families and keyword-stuffed lists."""
+    if SPAM.search(f"{repo['name']} {repo.get('description') or ''}"):
+        return True
+    desc = repo.get("description") or ""
+    if re.match(r"(?i)^\s*download\b", desc):  # "Download HWID Spoofer for RUST, APEX, ..." bait pages
+        return True
+    if re.search(r"(?i)\b(?:is|provides|offers) a portable\b", desc):  # generated "…is a portable Windows x64 utility…" family
+        return True
+    parts = [p for p in desc.split(",") if p.strip()]
+    if len(parts) >= 4 and ":" not in desc and "." not in desc:
+        # keyword-stuffed list: a 3+ char word repeated, or mostly short fragments ("dota2, dota2helper, …")
+        words = collections.Counter(w for p in parts for w in re.findall(r"[a-z0-9]{3,}", p.lower()))
+        return any(c >= 3 for c in words.values()) or sum(len(p.split()) <= 2 for p in parts) * 4 >= len(parts) * 3
+    return False
+
+
+def trending(period, limit, language=None, today=None, topic=None):
     # shortcut: github.com/trending has no API, so "trending" = repos created in the window, sorted by stars.
     since = (today or dt.date.today()) - dt.timedelta(days=PERIODS[period])
-    q = f"created:>={since.isoformat()}" + (f" language:{language}" if language else "")
+    q = (f"created:>={since.isoformat()}" + (f" language:{language}" if language else "")
+         + (f" topic:{topic}" if topic else ""))
     query = urllib.parse.urlencode({"q": q, "sort": "stars", "order": "desc", "per_page": min(limit, 100)})
     items = gh_get(f"/search/repositories?{query}")["items"]
-    # shortcut: drops common star-farmed bait (".github" download pages, cheats, cracks); other spam gets through.
-    return [r for r in items if not r["fork"] and not r["archived"] and r["name"] != ".github"
-            and not SPAM.search(f"{r['name']} {r.get('description') or ''}")]
+    # shortcut: drops common star-farmed bait (".github" download pages, cheats, cracks); see spammy().
+    return [r for r in items if not r["fork"] and not r["archived"] and r["name"] != ".github" and not spammy(r)]
 
 
 def capabilities(repo):
-    """Capability tags derived from a GitHub API repo object's topics and description."""
+    """Capability tags derived from a GitHub API repo object's topics and description.
+    Hyphens/underscores become spaces so topic forms ("reverse-engineering") match keyword phrases."""
     topics = repo.get("topics") or []
-    text = " ".join(topics) + " " + (repo.get("description") or "")
+    text = (" ".join(topics) + " " + (repo.get("description") or "")).lower().replace("-", " ").replace("_", " ")
     caps = [tag for tag, pat in CAPABILITY_PATTERNS.items() if pat.search(text)]
     if "cli" in topics and "cli" not in caps:  # exact topic match; substring would catch "clinical"
         caps.append("cli")
     return caps
+
+
+def models(repo):
+    """Model/agent names mentioned in a repo description; recorded so the catalog can report them."""
+    return sorted(set(m.lower() for m in MODELS.findall(repo.get("description") or "")))
 
 
 def load():
@@ -109,7 +137,7 @@ def merge(reg, repo, period, now):
                  created_at=repo["created_at"], pushed_at=repo.get("pushed_at") or "",
                  size_mb=round(repo.get("size", 0) / 1024),  # GitHub reports KB; it undercounts LFS
                  stars_per_day=round(repo["stargazers_count"] / max(age_days, 1), 1),
-                 capabilities=capabilities(repo))
+                 capabilities=capabilities(repo), models=models(repo))
     if period not in entry["periods"]:
         entry["periods"].append(period)
     return entry
@@ -117,8 +145,13 @@ def merge(reg, repo, period, now):
 
 def cmd_scan(a):
     reg, now = load(), dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    topics = [t.strip() for t in (a.topics or "").split(",") if t.strip()]
     for p in PERIODS if a.period == "all" else [a.period]:
-        items = trending(p, a.limit, a.language)
+        found = {r["full_name"]: r for r in trending(p, a.limit, a.language)}
+        for t in topics:  # topic-qualified pass: surfaces niche tools star-sorted search buries under mega-repos
+            for r in trending(p, a.limit, a.language, topic=t):
+                found.setdefault(r["full_name"], r)
+        items = list(found.values())
         new = sum(r["full_name"] not in reg for r in items)
         for r in items:
             merge(reg, r, p, now)
@@ -190,14 +223,15 @@ def cell(text):
 
 
 def table(rows, top):
-    """Markdown table for one catalog section; caps tolerates entries predating capability tagging."""
-    out = ["| # | Repo | ★ | ★/day | Language | License | Caps | Build | Description |",
-           "|---:|---|---:|---:|---|---|---|---|---|"]
+    """Markdown table for one catalog section; caps/models tolerate entries predating tagging."""
+    out = ["| # | Repo | ★ | ★/day | Language | License | Caps | Models | Build | Description |",
+           "|---:|---|---:|---:|---|---|---|---|---|---|"]
     for i, (name, e) in enumerate(rows[:top], 1):
         r = e.get("recipe") or {}
         build = f"`{cell(r['build'])}`" if r.get("build") else r.get("system", "not cloned")
         out.append(f"| {i} | [{name}]({e['url']}) | {e['stars']} | {e.get('stars_per_day', '')} | {cell(e['language'])} "
-                   f"| {cell(e.get('license', ''))} | {cell(','.join(e.get('capabilities') or []))} | {build} | {cell(e['description'])} |")
+                   f"| {cell(e.get('license', ''))} | {cell(','.join(e.get('capabilities') or []))} "
+                   f"| {cell(','.join(e.get('models') or []))} | {build} | {cell(e['description'])} |")
     return out
 
 
@@ -230,7 +264,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("scan"); s.add_argument("--period", choices=[*PERIODS, "all"], default="all")
-    s.add_argument("--limit", type=int, default=25); s.add_argument("--language"); s.set_defaults(fn=cmd_scan)
+    s.add_argument("--limit", type=int, default=25); s.add_argument("--language")
+    s.add_argument("--topics", help="comma-separated topics for an extra discovery pass, e.g. reverse-engineering,mcp")
+    s.set_defaults(fn=cmd_scan)
     s = sub.add_parser("add"); s.add_argument("repos", nargs="+"); s.set_defaults(fn=cmd_add)
     s = sub.add_parser("list"); s.add_argument("--period"); s.set_defaults(fn=cmd_list)
     s = sub.add_parser("build"); s.add_argument("--period"); s.add_argument("--max", type=int, default=10)

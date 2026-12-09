@@ -7,13 +7,13 @@ sizes each one up, and gets them ready to build. It runs every day without anyon
 
 | Stage | Command | What it does | Status |
 |---|---|---|---|
-| 1. Discover | `scan` | Search GitHub for repos created in the last 1/7/30 days, most stars first. Skip forks, archived repos and `.github` bait repos. | done (v1) |
+| 1. Discover | `scan` | Search GitHub for repos created in the last 1/7/30 days, most stars first. Skip forks, archived repos and `.github` bait repos. Optional `--topics t1,t2` adds a topic-qualified pass per window so niche RE/agent tools surface despite mega-repo star counts. | done (v4) |
 | 2. Intake | `add` | Add any repo by name. | done (v1) |
 | 3. Profile | `scan` / `add` | Record license, topics, created/pushed dates, and **stars per day** (how fast it is growing). | done (v2) |
-| 3b. Tag | `scan` / `add` | Derive **capability tags** (reverse-engineering, app-building, ai-agent, mcp, skill-pack, cli, devtool, model-provider) from topics + description via word-boundary keyword matching. | done (v3) |
+| 3b. Tag | `scan` / `add` | Derive **capability tags** (reverse-engineering, app-building, ai-agent, mcp, skill-pack, cli, devtool, model-provider) from topics + description via word-boundary keyword matching with hyphen/underscore normalization, and record **model/agent names** mentioned in the description. | done (v4) |
 | 4. Fetch | `build` | Shallow-clone into `repos/`. | done (v1) |
 | 5. Recipe | `build` | Find the build system in the clone (Cargo, npm, Go, Python, Make, CMake, Docker…) and save its build and test commands to the registry. Also detects agent-ecosystem markers (SKILL.md / .claude/skills → `skill-pack`, .mcp.json → `mcp-server`), recorded not built. | done (v3) |
-| 6. Catalog | `report` | Write `CATALOG.md`: the top repos for each window, fastest-growing first, with language, license, capability tags and build recipe; plus "Reverse engineering" and "App building" sections sorted by stars/day so new niche tools surface despite mega-repo star counts. | done (v3) |
+| 6. Catalog | `report` | Write `CATALOG.md`: the top repos for each window, fastest-growing first, with language, license, capability tags, models mentioned and build recipe; plus "Reverse engineering" and "App building" sections sorted by stars/day so new niche tools surface despite mega-repo star counts. | done (v4) |
 | 7. Automate | GitHub Actions | Every day: scan, write the catalog, commit `registry.json` and `CATALOG.md`. | done (v2) |
 
 ## Decisions
@@ -21,8 +21,11 @@ sizes each one up, and gets them ready to build. It runs every day without anyon
 - **No new dependencies.** Python standard library and `git` only.
 - **No extra API calls per repo.** Profile data comes from the search results already fetched, and recipes come from files in the local clone, so a scan stays within GitHub's unauthenticated limits.
 - **Capabilities are derived, not curated.** Keyword tags come from topics + description only (no README fetch), kept conservative with word-boundary matching; entries predating tagging simply show no caps until the next scan refreshes them.
+- **Capability matching normalizes punctuation.** Topics arrive hyphenated (`reverse-engineering`) while keywords use spaces; both sides are normalized so researched topics tag correctly. The topic-qualified discovery pass (`scan --topics`) is opt-in so the default scan's API cost is unchanged.
+- **Spam is filtered conservatively.** Beyond the cheat/crack regex, download-page bait, the generated "…is a portable Windows x64 utility…" family, and keyword-stuffed comma lists (no punctuation, a repeated word or mostly short fragments) are dropped at scan time; the rules were calibrated against the registry so real repos survive.
+- **Models are noted, not fetched.** Model/agent names (claude, gemini, gpt-…, opus, …) come from descriptions already in the search results — no README fetch, no extra API calls.
 
 ## Not included (add when needed)
 - Running builds or tests automatically (needs a sandbox).
 - A web dashboard (`CATALOG.md` renders on GitHub).
-- Better spam detection than the `.github`/fork/archived/keyword filter (keyword-stuffed "portable"/"webui" bait still gets through).
+- Awesome-list mining (separate future feature).

@@ -36,11 +36,37 @@ class FactoryTest(unittest.TestCase):
         self.assertIn("reverse-engineering", e["capabilities"])
         self.assertIn("cli", e["capabilities"])
 
+    def test_capabilities_match_hyphenated_topics(self):
+        # topics use hyphens, keyword phrases use spaces; normalization must bridge them
+        self.assertEqual(factory.capabilities({"topics": ["reverse-engineering"], "description": ""}), ["reverse-engineering"])
+        self.assertEqual(factory.capabilities({"topics": ["ai-agents"], "description": ""}), ["ai-agent"])
+        self.assertEqual(factory.capabilities({"topics": ["coding-agent"], "description": ""}), ["ai-agent"])
+        self.assertEqual(factory.capabilities({"topics": ["agent-skills"], "description": ""}), ["skill-pack"])
+        self.assertEqual(factory.capabilities({"topics": ["binary-analysis"], "description": ""}), ["reverse-engineering"])
+        self.assertEqual(factory.capabilities({"topics": ["claude-code"], "description": ""}), ["ai-agent", "model-provider"])
+        self.assertEqual(factory.capabilities({"topics": ["codex"], "description": ""}), ["ai-agent"])
+        # research fixture: a morluto/rea-style repo gets its full tag set
+        caps = factory.capabilities({"topics": ["reverse-engineering", "mcp", "agent-skills", "claude-code"],
+                                     "description": "RE toolkit"})
+        self.assertEqual(sorted(caps), sorted(["reverse-engineering", "ai-agent", "mcp", "skill-pack", "model-provider"]))
+
+    def test_merge_records_models(self):
+        e = factory.merge({}, REPO | {"description": "Runs on Claude and Gemini"}, "daily", "2026-12-01T00:00:00+00:00")
+        self.assertEqual(e["models"], ["claude", "gemini"])
+        self.assertEqual(factory.models({"description": None}), [])
+        self.assertEqual(factory.models({"description": "Claude Opus 5.5, GPT-5.2"}), ["claude", "gpt-5.2", "opus"])
+
     def test_trending_query_window(self):
         with mock.patch.object(factory, "gh_get", return_value={"items": []}) as g:
             factory.trending("weekly", 25, "rust", today=dt.date(2026, 12, 4))
         self.assertIn("created%3A%3E%3D2026-11-27+language%3Arust", g.call_args[0][0])
         self.assertIn("sort=stars", g.call_args[0][0])
+
+    def test_trending_topic_query(self):
+        with mock.patch.object(factory, "gh_get", return_value={"items": []}) as g:
+            factory.trending("weekly", 25, topic="mcp", today=dt.date(2026, 12, 4))
+        self.assertIn("topic%3Amcp", g.call_args[0][0])
+        self.assertIn("created%3A%3E%3D2026-11-27", g.call_args[0][0])
 
     def test_trending_drops_bait_forks_archived(self):
         items = [{"name": ".github", "fork": False, "archived": False}, {"name": "ok", "fork": False, "archived": False},
@@ -51,6 +77,37 @@ class FactoryTest(unittest.TestCase):
                  {"name": "x", "description": "Valorant External Menu Cheat", "fork": False, "archived": False}]
         with mock.patch.object(factory, "gh_get", return_value={"items": items}):
             self.assertEqual([r["name"] for r in factory.trending("daily", 10)], ["ok"])
+
+    def test_spam_filters_bait_patterns(self):
+        items = [{"name": "ok", "fork": False, "archived": False,
+                  "description": "Face recognition API examples: face matching, face search, face login"},
+                 {"name": "dl", "fork": False, "archived": False,
+                  "description": "Download Spoofer for RUST, APEX, FORTNITE, VALORANT"},
+                 {"name": "port", "fork": False, "archived": False,
+                  "description": "Sniper Bot is a portable Windows x64 utility with local configuration"},
+                 {"name": "stuff", "fork": False, "archived": False,
+                  "description": "rust, rust windows, rust linux, rust guide, rust tools, rust cli"},
+                 {"name": "frag", "fork": False, "archived": False,
+                  "description": "ai, ml vision, llm tools, gpt agents, bot scripts"},
+                 {"name": "plain", "fork": False, "archived": False}]
+        with mock.patch.object(factory, "gh_get", return_value={"items": items}):
+            self.assertEqual([r["name"] for r in factory.trending("daily", 10)], ["ok", "plain"])
+
+    def test_scan_topic_pass_merges_and_dedupes(self):
+        base = {"full_name": "a/one", "name": "one", "html_url": "u", "clone_url": "c", "description": None,
+                "language": "Go", "stargazers_count": 5, "created_at": "2026-12-01T00:00:00Z", "license": None,
+                "topics": [], "fork": False, "archived": False}
+        topic_repo = base | {"full_name": "b/two", "name": "two", "topics": ["reverse-engineering"]}
+        def gh(path):  # topic-qualified pass finds b/two (plus a duplicate of the base result)
+            return {"items": [topic_repo, base] if "topic%3A" in path else [base]}
+        reg = {}
+        with mock.patch.object(factory, "gh_get", side_effect=gh) as g, \
+                mock.patch.object(factory, "load", return_value=reg), mock.patch.object(factory, "save"):
+            factory.main(["scan", "--period", "weekly", "--topics", "reverse-engineering"])
+        self.assertEqual(g.call_count, 2)
+        self.assertEqual(sorted(reg), ["a/one", "b/two"])
+        self.assertIn("reverse-engineering", reg["b/two"]["capabilities"])
+        self.assertEqual(reg["b/two"]["periods"], ["weekly"])
 
     def test_selected_filters_and_sorts(self):
         reg = {"x/low": {"stars": 1, "periods": ["daily"]}, "x/high": {"stars": 50, "periods": ["monthly"]}}
@@ -112,6 +169,17 @@ class FactoryTest(unittest.TestCase):
         re_section = md.split("## Reverse engineering")[1].split("## App building")[0]
         self.assertNotIn("x/plain", re_section)
         self.assertNotIn("x/app", re_section)
+
+    def test_report_models_column(self):
+        base = {"url": "u", "stars": 1, "language": "", "description": "", "license": "",
+                "periods": ["daily"], "created_at": "2026-12-03T00:00:00Z", "stars_per_day": 1,
+                "capabilities": ["model-provider"]}
+        reg = {"x/modern": {**base, "models": ["claude", "gemini"]},
+               "x/legacy": {k: v for k, v in base.items() if k != "capabilities"}}  # predates tagging
+        md = factory.report(reg, 10, dt.date(2026, 12, 4))
+        self.assertIn("| Models |", md)
+        self.assertIn("claude,gemini", md)
+        self.assertIn("x/legacy", md)  # renders with empty caps/models cells, never crashes
 
     def test_build_skips_oversized_repos(self):
         reg = {"x/huge": {"stars": 1, "periods": ["daily"], "size_mb": 30000, "clone_url": "u"}}
