@@ -17,7 +17,27 @@ REPOS = HERE / "repos"
 PERIODS = {"daily": 1, "weekly": 7, "monthly": 30}
 API = "https://api.github.com"
 CATALOG = HERE / "CATALOG.md"
-SPAM = re.compile(r"cheat|trainer|crack|keygen|aimbot|wallhack|injector|executor|free[- ]download", re.I)
+SPAM = re.compile(r"cheat|trainer|crack|keygen|aimbot|wallhack|injector|executor|free[- ]download"
+                  r"|mod[- ]?menu|external menu|hack client|premium account", re.I)
+# Capability tags: conservative keyword match against topics+description so RE and app-building tools
+# surface in list/catalog even when star-sorted searches bury them under mega-repos. Leading word
+# boundary only (prefix keywords like "decompil" must still match "decompiler"); see PLAN.md.
+# Keep lists tight to avoid tagging unrelated repos ("cli" is matched as a topic, not a substring).
+CAPABILITY_KEYWORDS = {
+    "reverse-engineering": ("reverse engineer", "decompil", "deobfuscat", "disassembl", "ghidra",
+                            "ida pro", "radare", "rizin", "frida", "binary analysis", "modding"),
+    "app-building": ("app builder", "build apps", "app building", "app generator", "website builder",
+                     "no-code", "nocode", "low-code", "lovable", "scaffold"),
+    "ai-agent": ("ai agent", "coding agent", "autonomous agent", "agent framework", "subagent"),
+    "mcp": ("mcp", "model context protocol"),
+    "skill-pack": ("agent skill", "claude skill", "skill router", "skills for"),
+    "cli": ("cli tool", "command-line", "terminal tool"),  # bare "cli" matches via topic, see capabilities()
+    "devtool": ("developer tool", "devtool"),
+    "model-provider": ("llm api", "model provider", "claude", "chatgpt", "openai", "gemini",
+                       "gpt", "opus", "sonnet", "llama"),
+}
+CAPABILITY_PATTERNS = {tag: re.compile(r"\b(?:" + "|".join(words) + r")", re.I)
+                       for tag, words in CAPABILITY_KEYWORDS.items()}
 # (marker file, system, build command, test command); first match wins, so more specific systems come first.
 RECIPES = [
     ("Cargo.toml", "cargo", "cargo build --release", "cargo test"),
@@ -34,6 +54,10 @@ RECIPES = [
     ("*.sln", "dotnet", "dotnet build", "dotnet test"),
     ("*.csproj", "dotnet", "dotnet build", "dotnet test"),
     ("Dockerfile", "docker", "docker build -t app .", ""),
+    # agent-ecosystem markers: recorded, never built (checked last so real build systems win)
+    ("SKILL.md", "skill-pack", "", ""),
+    (".claude/skills/*", "skill-pack", "", ""),
+    (".mcp.json", "mcp-server", "", ""),
 ]
 NODE_LOCKS = {"pnpm-lock.yaml": "pnpm", "yarn.lock": "yarn", "bun.lockb": "bun", "bun.lock": "bun"}
 
@@ -57,6 +81,16 @@ def trending(period, limit, language=None, today=None):
             and not SPAM.search(f"{r['name']} {r.get('description') or ''}")]
 
 
+def capabilities(repo):
+    """Capability tags derived from a GitHub API repo object's topics and description."""
+    topics = repo.get("topics") or []
+    text = " ".join(topics) + " " + (repo.get("description") or "")
+    caps = [tag for tag, pat in CAPABILITY_PATTERNS.items() if pat.search(text)]
+    if "cli" in topics and "cli" not in caps:  # exact topic match; substring would catch "clinical"
+        caps.append("cli")
+    return caps
+
+
 def load():
     return json.loads(REGISTRY.read_text()) if REGISTRY.exists() else {}
 
@@ -74,7 +108,8 @@ def merge(reg, repo, period, now):
                  license=(repo.get("license") or {}).get("spdx_id") or "", topics=repo.get("topics") or [],
                  created_at=repo["created_at"], pushed_at=repo.get("pushed_at") or "",
                  size_mb=round(repo.get("size", 0) / 1024),  # GitHub reports KB; it undercounts LFS
-                 stars_per_day=round(repo["stargazers_count"] / max(age_days, 1), 1))
+                 stars_per_day=round(repo["stargazers_count"] / max(age_days, 1), 1),
+                 capabilities=capabilities(repo))
     if period not in entry["periods"]:
         entry["periods"].append(period)
     return entry
@@ -107,7 +142,8 @@ def selected(reg, period):
 
 def cmd_list(a):
     for name, e in selected(load(), a.period):
-        print(f"{e['stars']:>7}★  {name:<45} {e['language']:<12} {','.join(e['periods']):<22} {e['description'][:70]}")
+        print(f"{e['stars']:>7}★  {name:<45} {e['language']:<12} {','.join(e['periods']):<22} "
+              f"{','.join(e.get('capabilities') or []):<28} {e['description'][:70]}")
 
 
 def recipe(path):
@@ -153,6 +189,22 @@ def cell(text):
     return str(text).replace("|", "\\|").replace("\n", " ")[:80]
 
 
+def table(rows, top):
+    """Markdown table for one catalog section; caps tolerates entries predating capability tagging."""
+    out = ["| # | Repo | ★ | ★/day | Language | License | Caps | Build | Description |",
+           "|---:|---|---:|---:|---|---|---|---|---|"]
+    for i, (name, e) in enumerate(rows[:top], 1):
+        r = e.get("recipe") or {}
+        build = f"`{cell(r['build'])}`" if r.get("build") else r.get("system", "not cloned")
+        out.append(f"| {i} | [{name}]({e['url']}) | {e['stars']} | {e.get('stars_per_day', '')} | {cell(e['language'])} "
+                   f"| {cell(e.get('license', ''))} | {cell(','.join(e.get('capabilities') or []))} | {build} | {cell(e['description'])} |")
+    return out
+
+
+# capability sections: mega-repos dominate star-sorted tables, so these sort by stars/day velocity
+CAPABILITY_SECTIONS = (("reverse-engineering", "Reverse engineering"), ("app-building", "App building"))
+
+
 def report(reg, top, today):
     out = [f"# Software Factory catalog\n\nUpdated {today.isoformat()} · {len(reg)} repos in the registry · "
            "sorted by stars per day · build recipes are detected, not run\n"]
@@ -160,13 +212,12 @@ def report(reg, top, today):
         rows = sorted(((k, v) for k, v in reg.items() if in_window(v, p, today)), key=lambda kv: -kv[1].get("stars_per_day", 0))
         if not rows:
             continue
-        out += [f"\n## {p.capitalize()}\n", "| # | Repo | ★ | ★/day | Language | License | Build | Description |",
-                "|---:|---|---:|---:|---|---|---|---|"]
-        for i, (name, e) in enumerate(rows[:top], 1):
-            r = e.get("recipe") or {}
-            build = f"`{cell(r['build'])}`" if r.get("build") else r.get("system", "not cloned")
-            out.append(f"| {i} | [{name}]({e['url']}) | {e['stars']} | {e.get('stars_per_day', '')} | {cell(e['language'])} "
-                       f"| {cell(e.get('license', ''))} | {build} | {cell(e['description'])} |")
+        out += [f"\n## {p.capitalize()}\n"] + table(rows, top)
+    for cap, title in CAPABILITY_SECTIONS:
+        rows = sorted(((k, v) for k, v in reg.items() if cap in (v.get("capabilities") or [])),
+                      key=lambda kv: -kv[1].get("stars_per_day", 0))
+        if rows:
+            out += [f"\n## {title}\n"] + table(rows, top)
     return "\n".join(out) + "\n"
 
 

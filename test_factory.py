@@ -21,6 +21,21 @@ class FactoryTest(unittest.TestCase):
         self.assertEqual((e["license"], e["topics"], e["stars_per_day"]), ("", ["cli"], 2.2))  # 9 stars / 4 days
         self.assertEqual(factory.merge({}, REPO, "daily", T1)["stars_per_day"], 5.0)  # under a day counts as one
 
+    def test_capabilities_tagging(self):
+        repo = {"topics": ["mcp", "ghidra"], "description": "MCP server for Ghidra binary analysis"}
+        caps = factory.capabilities(repo)
+        self.assertIn("reverse-engineering", caps)
+        self.assertIn("mcp", caps)
+        self.assertNotIn("app-building", caps)
+        self.assertEqual(factory.capabilities({"topics": [], "description": None}), [])
+        # word boundaries: "clinical" is not a CLI repo
+        self.assertNotIn("cli", factory.capabilities({"topics": [], "description": "clinical trials tool"}))
+
+    def test_merge_records_capabilities(self):
+        e = factory.merge({}, REPO | {"topics": ["ghidra", "cli"]}, "daily", "2026-12-01T00:00:00+00:00")
+        self.assertIn("reverse-engineering", e["capabilities"])
+        self.assertIn("cli", e["capabilities"])
+
     def test_trending_query_window(self):
         with mock.patch.object(factory, "gh_get", return_value={"items": []}) as g:
             factory.trending("weekly", 25, "rust", today=dt.date(2026, 12, 4))
@@ -31,6 +46,8 @@ class FactoryTest(unittest.TestCase):
         items = [{"name": ".github", "fork": False, "archived": False}, {"name": "ok", "fork": False, "archived": False},
                  {"name": "f", "fork": True, "archived": False}, {"name": "a", "fork": False, "archived": True},
                  {"name": "Game-Trainer", "fork": False, "archived": False},
+                 {"name": "mod-menu", "fork": False, "archived": False},
+                 {"name": "x", "description": "Premium Account Unlocker", "fork": False, "archived": False},
                  {"name": "x", "description": "Valorant External Menu Cheat", "fork": False, "archived": False}]
         with mock.patch.object(factory, "gh_get", return_value={"items": items}):
             self.assertEqual([r["name"] for r in factory.trending("daily", 10)], ["ok"])
@@ -54,6 +71,18 @@ class FactoryTest(unittest.TestCase):
             q = p / "sub"; q.mkdir(); (q / "App.csproj").touch()
             self.assertEqual(factory.recipe(q)["system"], "dotnet")
 
+    def test_skill_pack_and_mcp_recipes(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p / "SKILL.md").touch()
+            self.assertEqual(factory.recipe(p), {"system": "skill-pack", "build": "", "test": ""})
+            (p / "Cargo.toml").touch()  # a real build system wins over agent-ecosystem markers
+            self.assertEqual(factory.recipe(p)["system"], "cargo")
+        with tempfile.TemporaryDirectory() as d:
+            q = Path(d)
+            (q / ".mcp.json").write_text("{}")
+            self.assertEqual(factory.recipe(q)["system"], "mcp-server")
+
     def test_report_ages_out_and_ranks_by_velocity(self):
         base = {"url": "u", "stars": 1, "language": "", "description": "a|b", "license": ""}
         reg = {"x/old": {**base, "periods": ["daily"], "created_at": "2026-11-01T00:00:00Z", "stars_per_day": 99},
@@ -68,6 +97,21 @@ class FactoryTest(unittest.TestCase):
         self.assertIn("a\\|b", md)
         self.assertIn("## Manual", md)
         self.assertNotIn("## Weekly", md)
+
+    def test_report_capability_sections(self):
+        base = {"url": "u", "stars": 1, "language": "", "description": "", "license": "",
+                "periods": ["daily"], "created_at": "2026-12-03T00:00:00Z"}
+        reg = {"x/re-slow": {**base, "stars_per_day": 5, "capabilities": ["reverse-engineering"]},
+               "x/re-fast": {**base, "stars_per_day": 50, "capabilities": ["reverse-engineering"]},
+               "x/app": {**base, "stars_per_day": 10, "capabilities": ["app-building"]},
+               "x/plain": {**base, "stars_per_day": 1}}  # no capabilities key: predates tagging
+        md = factory.report(reg, 10, dt.date(2026, 12, 4))
+        self.assertIn("## Reverse engineering", md)
+        self.assertIn("## App building", md)
+        self.assertLess(md.index("x/re-fast"), md.index("x/re-slow"))  # velocity-sorted, not star-sorted
+        re_section = md.split("## Reverse engineering")[1].split("## App building")[0]
+        self.assertNotIn("x/plain", re_section)
+        self.assertNotIn("x/app", re_section)
 
     def test_build_skips_oversized_repos(self):
         reg = {"x/huge": {"stars": 1, "periods": ["daily"], "size_mb": 30000, "clone_url": "u"}}
