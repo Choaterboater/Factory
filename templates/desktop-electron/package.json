@@ -1,0 +1,23 @@
+{
+  "name": "{{project_name}}",
+  "productName": "{{project_title}}",
+  "version": "0.1.0",
+  "description": "{{description}}",
+  "private": true,
+  "main": "dist/main/main.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && tsc -p tsconfig.build.json",
+    "start": "npm run build && electron .",
+    "smoke": "electron . --smoke",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "electron": "^45.7.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

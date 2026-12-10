@@ -1,0 +1,13 @@
+name = "MCP server (Python)"
+kind = "mcp"
+description = "Model Context Protocol server built on the official Python SDK (MCPServer) with one example tool and in-process client tests."
+language = "python"
+runtime = "python"
+requires = ["python>=3.11"]
+placeholders = ["project_name", "project_title", "project_module", "customer", "description"]
+
+[commands]
+install = 'python -m pip install -e ".[dev]"'
+build = "python -m ruff check . && python -m compileall -q src"
+test = "python -m pytest -q"
+run = "{{project_name}}"

@@ -1,0 +1,38 @@
+name: "{{workflow_name}}"
+on:
+  push:
+    branches: [main]
+    paths: ["{{project_glob}}", "{{workflow_file}}"]
+  pull_request:
+    paths: ["{{project_glob}}", "{{workflow_file}}"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: "{{project_path}}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Install
+        run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - name: Build
+        run: npm run build
+      - name: Test
+        run: npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: "{{project_name}}-dist"
+          path: |
+            {{project_path}}/dist
+            {{project_path}}/dist-server
+          if-no-files-found: error
+          retention-days: 7

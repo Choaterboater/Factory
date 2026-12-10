@@ -1,0 +1,14 @@
+name = "Desktop app (Electron)"
+kind = "desktop"
+description = "Secure-by-default Electron desktop app in TypeScript: main + sandboxed preload (contextBridge) + renderer, Vitest tests for the main-process handlers and a headless --smoke run."
+language = "typescript"
+runtime = "node"
+requires = ["node>=22"]
+placeholders = ["project_name", "project_title", "customer", "description"]
+
+[commands]
+install = "npm install --no-audit --no-fund"
+build = "npm run build"
+test = "npm test"
+run = "npm start"
+smoke = "npm run smoke"

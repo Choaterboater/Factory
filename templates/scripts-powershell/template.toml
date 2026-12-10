@@ -1,0 +1,13 @@
+name = "Scripts (PowerShell)"
+kind = "scripts"
+description = "PowerShell 7 module + entry scripts with a build.ps1 task runner, PSScriptAnalyzer linting and Pester 5 tests."
+language = "powershell"
+runtime = "pwsh"
+requires = ["pwsh>=7.2"]
+placeholders = ["project_name", "project_title", "customer", "description"]
+
+[commands]
+install = "pwsh -NoProfile -File build.ps1 -Task Install"
+build = "pwsh -NoProfile -File build.ps1 -Task Build"
+test = "pwsh -NoProfile -File build.ps1 -Task Test"
+run = "pwsh -NoProfile -File scripts/Invoke-Report.ps1 -Path ."
