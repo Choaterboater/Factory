@@ -74,11 +74,42 @@ def roster(conn) -> list[dict]:
         row = rows.get(a.slug, {})
         status = "paused" if paused and row.get("status", "idle") == "idle" else row.get("status", "idle")
         out.append({"slug": a.slug, "name": a.name, "role": a.role, "engine": a.engine, "model": a.model or "",
-                    "schedule": a.schedule, "specialties": a.specialties, "roles": a.roles, "status": status,
+                    "schedule": a.schedule, "specialties": a.specialties, "roles": a.roles,
+                    "customers": a.customers, "status": status,
                     "detail": row.get("status_detail", ""), "heartbeat": row.get("last_heartbeat"),
                     "spent": row.get("spent_usd_month") or 0, "budget": a.budget_usd_month,
                     "card": cards.get(a.slug, {}), "task": running.get(a.slug), "agent": a})
     return out
+
+
+CUSTOMER_AGENT_KINDS = {
+    "account": {"role": "Account manager", "roles": [], "schedule": "0 9 * * 1-5",
+                "specialties": ["customer follow-up", "requests", "billing"],
+                "job": "Keep track of {name}: open requests, projects, time and invoices. Every weekday morning, "
+                       "review their CRM record and note what needs attention."},
+    "builder": {"role": "Builder", "roles": ["builder", "fixer"], "schedule": "",
+                "specialties": ["apps", "apis", "scripts", "mcp servers"],
+                "job": "Build and fix everything the factory makes for {name}, learning their codebase and "
+                       "preferences as you go."},
+}
+
+
+def customer_agent(conn, c, f) -> None:
+    """Customer page actions: hire a dedicated agent, or assign/unassign an existing one."""
+    action = f.get("action") or "assign"
+    if action == "hire":
+        kind = CUSTOMER_AGENT_KINDS.get(f.get("kind") or "account", CUSTOMER_AGENT_KINDS["account"])
+        a = agents.new_agent(f["name"], kind["role"], kind["specialties"], job=kind["job"].format(name=c["name"]),
+                             schedule=kind["schedule"], roles=kind["roles"], customers=[c["slug"]])
+        agents.sync_db(conn)
+        state.event(conn, f"{a.name} joined the factory to look after {c['name']}", kind="agent", agent=a.slug)
+        return
+    a = agents.find_agent(f["agent"])
+    new = ([x for x in a.customers if x != c["slug"]] if action == "unassign"
+           else a.customers + ([c["slug"]] if c["slug"] not in a.customers else []))
+    agents.update_agent(a.slug, conn=conn, customers=new)
+    state.event(conn, f"{a.name} {'no longer looks' if action == 'unassign' else 'now looks'} after {c['name']}",
+                kind="agent", agent=a.slug)
 
 
 def page(request, name, **ctx):
@@ -160,7 +191,8 @@ def create_app() -> FastAPI:
     @app.get("/agents", response_class=HTMLResponse)
     def agents_page(request: Request):
         with _conn() as conn:
-            return page(request, "agents.html", agents=roster(conn), engines=engine_status())
+            return page(request, "agents.html", agents=roster(conn), engines=engine_status(),
+                        customers=crm.list_customers(conn))
 
     @app.get("/agents/{slug}/icon.svg")
     def agent_icon(slug: str):
@@ -179,7 +211,8 @@ def create_app() -> FastAPI:
                         tasks=db.list_tasks(conn, agent=a.slug, limit=20),
                         lessons=learning.lessons_for(conn, a.slug, limit=30),
                         events=[e for e in state.events(conn, limit=400) if e.get("agent") == a.slug][-30:],
-                        engines=[e["name"] for e in engine_status()], all_agents=agents.list_agents())
+                        engines=[e["name"] for e in engine_status()], all_agents=agents.list_agents(),
+                        customers=crm.list_customers(conn))
 
     @app.post("/agents")
     async def agent_create(request: Request):
@@ -189,7 +222,8 @@ def create_app() -> FastAPI:
                              engine=f.get("engine") or "claude", model=f.get("model") or "opus",
                              schedule=f.get("schedule", ""), reports_to=f.get("reports_to") or "atlas",
                              emblem=f.get("emblem", ""),
-                             roles=[r.strip() for r in f.get("roles", "").split(",") if r.strip()])
+                             roles=[r.strip() for r in f.get("roles", "").split(",") if r.strip()],
+                             customers=f.get("customers", ""))
         with _conn() as conn:
             agents.sync_db(conn)
             state.event(conn, f"{a.name} joined the factory", kind="agent", agent=a.slug)
@@ -203,6 +237,8 @@ def create_app() -> FastAPI:
             fields["specialties"] = [s.strip() for s in f["specialties"].split(",") if s.strip()]
         if "roles" in f:
             fields["roles"] = [s.strip() for s in f["roles"].split(",") if s.strip()]
+        if "customers" in f:
+            fields["customers"] = f["customers"]
         if "budget" in f:
             fields["budget_usd_month"] = float(f["budget"]) if f["budget"] else None
         with _conn() as conn:
@@ -311,7 +347,10 @@ def create_app() -> FastAPI:
         with _conn() as conn:
             c = crm.customer_summary(conn, slug)
             builds = {b["project"]: b for b in reversed(state.list_builds(conn, limit=200, customer=c["slug"]))}
+            team = roster(conn)
+            mine = [a for a in team if c["slug"] in a["customers"]]
             return page(request, "customer.html", c=c, builds=builds, time=crm.list_time(conn, customer=slug),
+                        mine=mine, others=[a for a in team if a not in mine],
                         invoices=crm.list_invoices(conn, customer=slug),
                         activity=crm.list_activity(conn, slug, limit=40), kinds=crm.PROJECT_KINDS,
                         statuses=crm.CUSTOMER_STATUSES, req_statuses=crm.REQUEST_STATUSES,
@@ -348,6 +387,8 @@ def create_app() -> FastAPI:
             elif what == "contacts":
                 crm.add_contact(conn, slug, f["name"], email=f.get("email", ""), phone=f.get("phone", ""),
                                 role=f.get("role", ""))
+            elif what == "agents":
+                customer_agent(conn, crm.get_customer(conn, slug), f)
             else:
                 raise HTTPException(404)
         return RedirectResponse(f"/customers/{slug}", status_code=303)

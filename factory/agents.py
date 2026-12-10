@@ -50,6 +50,7 @@ class Agent:
     reports_to: str = ""
     specialties: list = field(default_factory=list)
     roles: list = field(default_factory=list)      # pipeline roles: researcher, planner, builder, tester...
+    customers: list = field(default_factory=list)  # CRM customer slugs this agent is dedicated to
     fallback: list | None = None  # engines to try after `engine` fails; None = harnesses.json order
     config: dict = field(default_factory=dict)
     persona: str = ""
@@ -122,7 +123,7 @@ def load_agent(slug: str, root=None) -> Agent:
                  engine=cfg.get("engine", "claude"), model=cfg.get("model") or None, schedule=cfg.get("schedule", ""),
                  budget_usd_month=cfg.get("budget_usd_month"), reports_to=cfg.get("reports_to", ""),
                  specialties=list(cfg.get("specialties") or []), roles=list(cfg.get("roles") or []),
-                 fallback=cfg.get("fallback"), config=cfg, persona=read("AGENT.md"),
+                 customers=customer_slugs(cfg.get("customers")), fallback=cfg.get("fallback"), config=cfg, persona=read("AGENT.md"),
                  memory=read("MEMORY.md"), skills=_with_shared(load_skills(path / "skills")))
 
 
@@ -158,11 +159,36 @@ def agent_for_role(role: str, root=None) -> Agent:
     raise KeyError(f"no agent has role {role!r}")
 
 
-def find_best_agent(task: str, role: str | None = None, root=None) -> Agent:
+def customer_slugs(value) -> list:
+    """Normalise a customers value (list or comma-separated string) to unique lowercase slugs."""
+    items = value.split(",") if isinstance(value, str) else (value or [])
+    out = []
+    for s in (str(x).strip().lower() for x in items):
+        if s and s not in out:
+            out.append(s)
+    return out
+
+
+def agents_for_customer(customer: str, root=None) -> list[Agent]:
+    """Agents dedicated to a customer (agent.toml `customers`)."""
+    c = (customer or "").strip().lower()
+    return [a for a in list_agents(root) if c and c in a.customers]
+
+
+def scope_to_customer(pool: list, customer: str | None) -> list:
+    """Routing scope: a customer's own agents get its work first; agents dedicated to other customers stay
+    out of everyone else's work. Falls back to the whole pool rather than leave a job unassigned."""
+    c = (customer or "").strip().lower()
+    mine = [a for a in pool if c and c in a.customers]
+    return mine or [a for a in pool if not a.customers] or pool
+
+
+def find_best_agent(task: str, role: str | None = None, root=None, customer: str | None = None) -> Agent:
     """Pick the agent whose specialties and skills best match the task, optionally limited to a role."""
     pool = [a for a in list_agents(root) if not role or role.lower() in (r.lower() for r in a.roles)]
     if not pool:
         raise KeyError(f"no agent has role {role!r}")
+    pool = scope_to_customer(pool, customer)
     words = _words(task)
     def score(a):
         return len(words & _words(" ".join(a.specialties) + " " + a.role)) * 2 + sum(s.score(task) for s in a.skills)
@@ -289,7 +315,7 @@ def skill_md(name, description, body, tags=()) -> str:
 
 def new_agent(name, role, specialties=(), job="", style="", engine="claude", model="opus", schedule="",
               budget_usd_month=None, reports_to="atlas", emblem="", slug=None, root=None, skills=(),
-              overwrite=False, roles=(), fallback=None) -> Agent:
+              overwrite=False, roles=(), fallback=None, customers=()) -> Agent:
     slug = slug or slugify(name)
     if not SLUG.match(slug):
         raise ValueError(f"invalid agent slug {slug!r}")
@@ -299,7 +325,7 @@ def new_agent(name, role, specialties=(), job="", style="", engine="claude", mod
     (path / "skills").mkdir(parents=True, exist_ok=True)
     cfg = {"name": name, "role": role, "engine": engine, "model": model, "schedule": schedule,
            "heartbeat_minutes": 60, "budget_usd_month": budget_usd_month, "reports_to": reports_to,
-           "specialties": list(specialties), "roles": list(roles),
+           "specialties": list(specialties), "roles": list(roles), "customers": customer_slugs(customers),
            "fallback": None if fallback is None else list(fallback),
            "icon": {"emblem": emblem or icons.emblem_for(role, specialties)}}
     (path / "agent.toml").write_text(dump_toml(cfg), encoding="utf-8")
@@ -336,7 +362,7 @@ def seed(root=None, overwrite=False) -> list[str]:
 
 
 EDITABLE = ("role", "engine", "model", "schedule", "budget_usd_month", "reports_to", "specialties", "roles",
-            "fallback", "heartbeat_minutes", "cron_job")
+            "fallback", "heartbeat_minutes", "cron_job", "cron_prompt", "customers")
 
 
 def update_agent(slug: str, *, persona: str | None = None, memory: str | None = None, root=None, conn=None,
@@ -349,6 +375,8 @@ def update_agent(slug: str, *, persona: str | None = None, memory: str | None = 
     if fields.get("schedule"):
         from . import cron
         cron.parse(fields["schedule"])
+    if "customers" in fields:
+        fields["customers"] = customer_slugs(fields["customers"])
     cfg = dict(agent.config, **fields)
     (agent.path / "agent.toml").write_text(dump_toml(cfg), encoding="utf-8")
     if persona is not None:

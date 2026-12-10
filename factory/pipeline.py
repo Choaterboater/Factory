@@ -286,7 +286,7 @@ class Job:
             except KeyError:
                 pass
         text = f"{self.goal['title']} {self.goal['body'] or ''} {self.kind or ''}"
-        return learning.route(self.conn, text, rc["role"], roster=self.roster)
+        return learning.route(self.conn, text, rc["role"], roster=self.roster, customer=self.customer)
 
     def record(self, **fields):
         state.update_build(self.conn, self.build_id, attempts=self.attempts, **fields)

@@ -105,10 +105,21 @@ class Daemon:
             return atlas_job(conn, a)
         if job == "ledger":
             return ledger_job(conn, a, self.job_opts.get("crm_runner"))
-        prompt = cfg.get("cron_prompt") or (
-            f"Scheduled check-in for {a.name}. Look over your area ({', '.join(a.specialties) or a.role}): review "
-            "your MEMORY.md, tidy and improve what you own in the factory repo, and note anything the team should "
-            "pick up next as lines starting with IDEA:. End with your ## Reflection.")
+        if cfg.get("cron_prompt"):
+            prompt = cfg["cron_prompt"]
+        elif a.customers:
+            prompt = (
+                f"Scheduled account check-in for {a.name}, who looks after: {', '.join(a.customers)}. Their CRM "
+                "records are in your context below. For each customer: review open requests, recent activity, "
+                "unbilled time and unpaid invoices; spot anything stuck, overdue or worth chasing. Record what the "
+                "user should know as lines 'NOTE: <customer-slug>: <text>' (they go into that customer's CRM "
+                "activity), and new work worth doing as lines starting with IDEA:. Do not build anything yourself. "
+                "End with your ## Reflection.")
+        else:
+            prompt = (
+                f"Scheduled check-in for {a.name}. Look over your area ({', '.join(a.specialties) or a.role}): "
+                "review your MEMORY.md, tidy and improve what you own in the factory repo, and note anything the "
+                "team should pick up next as lines starting with IDEA:. End with your ## Reflection.")
         if any(t["agent"] == a.slug and t["status"] in ("queued", "running") and taskq.meta(t).get("kind") == "cron"
                for t in db.list_tasks(conn, limit=200)):
             return "skipped: previous check-in still pending"
@@ -229,26 +240,71 @@ def intake(conn) -> list:
 def run_task(conn, t, engine=None, engine_factory=None):
     """A plain task: its agent (or the best-scoring one) runs it once, learns, and files any IDEA:/SKILL: lines."""
     roster = agents_mod.list_agents()
+    customer = taskq.meta(t).get("customer")
+    text = f"{t['title']} {t['body']}"
     try:
-        agent = agents_mod.find_agent(t["agent"]) if t.get("agent") else learning.route(conn, f"{t['title']} {t['body']}",
-                                                                                          roster=roster)
+        agent = agents_mod.find_agent(t["agent"]) if t.get("agent") else learning.route(conn, text, roster=roster,
+                                                                                          customer=customer)
     except KeyError:
-        agent = learning.route(conn, f"{t['title']} {t['body']}", roster=roster)
+        agent = learning.route(conn, text, roster=roster, customer=customer)
     db.update_task(conn, t["id"], agent=agent.slug)
+    custs = [customer.lower()] if customer else agent.customers
     run, res = runner.run_agent(conn, agent, t["body"] or t["title"], task_id=t["id"], cwd=t.get("cwd") or None,
-                                engine=engine, engine_factory=engine_factory, roster=roster, project=t.get("project"))
+                                engine=engine, engine_factory=engine_factory, roster=roster, project=t.get("project"),
+                                context=customer_context(conn, custs))
     learning.learn(conn, agent, res.output, res.ok, task_id=t["id"], run=run)
-    harvest(conn, res.output, agent.slug)
+    harvest(conn, res.output, agent.slug, customers=custs)
     return run, res
+
+
+def customer_context(conn, slugs) -> str:
+    """CRM brief for an agent's own customers: open requests, projects, recent activity, money."""
+    out = []
+    for slug in slugs or ():
+        try:
+            c = crm.customer_summary(conn, slug)
+        except crm.NotFound:
+            out.append(f"## Customer {slug}\n(not in the CRM yet: add it with `factory crm customer add`)")
+            continue
+        lines = [f"## Customer {c['name']} ({c['slug']}), status {c['status']}"]
+        if c.get("company"):
+            lines.append(f"Company: {c['company']}")
+        if c.get("notes"):
+            lines.append(f"Notes: {' '.join(c['notes'].split())[:400]}")
+        lines.append(f"Unbilled time: {c['unbilled_minutes']} min; outstanding invoices: "
+                     f"{crm.format_money(c['outstanding_cents'])}")
+        lines += ["Projects:"] + ([f"- {p['slug']} ({p['kind']}, {p['status']})" for p in c["projects"]] or ["- none"])
+        lines += ["Open requests:"] + ([f"- {r['uid']} [{r['status']}] {r['title']}" for r in c["open_requests"]]
+                                       or ["- none"])
+        lines += ["Recent activity (newest first):"] + ([
+            f"- {a['created_at'][:10]} {a['kind']} by {a['author']}: {' '.join((a['body'] or '').split())[:200]}"
+            for a in c["activity"][:10]] or ["- none"])
+        out.append("\n".join(lines))
+    return ("# Your customers\n\n" + "\n\n".join(out)) if out else ""
 
 
 IDEA_RE = re.compile(r"^\s*[-*]?\s*IDEA:\s*(.+)$", re.M)
 SKILL_RE = re.compile(r"^\s*[-*]?\s*SKILL:\s*([^:\n]{3,60}):\s*(.+)$", re.M)
+NOTE_RE = re.compile(r"^\s*[-*]?\s*NOTE:\s*(?:([A-Za-z0-9][A-Za-z0-9-]*):\s+)?(.+)$", re.M)
 
 
-def harvest(conn, output, agent_slug) -> dict:
-    """IDEA: lines become ideas; 'SKILL: name: what it does' lines become shared skills."""
+def harvest(conn, output, agent_slug, customers=()) -> dict:
+    """IDEA: lines become ideas; 'SKILL: name: what it does' lines become shared skills; for agents
+    dedicated to customers, 'NOTE: <customer>: text' lines go into that customer's CRM activity."""
     ideas = [i for i in (state.add_idea(conn, m.strip(), source=agent_slug) for m in IDEA_RE.findall(output or "")) if i]
+    notes = []
+    for raw, text in NOTE_RE.findall(output or "") if customers else ():
+        slug = raw.lower()
+        if slug not in customers:
+            text, slug = (f"{raw}: {text}" if raw else text), (customers[0] if len(customers) == 1 else "")
+        if not slug:
+            continue
+        try:
+            crm.add_note(conn, slug, text.strip(), author=agent_slug)
+            notes.append((slug, text.strip()))
+        except crm.CRMError as ex:
+            state.event(conn, f"{agent_slug}'s note for {slug} was dropped: {ex}", kind="crm", agent=agent_slug,
+                        level="warning")
     skills = []
     for name, desc in SKILL_RE.findall(output or ""):
         d = agents_mod.shared_skills_dir() / agents_mod.slugify(name)
@@ -257,7 +313,10 @@ def harvest(conn, output, agent_slug) -> dict:
             (d / "SKILL.md").write_text(agents_mod.skill_md(agents_mod.slugify(name), desc.strip(), desc.strip(),
                                                             [agent_slug]), encoding="utf-8")
             skills.append(name.strip())
-    return {"ideas": ideas, "skills": skills}
+    if notes:
+        state.event(conn, f"{agent_slug} filed {len(notes)} CRM note(s) for {', '.join(sorted({s for s, _ in notes}))}",
+                    kind="crm", agent=agent_slug)
+    return {"ideas": ideas, "skills": skills, "notes": notes}
 
 
 def scout_job(conn, a, scan=None, research_get=None) -> str:

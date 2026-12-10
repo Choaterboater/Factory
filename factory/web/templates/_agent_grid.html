@@ -5,7 +5,7 @@
     <img class="av big st-ring-{{ a.status }}" src="/agents/{{ a.slug }}/icon.svg" width="{{ 40 if compact else 56 }}" height="{{ 40 if compact else 56 }}" alt="">
     <div class="grow">
       <div class="name">{{ a.name }} {{ m.status(a.status) }}</div>
-      <div class="muted small">{{ a.role }}</div>
+      <div class="muted small">{{ a.role }}{% if a.customers %} · <span class="for-cust">for {{ a.customers|join(', ') }}</span>{% endif %}</div>
     </div>
   </div>
   <div class="now small">

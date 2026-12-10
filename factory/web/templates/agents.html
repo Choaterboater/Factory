@@ -22,6 +22,8 @@
     <label>Pipeline roles<input name="roles" placeholder="builder, reviewer…"></label>
   </div>
   <label>Specialties (comma separated)<input name="specialties" placeholder="etl, airflow, duckdb"></label>
+  <label>Dedicated to customers (comma separated slugs, blank = works for everyone)<input name="customers" list="customer-slugs" placeholder="{{ customers[0].slug if customers else 'acme' }}"></label>
+  <datalist id="customer-slugs">{% for c in customers %}<option value="{{ c.slug }}">{{ c.name }}</option>{% endfor %}</datalist>
   <label>Job description<textarea name="job" placeholder="What this agent owns and how it works."></textarea></label>
   <div><button class="primary">Create agent and icon</button></div>
 </form>
