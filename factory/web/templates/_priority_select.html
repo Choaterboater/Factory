@@ -1,0 +1,1 @@
+<select name="priority">{% for name, n in PRIORITIES %}<option value="{{ n }}" {{ 'selected' if n == (priority_default or 5) }}>{{ name }}</option>{% endfor %}</select>

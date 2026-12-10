@@ -24,6 +24,10 @@ class CliEngine(Engine):
             args += [self.spec["model_flag"], model]
         return args
 
+    def effort_args(self, effort):
+        flag = self.spec.get("effort_flag")
+        return [flag, effort] if flag else []
+
 
 def make_cli_engine(name: str, spec: dict) -> type[CliEngine]:
     return type(f"CliEngine_{name.replace('-', '_')}", (CliEngine,), {"name": name, "spec": dict(spec)})

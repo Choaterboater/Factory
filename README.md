@@ -161,6 +161,36 @@ Rate limits and budgets:
 - **Scorecards.** Each agent has one: success rate, gate pass rate, fix rounds, duration and cost.
   When several agents could take a job, routing picks the best scorer.
 
+## Chatting with agents and teamwork
+
+Every agent is a chat. Open it from the **Chats** list in the sidebar (the dot shows its live status,
+the badge shows unread replies), type, and press Enter. The message queues a top-priority chat turn,
+the daemon wakes immediately, and the reply appears in the thread. While the agent works you see a
+typing bubble with what it is doing right now, plus its live run log above the thread.
+
+Tell an agent to work differently ("always write tests first", "remember Acme uses Azure", "switch to
+Sonnet") and it edits its own `AGENT.md`, `MEMORY.md`, `agent.toml` or skills, then says what changed.
+
+Agents work together through two lines in any reply:
+
+    @delegate bolt: write the tests for the CSV loader      # queue a child task for Bolt (or "any")
+    @message herald: the README needs a screenshot          # a note Herald reads on its next run
+
+A delegated task inherits the customer, folder and priority, and its result is sent back to the
+delegator's inbox. Chains stop at 3 levels. Unread inbox messages are added to the agent's next prompt.
+After a daemon restart, runs left "running" are closed and their tasks re-queued (at most twice).
+
+    factory chat forge "what are you working on?" --wait 300
+    factory chat forge                    # show the conversation
+    factory inbox forge                   # unread messages (use "you" for replies to you)
+    factory msg bolt "Forge needs the API spec" --from forge
+
+**Priority** is Low (0), Normal (5), High (10) or Urgent (50); chat turns run at 100.
+**Effort** is per agent (`low`, `medium`, `high`, `xhigh`, `max`, or the engine default). It maps to
+`claude --effort`, `copilot --reasoning-effort` and Codex's `model_reasoning_effort`:
+
+    factory agents set forge --effort high --model opus --engine claude
+
 ## Dashboard
 
 `factory serve [--port 8765] [--host 127.0.0.1]` starts the dashboard, the only UI. It is built with
@@ -168,8 +198,10 @@ FastAPI, htmx and server-sent events, so there is no frontend build step. Pages:
 
 - **Home**: live agents, the queue and recent builds.
 - **Agents**: icons, live status, current task, scorecard, memory and skills. You can edit
-  persona/engine/model/schedule, rename, regenerate the icon or create a new agent.
-- **Tasks**: a kanban board, with forms for new goals and tasks.
+  persona/engine/model/effort/schedule, rename, regenerate the icon or create a new agent. Each agent
+  page is a chat, with its runs, settings and lessons in the right rail.
+- **Tasks**: a kanban board with priority labels, and forms for new goals and tasks. A task page
+  leads with the live log of its latest run; a run page streams the engine's transcript.
 - **Customers**: CRM CRUD with requests, time and invoices.
 - **Projects**: links to their PRs and CI.
 - **Builds**: per-role timeline lanes and their verdict files.
@@ -181,13 +213,18 @@ FastAPI, htmx and server-sent events, so there is no frontend build step. Pages:
 
 `factory/engines/harnesses.json` is the engine registry. It lists the built-in adapters (`claude`,
 `codex`, `copilot`, `claude-managed`) and spec-driven CLIs (`gemini`, `qwen-code`, `cursor-agent`,
-`opencode`, `aider`, `goose`), plus an `order` that is the fallback chain. A run tries the agent's
+`opencode`, `aider`, `goose`, `qwen-local`), plus an `order` that is the fallback chain. A run tries the agent's
 engine first, then its `fallback` list (default: the global order). It skips CLIs that are not
 installed and moves on when an engine fails. Each attempt is recorded as its own run.
 
 Override it per install with `FACTORY_HOME/harnesses.json`. It is merged over the defaults, and
 PR #1's flat format is accepted too. In the override you can add tools, reorder them, or set
 `"enabled": false`.
+
+`qwen-local` runs Qwen 4 on your own GPU through Copilot CLI's `local` provider
+(`~/.copilot/providers.json` pointing at an OpenAI-compatible server such as `http://127.0.0.1:8090/v1`,
+model `local/qwen4-35b-a3b`). It is free but slow, so it is not in the fallback order; pick it per
+agent with `factory agents set <name> --engine qwen-local`.
 
 `claude-managed` runs the build in a Claude Managed Agents cloud sandbox with a grader rubric and a
 spend cap (`FACTORY_MANAGED_BUDGET`, default $10). Set it up with:

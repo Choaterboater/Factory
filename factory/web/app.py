@@ -14,12 +14,16 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .. import __version__, agents, crm, db, learning, pipeline, scanner, state, taskq, usage
+from .. import __version__, agents, collab, crm, db, learning, live, pipeline, scanner, state, taskq, usage
 from ..engines import engine_status
 
 HERE = Path(__file__).parent
 STATUS_LABEL = {"idle": "Idle", "thinking": "Thinking", "working": "Working", "waiting": "Waiting",
                 "paused": "Paused", "error": "Error", "offline": "Offline"}
+# Priority is a plain integer (higher runs first); these are the named levels the forms offer.
+PRIORITIES = (("Low", 0), ("Normal", 5), ("High", 10), ("Urgent", 50))
+MODEL_SUGGESTIONS = ("opus", "sonnet", "haiku", "claude-opus-5-5", "claude-sonnet-5-5", "gpt-6.2-sol", "gpt-6.2-astra",
+                     "local/qwen4-35b-a3b")
 
 
 def _conn():
@@ -55,9 +59,16 @@ def as_json(v):
     return json.dumps(v, indent=2, default=str)
 
 
+def prio(n):
+    """The named level a priority number falls in (Chat turns sit far above Urgent)."""
+    n = n or 0
+    return next((name for name, floor in reversed(PRIORITIES) if n >= floor), "Low")
+
+
 templates_env = Jinja2Templates(directory=str(HERE / "templates"))
-templates_env.env.filters.update(ago=ago, pct=pct, money=money, tojson_pretty=as_json)
-templates_env.env.globals.update(STATUS_LABEL=STATUS_LABEL, version=__version__)
+templates_env.env.filters.update(ago=ago, pct=pct, money=money, tojson_pretty=as_json, prio=prio)
+templates_env.env.globals.update(STATUS_LABEL=STATUS_LABEL, version=__version__, PRIORITIES=PRIORITIES,
+                                 EFFORTS=agents.EFFORTS, MODELS=MODEL_SUGGESTIONS)
 
 
 def roster(conn) -> list[dict]:
@@ -68,18 +79,44 @@ def roster(conn) -> list[dict]:
     running = {}
     for t in conn.execute("SELECT id, title, agent, parent_id FROM tasks WHERE status = 'running' ORDER BY id"):
         running[t["agent"]] = dict(t)
+    live_run = {r["agent"]: r["id"] for r in conn.execute(
+        "SELECT agent, MAX(id) AS id FROM runs WHERE status = 'running' GROUP BY agent")}
+    unread = collab.unread_counts(conn)
     paused = state.paused(conn)
     out = []
     for a in files:
         row = rows.get(a.slug, {})
         status = "paused" if paused and row.get("status", "idle") == "idle" else row.get("status", "idle")
         out.append({"slug": a.slug, "name": a.name, "role": a.role, "engine": a.engine, "model": a.model or "",
-                    "schedule": a.schedule, "specialties": a.specialties, "roles": a.roles,
-                    "customers": a.customers, "status": status,
+                    "effort": a.effort or "", "schedule": a.schedule, "specialties": a.specialties,
+                    "roles": a.roles, "customers": a.customers, "status": status,
                     "detail": row.get("status_detail", ""), "heartbeat": row.get("last_heartbeat"),
                     "spent": row.get("spent_usd_month") or 0, "budget": a.budget_usd_month,
-                    "card": cards.get(a.slug, {}), "task": running.get(a.slug), "agent": a})
+                    "card": cards.get(a.slug, {}), "task": running.get(a.slug), "run": live_run.get(a.slug),
+                    "unread": unread.get(a.slug, 0), "agent": a})
     return out
+
+
+def chat_view(conn, slug) -> dict:
+    """The operator <-> agent conversation plus what the agent is doing right now, for the chat window.
+    Viewing the thread marks the agent's replies as read."""
+    msgs = [m for m in collab.thread(conn, slug, limit=120)
+            if m["kind"] == "chat" and collab.YOU in (m["sender"], m["recipient"])]
+    collab.mark_read(conn, [m["id"] for m in msgs if m["recipient"] == collab.YOU and not m["read_at"]])
+    pending = conn.execute("SELECT id, status FROM tasks WHERE agent = ? AND status IN ('queued', 'running') AND "
+                           "json_extract(meta, '$.kind') = 'chat' ORDER BY id DESC LIMIT 1", (slug,)).fetchone()
+    typing = None
+    if pending:
+        run = conn.execute("SELECT id FROM runs WHERE task_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1",
+                           (pending["id"],)).fetchone()
+        typing = {"task": pending["id"], "status": pending["status"], "run": run["id"] if run else None,
+                  "doing": live.last(run["id"]) if run else ""}
+    return {"msgs": msgs, "typing": typing, "slug": slug}
+
+
+def live_view(conn, rid, lines=300) -> dict:
+    r = db.get_run(conn, rid) if rid else None
+    return {"r": r, "rows": live.rows(rid, lines) if r else [], "lines": lines}
 
 
 CUSTOMER_AGENT_KINDS = {
@@ -159,6 +196,12 @@ def create_app() -> FastAPI:
             return templates_env.TemplateResponse(request, "_agent_grid.html",
                                                   {"agents": roster(conn), "compact": compact})
 
+    @app.get("/partials/side-agents", response_class=HTMLResponse)
+    def partial_side_agents(request: Request, current: str = ""):
+        with _conn() as conn:
+            return templates_env.TemplateResponse(request, "_side_agents.html",
+                                                  {"agents": roster(conn), "current": current})
+
     @app.get("/partials/board", response_class=HTMLResponse)
     def partial_board(request: Request):
         with _conn() as conn:
@@ -207,7 +250,8 @@ def create_app() -> FastAPI:
         with _conn() as conn:
             me = next(r for r in roster(conn) if r["slug"] == a.slug)
             return page(request, "agent.html", a=a, me=me, card=learning.scorecard(conn, a.slug),
-                        runs=db.list_runs(conn, agent=a.slug, limit=20),
+                        chat=chat_view(conn, a.slug), now=live_view(conn, me["run"], 120) if me["run"] else None,
+                        runs=db.list_runs(conn, agent=a.slug, limit=12),
                         tasks=db.list_tasks(conn, agent=a.slug, limit=20),
                         lessons=learning.lessons_for(conn, a.slug, limit=30),
                         events=[e for e in state.events(conn, limit=400) if e.get("agent") == a.slug][-30:],
@@ -223,7 +267,7 @@ def create_app() -> FastAPI:
                              schedule=f.get("schedule", ""), reports_to=f.get("reports_to") or "atlas",
                              emblem=f.get("emblem", ""),
                              roles=[r.strip() for r in f.get("roles", "").split(",") if r.strip()],
-                             customers=f.get("customers", ""))
+                             customers=f.get("customers", ""), effort=f.get("effort", ""))
         with _conn() as conn:
             agents.sync_db(conn)
             state.event(conn, f"{a.name} joined the factory", kind="agent", agent=a.slug)
@@ -232,7 +276,7 @@ def create_app() -> FastAPI:
     @app.post("/agents/{slug}")
     async def agent_edit(request: Request, slug: str):
         f = await form(request)
-        fields = {k: f[k] for k in ("role", "engine", "model", "schedule", "reports_to") if k in f}
+        fields = {k: f[k] for k in ("role", "engine", "model", "effort", "schedule", "reports_to") if k in f}
         if "specialties" in f:
             fields["specialties"] = [s.strip() for s in f["specialties"].split(",") if s.strip()]
         if "roles" in f:
@@ -260,7 +304,31 @@ def create_app() -> FastAPI:
         with _conn() as conn:
             tid = taskq.add(conn, f["title"], f.get("body", ""), agent=a.slug, priority=int(f.get("priority") or 0),
                             source="dashboard")
+            collab.wake(conn)
         return RedirectResponse(f"/tasks/{tid}", status_code=303)
+
+    @app.post("/agents/{slug}/chat", response_class=HTMLResponse)
+    async def agent_chat(request: Request, slug: str):
+        f = await form(request)
+        a = agents.find_agent(slug)
+        with _conn() as conn:
+            if f.get("text", "").strip():
+                collab.chat(conn, a.slug, f["text"])
+            if "hx-request" not in request.headers:
+                return RedirectResponse(f"/agents/{a.slug}", status_code=303)
+            return templates_env.TemplateResponse(request, "_thread.html", chat_view(conn, a.slug))
+
+    @app.get("/agents/{slug}/thread", response_class=HTMLResponse)
+    def agent_thread(request: Request, slug: str):
+        a = agents.find_agent(slug)
+        with _conn() as conn:
+            return templates_env.TemplateResponse(request, "_thread.html", chat_view(conn, a.slug))
+
+    @app.get("/api/agents/{slug}/thread")
+    def api_thread(slug: str, after: int = 0):
+        a = agents.find_agent(slug)
+        with _conn() as conn:
+            return {"messages": collab.thread(conn, a.slug, after=after)}
 
     # --- tasks ---------------------------------------------------------------------------------
 
@@ -284,6 +352,7 @@ def create_app() -> FastAPI:
                 tid = taskq.add(conn, f["title"], f.get("body", ""), agent=f.get("agent") or None, priority=prio,
                                 depends_on=deps, source="dashboard")
             state.event(conn, f"new {f.get('kind') or 'task'} #{tid}: {f['title'][:80]}", kind="task", task_id=tid)
+            collab.wake(conn)
         return RedirectResponse(f"/tasks/{tid}" if f.get("open") else "/tasks", status_code=303)
 
     @app.get("/tasks/{tid}", response_class=HTMLResponse)
@@ -299,8 +368,11 @@ def create_app() -> FastAPI:
             else:
                 hit = state.list_builds(conn, limit=1, task_id=tid)
                 build = hit[0] if hit else None
+            runs = db.list_runs(conn, task_id=tid, limit=20)
+            latest = max(runs, key=lambda r: r["id"]) if runs else None
             return page(request, "task.html", t=t, meta=m, deps=taskq.deps(conn, tid),
-                        steps=taskq.children(conn, tid), runs=db.list_runs(conn, task_id=tid, limit=20),
+                        steps=taskq.children(conn, tid), runs=runs,
+                        now=live_view(conn, latest["id"]) if latest else None,
                         build=build, events=state.events(conn, task_id=tid, limit=100),
                         parent=db.get_task(conn, t["parent_id"]) if t.get("parent_id") else None)
 
@@ -490,7 +562,15 @@ def create_app() -> FastAPI:
             r = db.get_run(conn, rid)
             if not r:
                 raise KeyError(f"run #{rid}")
-            return page(request, "run.html", r=r)
+            return page(request, "run.html", r=r, now=live_view(conn, rid, 2000))
+
+    @app.get("/runs/{rid}/live", response_class=HTMLResponse)
+    def run_live(request: Request, rid: int, lines: int = 300):
+        with _conn() as conn:
+            v = live_view(conn, rid, min(lines, 2000))
+            if not v["r"]:
+                raise KeyError(f"run #{rid}")
+            return templates_env.TemplateResponse(request, "_live.html", v)
 
     # --- scanner / ideas / usage ---------------------------------------------------------------
 

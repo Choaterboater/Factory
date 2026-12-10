@@ -3,11 +3,25 @@ run and task outcome, mark it Idle. The daemon (layer C) calls run_agent() for q
 
 Without an explicit engine the agent's engine is tried first, then its `fallback` list (or the
 harnesses.json order); every attempt is recorded as its own runs row."""
+import inspect
 from pathlib import Path
 
-from . import agents as agents_mod, config, db
+from . import agents as agents_mod, collab, config, db, live, taskq
 from . import engines as engines_mod
 from .engines import Engine, EngineResult, get_engine
+
+
+def _accepts(eng, arg: str) -> bool:
+    """Third-party/test engines may predate the live `log` / `effort` arguments."""
+    try:
+        params = inspect.signature(eng.run).parameters
+    except (TypeError, ValueError):
+        return False
+    return arg in params or any(p.kind is p.VAR_KEYWORD for p in params.values())
+
+
+def _accepts_log(eng) -> bool:
+    return _accepts(eng, "log")
 
 
 class BudgetExceeded(RuntimeError):
@@ -61,16 +75,25 @@ def run_agent(conn, agent: "agents_mod.Agent", task: str, *, task_id: int | None
         task_id = db.create_task(conn, task.strip().splitlines()[0][:120] if task.strip() else "task", task,
                                  agent=agent.slug, project=project, cwd=str(cwd))
     roster = roster if roster is not None else agents_mod.list_agents(agent.path.parent)
-    prompt = agents_mod.build_prompt(agent, task, context, roster, project)
+    row = db.get_task(conn, task_id)
+    is_chat = bool(row) and taskq.meta(row).get("kind") == "chat"
+    chat_ids = []
+    if is_chat:
+        task, chat_ids = collab.chat_brief(conn, agent)
+    mail = [m for m in collab.inbox(conn, agent.slug) if m["kind"] != "chat"]
+    prompt = agents_mod.build_prompt(agent, task, context, roster, project, inbox=mail, chat=is_chat)
     db.update_task(conn, task_id, status="running")
-    db.set_agent_status(conn, agent.slug, busy_status, task.strip()[:200])
+    db.set_agent_status(conn, agent.slug, busy_status, "Chatting with you" if is_chat else task.strip()[:200])
     hits = []
     for i, eng in enumerate(candidates):
         # the agent's model (e.g. "opus") only makes sense for the agent's own engine
         use_model = (model if i == 0 else None) or (agent.model if eng.name == agent.engine else None) or eng.default_model
         run_id = db.start_run(conn, eng.name, agent=agent.slug, model=use_model, prompt=prompt, task_id=task_id, cwd=cwd)
         try:
-            result = eng.run(prompt, cwd=cwd, model=use_model, timeout=timeout)
+            kw = {"log": live.path(run_id)} if _accepts_log(eng) else {}
+            if agent.effort and _accepts(eng, "effort"):
+                kw["effort"] = agent.effort
+            result = eng.run(prompt, cwd=cwd, model=use_model, timeout=timeout, **kw)
         except Exception as ex:  # record crashes instead of leaving the run "running"
             result = EngineResult(eng.name, use_model, 1, "", 0.0, error=f"{type(ex).__name__}: {ex}")
         run = db.finish_run(conn, run_id, result)
@@ -83,6 +106,11 @@ def run_agent(conn, agent: "agents_mod.Agent", task: str, *, task_id: int | None
         db.update_task(conn, task_id, status="queued")
         db.set_agent_status(conn, agent.slug, "waiting", f"rate limit until {min(hits):%H:%M} UTC")
         raise RateLimited(f"{agent.name}: every engine hit its rate limit", min(hits))
+    # the agent has now seen its inbox (and answered the chat); act on what it said
+    collab.mark_read(conn, [m["id"] for m in mail] + chat_ids)
+    if result.ok:
+        collab.dispatch(conn, agent, result.output, task_id=task_id, run_id=run["id"], roster=roster)
     db.update_task(conn, task_id, status="done" if result.ok else "failed")
+    collab.finished(conn, task_id, agent, result, run_id=run["id"])
     db.set_agent_status(conn, agent.slug, "idle" if result.ok else "error", "" if result.ok else result.error[:200])
     return run, result

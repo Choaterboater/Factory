@@ -45,6 +45,10 @@
       {% endfor %}
     </div>
     {% endfor %}
+    <div class="side-group side-agents">
+      <span class="side-label">Chats</span>
+      <div hx-get="/partials/side-agents?current={{ me.slug if me is defined and me else '' }}" hx-trigger="load, every 5s" hx-swap="innerHTML"></div>
+    </div>
   </nav>
   <div class="daemon">
     <span class="beat {{ 'live' if heartbeat else '' }}" title="daemon heartbeat {{ heartbeat|ago }}">daemon {{ heartbeat|ago if heartbeat else 'not running' }}</span>

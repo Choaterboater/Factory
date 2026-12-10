@@ -81,6 +81,22 @@ CREATE TABLE lessons (
 CREATE INDEX lessons_key ON lessons(key);
 """)
 
+db.register_migration(210, "collab: agent chat and inter-agent messages", """
+CREATE TABLE messages (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    sender     TEXT NOT NULL,      -- agent slug, or 'you' for the operator
+    recipient  TEXT NOT NULL,      -- agent slug, or 'you'
+    body       TEXT NOT NULL,
+    kind       TEXT NOT NULL DEFAULT 'chat',  -- chat|message|delegate|result
+    task_id    INTEGER,
+    run_id     INTEGER,
+    created_at TEXT NOT NULL,
+    read_at    TEXT
+);
+CREATE INDEX messages_recipient ON messages(recipient, read_at);
+CREATE INDEX messages_sender ON messages(sender, id);
+""")
+
 log = logging.getLogger("factory")
 
 

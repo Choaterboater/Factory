@@ -21,7 +21,7 @@ import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
-from . import agents as agents_mod, config, crm, cron, db, learning, pipeline, research, runner, scanner, state, taskq, usage
+from . import agents as agents_mod, collab, config, crm, cron, db, learning, pipeline, research, runner, scanner, state, taskq, usage
 
 TICK = 15
 BUILTIN = {"scout", "atlas", "ledger"}
@@ -191,11 +191,25 @@ class Daemon:
                 conn.close()
 
     # --- forever --------------------------------------------------------------------------------
+    def sleep(self):
+        """Wait out the tick, but wake early when the dashboard/CLI asks (a chat message, a delegation)."""
+        seen = state.get(self.conn, "daemon:wake")
+        waited = 0.0
+        while waited < self.tick_secs and not self.stop.is_set():
+            self.stop.wait(1.0)
+            waited += 1.0
+            if state.get(self.conn, "daemon:wake") != seen:
+                return
+
     def run_forever(self, once=False):
         state.setup_logging("daemon")
         log = logging.getLogger("factory.daemon")
         state.event(self.conn, f"Daemon started ({self.workers} workers, tick {self.tick_secs}s)", kind="daemon")
         log.info("daemon started")
+        try:
+            collab.recover(self.conn)
+        except Exception as ex:
+            state.event(self.conn, f"restart recovery failed: {ex}", kind="daemon", level="error")
         try:
             while not self.stop.is_set():
                 try:
@@ -205,7 +219,7 @@ class Daemon:
                                 level="error")
                 if once:
                     break
-                self.stop.wait(self.tick_secs)
+                self.sleep()
         except KeyboardInterrupt:
             pass
         finally:
@@ -249,7 +263,11 @@ def run_task(conn, t, engine=None, engine_factory=None):
         agent = learning.route(conn, text, roster=roster, customer=customer)
     db.update_task(conn, t["id"], agent=agent.slug)
     custs = [customer.lower()] if customer else agent.customers
-    run, res = runner.run_agent(conn, agent, t["body"] or t["title"], task_id=t["id"], cwd=t.get("cwd") or None,
+    cwd = t.get("cwd") or None
+    if not cwd and not t.get("project") and len(custs) == 1:
+        cwd = str(config.projects_dir() / custs[0])  # a customer's agent works in that customer's folder
+        db.update_task(conn, t["id"], cwd=cwd)
+    run, res = runner.run_agent(conn, agent, t["body"] or t["title"], task_id=t["id"], cwd=cwd,
                                 engine=engine, engine_factory=engine_factory, roster=roster, project=t.get("project"),
                                 context=customer_context(conn, custs))
     learning.learn(conn, agent, res.output, res.ok, task_id=t["id"], run=run)
