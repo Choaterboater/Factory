@@ -9,14 +9,41 @@
 <script src="/static/app.js" defer></script>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="/"><span class="logo">⚙</span> Factory <small>v{{ version }}</small></a>
-  <nav>
-    {% for href, key, label in [("/", "home", "Overview"), ("/agents", "agents", "Agents"), ("/tasks", "tasks", "Tasks"),
-       ("/customers", "customers", "Customers"), ("/projects", "projects", "Projects"), ("/pipeline", "pipeline", "Pipeline"),
-       ("/builds", "builds", "Builds"), ("/logs", "logs", "Live log"), ("/trending", "trending", "Trending"),
-       ("/ideas", "ideas", "Ideas"), ("/usage", "usage", "Usage")] %}
-    <a href="{{ href }}" class="{{ 'on' if nav == key or (nav in ('agent',) and key == 'agents') or (nav in ('task',) and key == 'tasks') or (nav in ('customer','invoice') and key == 'customers') or (nav in ('build',) and key == 'builds') else '' }}">{{ label }}</a>
+{% set icons = {
+  "home": '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  "agents": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>',
+  "tasks": '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="m8 9 1.5 1.5L12 8"/><path d="M14 9.5h3"/><path d="m8 15 1.5 1.5L12 14"/><path d="M14 15.5h3"/>',
+  "pipeline": '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h6a4 4 0 0 1 4 4v6"/><path d="M5 8v8a4 4 0 0 0 4 4h8"/>',
+  "builds": '<path d="M14.5 6.5 17.5 3.5l3 3-3 3"/><path d="m17.5 6.5-11 11"/><path d="M3 21l3.5-3.5"/><path d="M9 4H4v5"/><path d="M15 20h5v-5"/>',
+  "customers": '<path d="M3 21V7l6-4 6 4v14"/><path d="M15 11h6v10"/><path d="M7 9h4M7 13h4M7 17h4"/>',
+  "projects": '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>',
+  "logs": '<path d="M4 6h16M4 12h10M4 18h13"/>',
+  "trending": '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  "ideas": '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/>',
+  "usage": '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+} %}
+{% set groups = [
+  ("Workspace", [("/", "home", "Overview"), ("/agents", "agents", "Agents"), ("/tasks", "tasks", "Tasks"),
+                 ("/pipeline", "pipeline", "Pipeline"), ("/builds", "builds", "Builds")]),
+  ("Customers", [("/customers", "customers", "Customers"), ("/projects", "projects", "Projects")]),
+  ("Insight", [("/logs", "logs", "Live log"), ("/trending", "trending", "Trending"), ("/ideas", "ideas", "Ideas"),
+               ("/usage", "usage", "Usage")]),
+] %}
+{% set parent = {"agent": "agents", "task": "tasks", "customer": "customers", "invoice": "customers", "build": "builds"} %}
+{% set current = parent.get(nav, nav) %}
+<div class="shell">
+<aside class="side" aria-label="Factory">
+  <a class="brand" href="/"><span class="logo" aria-hidden="true">⚙</span> Factory <small>v{{ version }}</small></a>
+  <nav class="side-nav">
+    {% for title, items in groups %}
+    <div class="side-group">
+      <span class="side-label">{{ title }}</span>
+      {% for href, key, label in items %}
+      <a href="{{ href }}" class="{{ 'on' if current == key else '' }}"{% if current == key %} aria-current="page"{% endif %}>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">{{ icons[key]|safe }}</svg><span>{{ label }}</span>
+      </a>
+      {% endfor %}
+    </div>
     {% endfor %}
   </nav>
   <div class="daemon">
@@ -27,9 +54,10 @@
       </button>
     </form>
   </div>
-</header>
+</aside>
 <main>
 {% block body %}{% endblock %}
 </main>
+</div>
 </body>
 </html>
