@@ -261,6 +261,10 @@ def cmd_report(a):
 
 
 def main(argv=None):
+    try:  # cp1252 consoles choke on ★/emoji in listings
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("scan"); s.add_argument("--period", choices=[*PERIODS, "all"], default="all")
