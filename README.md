@@ -84,6 +84,26 @@ Rename agents, create new ones or change their jobs freely.
     factory agents prompt bolt "add /health"              # show the built prompt
     factory agents run bolt "add a /health endpoint" --cwd D:\work\api [--engine codex] [--no-fallback]
 
+### Agents per customer
+
+Dedicate agents to customers. An agent with `customers` in its `agent.toml` only takes those
+customers' work, and the factory routes those customers' builds and tasks to it first. Agents with
+no customers are shared and take everyone else's work. If no agent fits, the whole team is used.
+
+- **Tracking agents** (an account manager with a schedule): each check-in, the agent reads its
+  customers' CRM records (open requests, activity, unbilled time, invoices). It writes
+  `NOTE: <customer>: ...` lines, which land in that customer's activity log, plus `IDEA:` lines.
+  It doesn't build anything.
+- **Building agents** (pipeline roles such as `builder`, `fixer` or `reviewer`): they build and fix
+  that customer's requests and learn the customer's codebase in their own `MEMORY.md`.
+
+Set this up from the customer page in the dashboard (**Agents → Hire** or **Assign**), or from the CLI:
+
+    factory agents new Penny --role "Account manager" --customer acme --schedule "0 9 * * 1-5"
+    factory agents new Juniper --role Builder --roles builder,fixer --customer acme
+    factory agents assign bolt acme globex        # unassign works the same way
+    factory task "Draft a status email" --customer acme
+
 The prompt builder combines the agent's persona, top memory, the skills that match the task, the
 task itself and its context. Every run is recorded in `factory.db`, along with the agent's live
 status (idle/thinking/working/...) and monthly spend.

@@ -215,14 +215,16 @@ def scorecards(conn, roster=None) -> dict:
     return {s: scorecard(conn, s) for s in slugs}
 
 
-def route(conn, task: str, role: str | None = None, root=None, roster=None):
+def route(conn, task: str, role: str | None = None, root=None, roster=None, customer: str | None = None):
     """Best agent for a task: specialty/skill match plus a bonus for its track record. Paused and
-    over-budget agents are passed over when someone else can do the job."""
+    over-budget agents are passed over when someone else can do the job. A customer's dedicated
+    agents get its work first (agents_mod.scope_to_customer)."""
     pool = roster if roster is not None else agents_mod.list_agents(root)
     if role:
         pool = [a for a in pool if role.lower() in (r.lower() for r in a.roles)]
     if not pool:
         raise KeyError(f"no agent has role {role!r}")
+    pool = agents_mod.scope_to_customer(pool, customer)
     avail = [a for a in pool if not _unavailable(conn, a.slug)] or pool
     tw = agents_mod._words(task)
 

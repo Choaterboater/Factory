@@ -6,7 +6,7 @@
     <img class="av big st-ring-{{ me.status }}" src="/agents/{{ a.slug }}/icon.svg" width="96" height="96" alt="{{ a.name }}">
     <div>
       <h1>{{ a.name }} {{ m.status(me.status) }}</h1>
-      <div class="muted">{{ a.role }}</div>
+      <div class="muted">{{ a.role }}{% if a.customers %} · for {% for c in a.customers %}<a class="link" href="/customers/{{ c }}">{{ c }}</a>{{ ', ' if not loop.last }}{% endfor %}{% endif %}</div>
       <div class="small" style="margin-top:6px">{% if me.task %}Working on <a class="link" href="/tasks/{{ me.task.id }}">#{{ me.task.id }} {{ me.task.title[:80] }}</a>{% else %}<span class="dim">{{ me.detail or 'Nothing in hand' }}</span>{% endif %}</div>
     </div>
   </div>
@@ -80,6 +80,8 @@
       </div>
       <label>Specialties<input name="specialties" value="{{ a.specialties|join(', ') }}"></label>
       <label>Pipeline roles<input name="roles" value="{{ a.roles|join(', ') }}"></label>
+      <label>Customers (blank = works for everyone)<input name="customers" list="customer-slugs" value="{{ a.customers|join(', ') }}"></label>
+      <datalist id="customer-slugs">{% for c in customers %}<option value="{{ c.slug }}">{{ c.name }}</option>{% endfor %}</datalist>
       <label>Persona (AGENT.md)<textarea name="persona" rows="14">{{ a.persona }}</textarea></label>
       <button class="primary">Save</button>
     </form>

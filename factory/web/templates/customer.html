@@ -115,6 +115,38 @@
       <button class="primary">Save</button>
     </form>
 
+    <h2>Agents</h2>
+    <div class="panel">
+      {% for a in mine %}
+      <div class="row" style="padding:4px 0">
+        <img class="av st-ring-{{ a.status }}" src="/agents/{{ a.slug }}/icon.svg" width="28" height="28" alt="">
+        <div class="grow"><a href="/agents/{{ a.slug }}"><b>{{ a.name }}</b></a> <span class="muted small">{{ a.role }}{% if a.schedule %} · checks in {{ a.schedule }}{% endif %}</span></div>
+        <form class="inline" method="post" action="/customers/{{ c.slug }}/agents">
+          <input type="hidden" name="action" value="unassign"><input type="hidden" name="agent" value="{{ a.slug }}">
+          <button class="small" aria-label="Unassign {{ a.name }}">Unassign</button>
+        </form>
+      </div>
+      {% else %}<div class="muted">No dedicated agents: the whole team shares {{ c.name }}'s work.</div>{% endfor %}
+      {% if others %}
+      <form class="inline" method="post" action="/customers/{{ c.slug }}/agents" style="margin-top:8px;display:flex;gap:6px">
+        <input type="hidden" name="action" value="assign">
+        <select name="agent" aria-label="Agent to assign">{% for a in others %}<option value="{{ a.slug }}">{{ a.name }} · {{ a.role }}</option>{% endfor %}</select>
+        <button>Assign</button>
+      </form>
+      {% endif %}
+      <details style="margin-top:8px"><summary>Hire an agent for {{ c.name }}</summary>
+        <form class="stack" method="post" action="/customers/{{ c.slug }}/agents" style="margin-top:8px">
+          <input type="hidden" name="action" value="hire">
+          <input name="name" required placeholder="Name, e.g. Juniper" aria-label="Agent name">
+          <select name="kind" aria-label="Kind of agent">
+            <option value="account">Account manager: tracks requests, time and invoices (weekday 9am check-in)</option>
+            <option value="builder">Builder: builds and fixes {{ c.name }}'s projects</option>
+          </select>
+          <button class="primary">Hire</button>
+        </form>
+      </details>
+    </div>
+
     <h2>Contacts</h2>
     <div class="panel">
       {% for p in c.contacts %}<div style="padding:3px 0"><b>{{ p.name }}</b> <span class="muted small">{{ p.role }} {{ p.email }} {{ p.phone }}</span></div>{% else %}<div class="muted">No contacts.</div>{% endfor %}

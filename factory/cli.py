@@ -26,8 +26,9 @@ def cmd_agents_list(a):
             status = {r["name"]: r for r in db.list_agents(conn)}
     for ag in rows:
         st = status.get(ag.slug, {}).get("status", "") if a.status else ""
+        cust = f"  [customers: {', '.join(ag.customers)}]" if ag.customers else ""
         print(f"{ag.name:<10} {ag.slug:<10} {ag.role:<38} {ag.engine}/{ag.model or '-':<10} "
-              f"{len(ag.skills)} skills  {st:<8} {', '.join(ag.specialties[:5])}")
+              f"{len(ag.skills)} skills  {st:<8} {', '.join(ag.specialties[:5])}{cust}")
     if not rows:
         print("no agents yet: run `factory init` (or `factory agents seed`)")
 
@@ -37,7 +38,8 @@ def cmd_agents_show(a):
     if a.json:
         print(json.dumps({"slug": ag.slug, "name": ag.name, "role": ag.role, "engine": ag.engine, "model": ag.model,
                           "schedule": ag.schedule, "budget_usd_month": ag.budget_usd_month, "reports_to": ag.reports_to,
-                          "specialties": ag.specialties, "roles": ag.roles, "fallback": ag.fallback,
+                          "specialties": ag.specialties, "roles": ag.roles, "customers": ag.customers,
+                          "fallback": ag.fallback,
                           "skills": [s.name for s in ag.skills],
                           "path": str(ag.path), "icon": str(ag.icon_path)}, indent=2))
         return
@@ -45,19 +47,52 @@ def cmd_agents_show(a):
     print(f"\nengine: {ag.engine}  model: {ag.model}  schedule: {ag.schedule or '-'}  "
           f"budget: {ag.budget_usd_month if ag.budget_usd_month is not None else 'unlimited'}  reports to: {ag.reports_to or '-'}")
     print(f"pipeline roles: {', '.join(ag.roles) or '-'}  fallback: {' > '.join(engine_chain(ag.engine, ag.fallback))}")
+    print(f"customers: {', '.join(ag.customers) or '- (works for everyone)'}")
     print("skills: " + (", ".join(f"{s.name}" for s in ag.skills) or "-"))
     mem = agents.top_memory(ag)
     print("memory:\n" + (mem or "  (empty)"))
     print(f"files: {ag.path}")
 
 
+def _customer_slugs(conn, refs) -> list:
+    """CRM customer refs (slug, id or name) -> slugs; unknown ones are kept with a warning."""
+    from . import crm
+    out = []
+    for ref in agents.customer_slugs(",".join(refs or ())):
+        try:
+            out.append(crm.get_customer(conn, ref)["slug"])
+        except crm.NotFound:
+            print(f"warning: no CRM customer {ref!r} yet (add it with `factory crm customer add`)", file=sys.stderr)
+            out.append(ref)
+    return agents.customer_slugs(out)
+
+
 def cmd_agents_new(a):
-    ag = agents.new_agent(a.name, a.role, [s.strip() for s in (a.specialties or "").split(",") if s.strip()],
-                          job=a.job or "", engine=a.engine, model=a.model, schedule=a.schedule or "",
-                          budget_usd_month=a.budget, reports_to=a.reports_to, emblem=a.emblem or "")
-    with closing(db.connect()) as conn:
+    from . import state
+    with closing(state.open_db()) as conn:
+        customers = _customer_slugs(conn, a.customer)
+        ag = agents.new_agent(a.name, a.role, [s.strip() for s in (a.specialties or "").split(",") if s.strip()],
+                              job=a.job or "", engine=a.engine, model=a.model, schedule=a.schedule or "",
+                              budget_usd_month=a.budget, reports_to=a.reports_to, emblem=a.emblem or "",
+                              roles=[r.strip() for r in (a.roles or "").split(",") if r.strip()], customers=customers)
         agents.sync_db(conn)
-    print(f"created {ag.name} at {ag.path} (icon {ag.icon_path.name})")
+    print(f"created {ag.name} at {ag.path} (icon {ag.icon_path.name})"
+          + (f", dedicated to {', '.join(ag.customers)}" if ag.customers else ""))
+
+
+def cmd_agents_assign(a):
+    from . import state
+    ag = agents.find_agent(a.name)
+    with closing(state.open_db()) as conn:
+        picked = _customer_slugs(conn, a.customers)
+        if a.agents_cmd == "unassign":
+            new = [c for c in ag.customers if c not in picked]
+        else:
+            new = ag.customers + [c for c in picked if c not in ag.customers]
+        ag = agents.update_agent(ag.slug, conn=conn, customers=new)
+        state.event(conn, f"{ag.name} now looks after: {', '.join(ag.customers) or 'everyone'}", kind="agent",
+                    agent=ag.slug)
+    print(f"{ag.name}: customers = {', '.join(ag.customers) or '- (works for everyone)'}")
 
 
 def cmd_agents_rename(a):
@@ -102,7 +137,10 @@ def cmd_agents_run(a):
 
 
 def cmd_agents_role(a):
-    ag = agents.find_best_agent(a.task, a.role) if a.task else agents.agent_for_role(a.role)
+    if a.task or a.customer:
+        ag = agents.find_best_agent(a.task or "", a.role, customer=a.customer)
+    else:
+        ag = agents.agent_for_role(a.role)
     print(f"{ag.name} ({ag.slug})")
 
 
@@ -139,8 +177,11 @@ def cmd_goal(a):
 def cmd_task(a):
     from . import state, taskq
     with closing(state.open_db()) as conn:
-        tid = taskq.add(conn, a.title, a.body or "", agent=a.agent, priority=a.priority, depends_on=a.after or ())
-    print(f"task #{tid} queued" + (f" for {a.agent}" if a.agent else ""))
+        extra = {"customer": _customer_slugs(conn, [a.customer])[0]} if a.customer else {}
+        tid = taskq.add(conn, a.title, a.body or "", agent=a.agent, priority=a.priority, depends_on=a.after or (),
+                        **extra)
+    print(f"task #{tid} queued" + (f" for {a.agent}" if a.agent else "")
+          + (f" (customer {extra['customer']})" if extra else ""))
 
 
 def cmd_tasks(a):
@@ -202,6 +243,7 @@ def build_parser():
     s.add_argument("--priority", type=int, default=5); s.set_defaults(fn=cmd_goal)
     s = sub.add_parser("task", help="queue a single task for one agent")
     s.add_argument("title"); s.add_argument("--body"); s.add_argument("--agent")
+    s.add_argument("--customer", help="CRM customer: routes to that customer's own agent when there is one")
     s.add_argument("--priority", type=int, default=0)
     s.add_argument("--after", type=int, action="append", help="task id this one waits for (repeatable)")
     s.set_defaults(fn=cmd_task)
@@ -227,7 +269,14 @@ def build_parser():
     s.add_argument("--engine", default="claude"); s.add_argument("--model", default="opus")
     s.add_argument("--schedule", help="cron expression for the daemon"); s.add_argument("--budget", type=float)
     s.add_argument("--reports-to", default="atlas"); s.add_argument("--emblem")
+    s.add_argument("--roles", help="comma-separated pipeline roles (builder, reviewer, fixer...)")
+    s.add_argument("--customer", action="append",
+                   help="dedicate the agent to a CRM customer (repeatable or comma-separated); it gets that "
+                        "customer's work first and its scheduled check-ins review that customer's CRM")
     s.set_defaults(fn=cmd_agents_new)
+    for name, text in (("assign", "dedicate an agent to CRM customers"), ("unassign", "remove customers from an agent")):
+        s = ag.add_parser(name, help=text); s.add_argument("name"); s.add_argument("customers", nargs="+")
+        s.set_defaults(fn=cmd_agents_assign)
     s = ag.add_parser("rename"); s.add_argument("old"); s.add_argument("new"); s.set_defaults(fn=cmd_agents_rename)
     s = ag.add_parser("icon", help="regenerate icon.svg (name or 'all')"); s.add_argument("name")
     s.add_argument("--provider", help="AI image provider (e.g. 'command' with FACTORY_ICON_CMD)"); s.set_defaults(fn=cmd_agents_icon)
@@ -243,6 +292,7 @@ def build_parser():
         s.set_defaults(fn=fn)
     s = ag.add_parser("role", help="which agent does a pipeline role (researcher, planner, builder, tester...)")
     s.add_argument("role"); s.add_argument("task", nargs="?", help="pick the best-matching agent for this task")
+    s.add_argument("--customer", help="as routed for this CRM customer")
     s.set_defaults(fn=cmd_agents_role)
 
     # listed for --help; main() hands their arguments straight to the module's own parser

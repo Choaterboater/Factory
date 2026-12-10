@@ -54,6 +54,21 @@ class CliTest(HomeCase):
         with closing(db.connect()) as conn:
             self.assertEqual(db.get_agent(conn, "quill")["role"], "Technical writer")
 
+    def test_customer_agents(self):
+        self.cli("init")
+        self.cli("crm", "customer", "add", "Acme Corp", "--slug", "acme")
+        code, _, err = self.cli("agents", "new", "Penny", "--role", "Account manager", "--customer", "Acme Corp",
+                                "--schedule", "0 9 * * 1-5")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(agents.find_agent("penny").customers, ["acme"])
+        self.assertEqual(self.cli("agents", "assign", "forge", "acme")[0], 0)
+        _, out, _ = self.cli("agents", "list")
+        self.assertIn("customers: acme", out)
+        _, out, _ = self.cli("agents", "role", "builder", "an mcp server", "--customer", "acme")
+        self.assertIn("Forge", out)
+        self.cli("agents", "unassign", "forge", "acme")
+        self.assertEqual(agents.find_agent("forge").customers, [])
+
     def test_agents_run_with_fake_engine(self):
         self.cli("init")
         code, out, err = self.cli("agents", "run", "shell", "write a backup script", "--engine", "fake",

@@ -94,6 +94,22 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(crm.get_request(conn, req["uid"])["task_id"], tid)
             self.assertEqual(crm.get_invoice(conn, inv["number"])["status"], "sent")
 
+    def test_customer_agents_panel(self):
+        c = self.client
+        c.post("/customers", data={"name": "Bolt Bikes"})
+        c.post("/customers/bolt-bikes/agents", data={"action": "hire", "name": "Juniper", "kind": "account"})
+        c.post("/customers/bolt-bikes/agents", data={"action": "assign", "agent": "forge"})
+        self.assertEqual(agents.find_agent("juniper").customers, ["bolt-bikes"])
+        self.assertEqual(agents.find_agent("juniper").schedule, "0 9 * * 1-5")
+        self.assertEqual(agents.find_agent("forge").customers, ["bolt-bikes"])
+        page = self.ok("/customers/bolt-bikes")
+        self.assertIn("/agents/juniper", page)
+        self.assertIn("for bolt-bikes", self.ok("/agents"))
+        c.post("/customers/bolt-bikes/agents", data={"action": "unassign", "agent": "forge"})
+        self.assertEqual(agents.find_agent("forge").customers, [])
+        c.post("/agents/forge", data={"customers": "bolt-bikes, acme"})
+        self.assertEqual(agents.find_agent("forge").customers, ["bolt-bikes", "acme"])
+
     def test_tasks_agents_pause_pipeline_ideas(self):
         c = self.client
         r = c.post("/tasks", data={"kind": "goal", "title": "CLI that renames photos", "open": "1"},

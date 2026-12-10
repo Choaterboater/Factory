@@ -263,6 +263,30 @@ class DaemonTest(unittest.TestCase):
         self.assertTrue((agents.shared_skills_dir() / "retry-http" / "SKILL.md").exists())
         self.assertIn("retry-http", [s.name for s in agents.find_agent("forge").skills])
 
+    def test_customer_agent_checks_in_and_files_notes(self):
+        crm.add_customer(self.conn, "Acme", slug="acme")
+        crm.add_request(self.conn, "acme", "Fix the login page")
+        agents.new_agent("Penny", "Account manager", ["billing"], schedule="0 9 * * 1-5", customers=["acme"])
+        agents.sync_db(self.conn)
+        self.d.engine = FakeEngine(output="NOTE: acme: login fix has waited a week, chase it\nNOTE: follow up on invoice\n")
+        out = self.d.tick(now=dt.datetime(2026, 1, 5, 9, 0))
+        self.assertIn("penny", [s for s, _ in out["cron"]])
+        self.d.tick(now=dt.datetime(2026, 1, 5, 9, 1))
+        prompt = self.d.engine.calls[-1]["prompt"]
+        self.assertIn("account check-in", prompt)
+        self.assertIn("Fix the login page", prompt)  # the customer's CRM brief is in context
+        notes = [a["body"] for a in crm.list_activity(self.conn, "acme") if a.get("author") == "penny"]
+        self.assertIn("login fix has waited a week, chase it", notes)
+        self.assertIn("follow up on invoice", notes)  # unprefixed note goes to Penny's only customer
+
+    def test_customer_agents_get_their_customers_work_only(self):
+        agents.new_agent("Juniper", "Builder", ["python"], roles=["builder"], customers=["acme"])
+        roster = agents.list_agents()
+        self.assertEqual(learning.route(self.conn, "python cli", "builder", roster=roster, customer="acme").slug, "juniper")
+        self.assertNotEqual(learning.route(self.conn, "python cli", "builder", roster=roster, customer="globex").slug,
+                            "juniper")
+        self.assertNotEqual(learning.route(self.conn, "python cli", "builder", roster=roster).slug, "juniper")
+
     def test_atlas_turns_ideas_into_goals(self):
         state.put(self.conn, "auto_ideas", True)
         iid = state.add_idea(self.conn, "Weather MCP server", source="scout")
