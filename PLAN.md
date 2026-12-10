@@ -15,6 +15,7 @@ sizes each one up, and gets them ready to build. It runs every day without anyon
 | 5. Recipe | `build` | Find the build system in the clone (Cargo, npm, Go, Python, Make, CMake, Docker…) and save its build and test commands to the registry. Also detects agent-ecosystem markers (SKILL.md / .claude/skills → `skill-pack`, .mcp.json → `mcp-server`), recorded not built. | done (v3) |
 | 6. Catalog | `report` | Write `CATALOG.md`: the top repos for each window, fastest-growing first, with language, license, capability tags, models mentioned and build recipe; plus "Reverse engineering" and "App building" sections sorted by stars/day so new niche tools surface despite mega-repo star counts. | done (v4) |
 | 7. Automate | GitHub Actions | Every day: scan, write the catalog, commit `registry.json` and `CATALOG.md`. | done (v2) |
+| 8. View | `serve` | Local web dashboard (`http.server`, zero dependencies): server-rendered registry table with text search, capability filter and stars/stars-per-day sorting, a link to `CATALOG.md`, and a lock-guarded refresh endpoint that re-runs scan+report. | done (v1) |
 
 ## Decisions
 - **Recipes are recorded, not run.** These are unvetted repos, so the factory writes down how to build each one and a person chooses what to run.
@@ -27,5 +28,4 @@ sizes each one up, and gets them ready to build. It runs every day without anyon
 
 ## Not included (add when needed)
 - Running builds or tests automatically (needs a sandbox).
-- A web dashboard (`CATALOG.md` renders on GitHub).
 - Awesome-list mining (separate future feature).

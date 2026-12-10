@@ -1,4 +1,5 @@
 import datetime as dt, json, tempfile, unittest
+import urllib.error, urllib.request
 from pathlib import Path
 from unittest import mock
 import factory
@@ -189,6 +190,54 @@ class FactoryTest(unittest.TestCase):
             factory.main(["build", "--max-mb", "500"])
         run.assert_not_called()
         self.assertNotIn("recipe", reg["x/huge"])
+
+
+    def test_serve_dashboard_renders_registry(self):
+        reg = {"x/repo": {"url": "https://github.com/x/repo", "stars": 42, "stars_per_day": 7.0,
+                          "language": "Rust", "license": "MIT", "description": "Ghidra MCP server & toolkit",
+                          "capabilities": ["reverse-engineering", "mcp"], "models": ["claude"],
+                          "periods": ["daily"], "recipe": {"system": "cargo"}},
+               "x/plain": {"url": "u", "stars": 3}}  # predates tagging: no caps/models/recipe keys
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(factory, "REGISTRY", Path(d) / "registry.json"), \
+                    mock.patch.object(factory, "CATALOG", Path(d) / "CATALOG.md"):
+                factory.save(reg)
+                srv = factory.serve(("127.0.0.1", 0))
+                url = f"http://127.0.0.1:{srv.server_address[1]}"
+                try:
+                    page = urllib.request.urlopen(url + "/", timeout=5).read().decode("utf-8")
+                    self.assertIn("x/repo", page)
+                    self.assertIn("reverse-engineering", page)
+                    self.assertIn("Ghidra MCP server &amp; toolkit", page)  # HTML-escaped
+                    self.assertIn("x/plain", page)  # renders without caps, never crashes
+                    self.assertIn('value="mcp"', page)  # capability filter option built from data
+                    with self.assertRaises(urllib.error.HTTPError) as ctx:
+                        urllib.request.urlopen(url + "/nope", timeout=5)
+                    self.assertEqual(ctx.exception.code, 404)
+                finally:
+                    srv.shutdown(); srv.server_close()
+
+    def test_serve_refresh_guarded(self):
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(factory, "REGISTRY", Path(d) / "registry.json"), \
+                    mock.patch.object(factory, "CATALOG", Path(d) / "CATALOG.md"):
+                factory.save({})
+                srv = factory.serve(("127.0.0.1", 0))
+                url = f"http://127.0.0.1:{srv.server_address[1]}"
+                try:
+                    req = urllib.request.Request(url + "/refresh", data=b"", method="POST")
+                    with mock.patch.object(factory, "cmd_scan") as scan, mock.patch.object(factory, "cmd_report") as rep:
+                        self.assertEqual(json.loads(urllib.request.urlopen(req, timeout=5).read()), {"ok": True})
+                        scan.assert_called_once(); rep.assert_called_once()
+                    factory.REFRESH.acquire()  # simulate a refresh already in flight
+                    try:
+                        with self.assertRaises(urllib.error.HTTPError) as ctx:
+                            urllib.request.urlopen(req, timeout=5)
+                        self.assertEqual(ctx.exception.code, 409)
+                    finally:
+                        factory.REFRESH.release()
+                finally:
+                    srv.shutdown(); srv.server_close()
 
 
 if __name__ == "__main__":
