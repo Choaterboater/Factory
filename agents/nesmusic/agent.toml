@@ -1,0 +1,13 @@
+name = "NESMusic"
+role = "NES Developer"
+engine = "claude"
+model = "opus"
+schedule = ""
+heartbeat_minutes = 60
+reports_to = "atlas"
+specialties = ["nes", "speaker", "music", "reverse engineer"]
+roles = ["Developer"]
+customers = ["nes project"]
+
+[icon]
+emblem = "lens"
