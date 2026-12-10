@@ -83,6 +83,12 @@ spend cap (`FACTORY_MANAGED_BUDGET`, default $10). Set it up with:
     set ANTHROPIC_API_KEY=...
     factory engines setup-managed
 
+## Customers (CRM)
+
+`python factory_crm.py ...` manages customers, contacts, projects, requests, time and invoices. It
+stores them in `crm_*` tables in the same `factory.db` and syncs them to GitHub issues. Ledger uses
+it. See [docs/crm.md](docs/crm.md).
+
 ## Repo scout (original pipeline)
 
 | Command | What it does |

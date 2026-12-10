@@ -17,7 +17,7 @@ Patterns borrowed (see [docs/research/](docs/research/)):
 | Layer | Scope | Status |
 |---|---|---|
 | A. Core | `factory/` package, SQLite data layer, engine registry + fallback, named agents, prompt builder, SVG icons, CLI, research notes | this PR |
-| B. Templates + CRM | 8 golden-path templates (web app, Electron, FastAPI, Node API, MCP TS/Py, PowerShell, Python CLI). CRM tables (customers, contacts, projects, notes, time, invoices) synced to GitHub issues/Projects | next |
+| B. Templates + CRM | 8 golden-path templates (web app, Electron, FastAPI, Node API, MCP TS/Py, PowerShell, Python CLI). CRM: customers, contacts, projects, requests, time and invoices synced to GitHub issues | CRM done (`factory_crm.py`, `crm_*` tables in the same `factory.db`, [docs/crm.md](docs/crm.md)); templates next |
 | C. Autonomy + UI | Daemon (heartbeats, cron, task queue, git-worktree dispatch, PR + auto-merge); learning loop (reflection → MEMORY.md, skill promotion, scorecards); FastAPI + htmx + SSE dashboard; e2e demo. Ports PR #1's `loop.py` assembly line, `research.py`, `github.py` and GUI ideas | after B |
 
 ## Layer A design
