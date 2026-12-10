@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Forge">
+<title>Forge - Web and desktop app builder</title>
+<defs>
+<linearGradient id="gc28a78bf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(122,78%,58%)"/><stop offset="1" stop-color="hsl(207,72%,36%)"/></linearGradient>
+<radialGradient id="gc28a78bfh" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<clipPath id="gc28a78bfc"><rect width="128" height="128" rx="30"/></clipPath>
+</defs>
+<g clip-path="url(#gc28a78bfc)">
+<rect width="128" height="128" fill="url(#gc28a78bf)"/>
+<g fill="#fff" fill-opacity=".10"><circle cx="39" cy="14" r="6"/><circle cx="89" cy="14" r="6"/><circle cx="64" cy="14" r="6"/><circle cx="64" cy="39" r="5"/><circle cx="39" cy="89" r="5"/><circle cx="89" cy="89" r="5"/><circle cx="64" cy="114" r="6"/></g>
+<circle cx="64" cy="60" r="38" fill="#000" fill-opacity=".14"/>
+<rect width="128" height="128" fill="url(#gc28a78bfh)"/>
+</g>
+<g transform="translate(34 30) scale(2.5)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18"/><circle cx="6" cy="6.5" r=".6" fill="#fff"/><circle cx="8.5" cy="6.5" r=".6" fill="#fff"/><path d="M9 13l-2 2 2 2M15 13l2 2-2 2"/></g>
+<circle cx="103" cy="103" r="17" fill="hsl(27,70%,96%)" stroke="hsl(207,60%,30%)" stroke-width="2"/>
+<text x="103" y="109.5" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="18" font-weight="700" fill="hsl(207,65%,28%)">F</text>
+</svg>

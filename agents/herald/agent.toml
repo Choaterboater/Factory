@@ -1,0 +1,13 @@
+name = "Herald"
+role = "Release and shipping engineer"
+engine = "claude"
+model = "opus"
+schedule = ""
+heartbeat_minutes = 60
+budget_usd_month = 100.0
+reports_to = "atlas"
+specialties = ["releases", "readme", "documentation", "github", "deployment", "packaging", "changelog"]
+roles = ["shipper"]
+
+[icon]
+emblem = "rocket"

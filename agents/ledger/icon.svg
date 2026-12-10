@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Ledger">
+<title>Ledger - Customer manager</title>
+<defs>
+<linearGradient id="gb021ec08" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(89,78%,58%)"/><stop offset="1" stop-color="hsl(150,72%,36%)"/></linearGradient>
+<radialGradient id="gb021ec08h" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<clipPath id="gb021ec08c"><rect width="128" height="128" rx="30"/></clipPath>
+</defs>
+<g clip-path="url(#gb021ec08c)">
+<rect width="128" height="128" fill="url(#gb021ec08)"/>
+<g fill="#fff" fill-opacity=".10"><circle cx="39" cy="14" r="4"/><circle cx="89" cy="14" r="4"/><circle cx="64" cy="14" r="4"/><circle cx="14" cy="39" r="3"/><circle cx="114" cy="39" r="3"/><circle cx="64" cy="39" r="3"/><circle cx="39" cy="64" r="5"/><circle cx="89" cy="64" r="5"/><circle cx="64" cy="64" r="5"/><circle cx="39" cy="89" r="5"/><circle cx="89" cy="89" r="5"/><circle cx="64" cy="89" r="5"/><circle cx="14" cy="114" r="3"/><circle cx="114" cy="114" r="3"/></g>
+<circle cx="64" cy="60" r="38" fill="#000" fill-opacity=".14"/>
+<rect width="128" height="128" fill="url(#gb021ec08h)"/>
+</g>
+<g transform="translate(34 30) scale(2.5)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6M9 11h4"/></g>
+<circle cx="103" cy="103" r="17" fill="hsl(330,70%,96%)" stroke="hsl(150,60%,30%)" stroke-width="2"/>
+<text x="103" y="109.5" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="18" font-weight="700" fill="hsl(150,65%,28%)">L</text>
+</svg>

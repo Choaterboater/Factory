@@ -1,0 +1,13 @@
+name = "Relay"
+role = "MCP server builder"
+engine = "claude"
+model = "opus"
+schedule = ""
+heartbeat_minutes = 60
+budget_usd_month = 150.0
+reports_to = "atlas"
+specialties = ["mcp", "model context protocol", "typescript", "python", "tools", "integrations", "sdk"]
+roles = ["builder"]
+
+[icon]
+emblem = "plug"

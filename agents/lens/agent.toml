@@ -1,0 +1,13 @@
+name = "Lens"
+role = "Reverse engineer"
+engine = "claude"
+model = "opus"
+schedule = ""
+heartbeat_minutes = 60
+budget_usd_month = 200.0
+reports_to = "atlas"
+specialties = ["reverse engineering", "rea", "decompile", "binaries", "electron", "protocols", "web bundles", "apis"]
+roles = ["reverse-engineer"]
+
+[icon]
+emblem = "lens"

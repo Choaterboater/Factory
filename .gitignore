@@ -1,4 +1,7 @@
 repos/
+factory.db
+factory.db-*
+.factory/
 __pycache__/
 *.egg-info/
 build/

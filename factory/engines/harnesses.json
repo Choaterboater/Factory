@@ -1,0 +1,17 @@
+{
+  "_comment": "Engine registry, adapted from PR #1's harnesses.json. `order` is the fallback chain: when an agent's engine is missing or fails, the next available one takes over. Entries with `builtin` use the Python adapters (JSON/usage parsing); the rest are generic CLIs where {prompt} is the task, {dir} the working folder and {model} the model. Optional per engine: enabled (false switches it off), model_flag (how to pass a model), default_model, roles (the only pipeline roles it may do), needs (a file under FACTORY_HOME that must exist). Everything runs in full-access mode. Override any of it in FACTORY_HOME/harnesses.json.",
+  "order": ["claude", "codex", "copilot", "gemini", "qwen-code", "cursor-agent", "opencode", "aider", "goose", "claude-managed"],
+  "engines": {
+    "claude": {"builtin": true},
+    "codex": {"builtin": true},
+    "copilot": {"builtin": true},
+    "claude-managed": {"builtin": true, "roles": ["builder"], "needs": "agent.json"},
+    "gemini": {"cmd": ["gemini", "--yolo", "-p", "{prompt}"], "model_flag": "--model"},
+    "qwen-code": {"cmd": ["qwen", "--yolo", "-p", "{prompt}"], "model_flag": "--model"},
+    "cursor-agent": {"cmd": ["cursor-agent", "-p", "--force", "{prompt}"], "model_flag": "--model"},
+    "opencode": {"cmd": ["opencode", "run", "{prompt}"], "model_flag": "--model"},
+    "aider": {"cmd": ["aider", "--yes-always", "--no-check-update", "--message", "{prompt}"], "model_flag": "--model"},
+    "goose": {"cmd": ["goose", "run", "-t", "{prompt}"]}
+  },
+  "aliases": {"claude-code": "claude"}
+}

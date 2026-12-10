@@ -1,42 +1,105 @@
 # Software Factory
 
-A small pipeline that finds GitHub repos trending daily/weekly/monthly, keeps them in a
-registry, profiles them (stars/day, license, capability tags, models mentioned), shallow-clones
-them and records how to build them. Design notes: [PLAN.md](PLAN.md).
+A local software factory: a team of **named specialist AI agents** that build apps, scripts, APIs and
+MCP servers and manage customers. They run on pluggable coding CLIs (Claude Code with Opus by default)
+with full access. It also includes the original trending-repo scout, which feeds the agents new
+skills. Design and roadmap: [PLAN.md](PLAN.md). Research notes: [docs/research/](docs/research/).
 
-## Install
+> **Full access by design.** Engines run with every permission prompt disabled
+> (`claude --dangerously-skip-permissions`, `copilot --allow-all-tools`,
+> `codex --dangerously-bypass-approvals-and-sandbox`). The owner chose this explicitly. Run it on a
+> machine you trust.
 
-Python 3.9+ and `git` only — no other dependencies.
+## Install (D:\factory)
 
-Run straight from a checkout:
+Python 3.11+ and `git`, plus at least one coding CLI (`claude`, `codex`, `copilot`, ...).
 
-    python factory.py scan
-    python factory.py report
+    git clone https://github.com/Choaterboater/Factory D:\factory
+    cd D:\factory
+    pip install -e .            # add [managed] for the Claude Managed Agents engine
+    setx FACTORY_HOME D:\factory
+    factory init                # seeds agents/ and creates factory.db
+    factory engines             # which engines are installed, in fallback order
 
-Or install the `factory` command. Data files (`registry.json`, `CATALOG.md`, `repos/`) live
-wherever `FACTORY_HOME` points; without it they default to next to the script, so set it when
-installing:
+`python factory.py ...` works from a checkout without installing. All data lives under
+`FACTORY_HOME`: `factory.db` (or `FACTORY_DB`), `agents/`, `projects/<customer>/<project>/`, and
+the scanner's `registry.json`, `CATALOG.md` and `repos/`.
 
-    pip install .          # or `pip install -e .` while developing
-    # Windows:  set FACTORY_HOME=C:\path\to\factory
-    # other:    export FACTORY_HOME=/path/to/factory
-    factory scan --topics reverse-engineering,mcp
-    factory list --period weekly
+## The team
 
-`GITHUB_TOKEN` is optional: it lifts the search rate limit from 10 to 30 requests/min.
+| Agent | Job | Pipeline roles |
+|---|---|---|
+| Atlas | Orchestrator / PM: goals → tasks, delegation | planner |
+| Forge | Web and desktop apps (React/Vite, Electron) | builder |
+| Bolt | APIs (FastAPI, Node/TS) | builder |
+| Relay | MCP servers (TS/Python SDK) | builder |
+| Shell | Scripts and CLIs (PowerShell, Python) | builder |
+| Lens | Reverse engineering with REA | reverse-engineer |
+| Scout | Research: runs the scanner, turns trends into skills | researcher |
+| Ledger | Customer manager (CRM) | |
+| Sentinel | Reviewer / QA, merges when green | tester, reviewer, security |
+| Patch | Fixer and debugger | fixer |
+| Herald | Releases, docs, publishing | shipper |
 
-## Commands
+Each agent is a folder under `agents/<name>/`:
+
+- `AGENT.md`: persona, job and working style
+- `MEMORY.md`: persistent memory that the learning loop appends to
+- `skills/<skill>/SKILL.md`: skills with name/description frontmatter
+- `agent.toml`: engine, model, fallback, schedule, budget, specialties, roles and icon
+- `icon.svg`: a deterministic generated avatar
+
+Rename agents, create new ones or change their jobs freely.
+
+    factory agents list
+    factory agents show sentinel [--json]
+    factory agents new Pixel --role "Icon and UI designer" --specialties svg,figma,css
+    factory agents rename forge Anvil
+    factory agents icon all [--provider command]      # FACTORY_ICON_CMD="... {prompt} {out}"
+    factory agents role builder "an mcp server for jira"   # which agent takes this
+    factory agents prompt bolt "add /health"              # show the built prompt
+    factory agents run bolt "add a /health endpoint" --cwd D:\work\api [--engine codex] [--no-fallback]
+
+The prompt builder combines the agent's persona, top memory, the skills that match the task, the
+task itself and its context. Every run is recorded in `factory.db`, along with the agent's live
+status (idle/thinking/working/...) and monthly spend.
+
+## Engines and fallback
+
+`factory/engines/harnesses.json` is the engine registry. It lists the built-in adapters (`claude`,
+`codex`, `copilot`, `claude-managed`) and spec-driven CLIs (`gemini`, `qwen-code`, `cursor-agent`,
+`opencode`, `aider`, `goose`), plus an `order` that is the fallback chain. A run tries the agent's
+engine first, then its `fallback` list (default: the global order). It skips CLIs that are not
+installed and moves on when an engine fails. Each attempt is recorded as its own run.
+
+Override it per install with `FACTORY_HOME/harnesses.json`. It is merged over the defaults, and
+PR #1's flat format is accepted too. In the override you can add tools, reorder them, or set
+`"enabled": false`.
+
+`claude-managed` runs the build in a Claude Managed Agents cloud sandbox with a grader rubric and a
+spend cap (`FACTORY_MANAGED_BUDGET`, default $10). Set it up with:
+
+    pip install -e .[managed]
+    set ANTHROPIC_API_KEY=...
+    factory engines setup-managed
+
+## Repo scout (original pipeline)
 
 | Command | What it does |
 |---|---|
-| `scan [--period daily\|weekly\|monthly\|all] [--limit N] [--language L] [--topics t1,t2]` | Search GitHub for repos created in the window, most stars first, skipping forks/archived/`.github` bait. `--topics` adds a topic-qualified pass per window so niche tools surface despite mega-repo star counts. |
+| `scan [--period daily\|weekly\|monthly\|all] [--limit N] [--language L] [--topics t1,t2]` | Search GitHub for repos created in the window, most stars first, skipping forks/archived/`.github` bait. |
 | `add owner/repo ...` | Add any repo by name. |
-| `list [--period P]` | Registry entries, stars first, with capability tags (reverse-engineering, app-building, ai-agent, mcp, skill-pack, cli, devtool, model-provider). |
-| `build [--period P] [--max N] [--max-mb MB] [--run] [--timeout-secs S]` | Shallow-clone into `repos/` and record build recipes — recorded by default, never run. With `--run`, execute the recorded build+test on the host (per-repo timeout), then record outcome (ok/failed/timeout), test results and produced artifacts (dist/, build/, target/release, .exe/.jar/.whl/.apk) into the registry. Builds are unvetted code running on your machine; the env gets `CI=1` to avoid interactive hooks. |
-| `report [--top N]` | Write `CATALOG.md`: per-window tables plus "Reverse engineering" and "App building" sections sorted by stars/day, with a Models column. |
-| `serve [--port 8765]` | Local web dashboard (stdlib `http.server`, no external assets): searchable/filterable table of the whole registry with the same columns as the catalog, plus a guarded "Refresh" button that re-runs scan+report. Prints the URL (e.g. http://127.0.0.1:8765) and honors `FACTORY_HOME`. |
+| `list [--period P]` | Registry entries with capability tags (reverse-engineering, app-building, ai-agent, mcp, ...). |
+| `build [--period P] [--max N] [--max-mb MB] [--run] [--timeout-secs S]` | Shallow-clone into `repos/` and record build recipes; `--run` executes build+test and records the outcome and artifacts. |
+| `report [--top N]` | Write `CATALOG.md`. |
+| `serve [--port 8765]` | The current stdlib registry dashboard. Layer C replaces it with the agent dashboard. |
 
-## Automation
+`GITHUB_TOKEN` is optional; it raises the search rate limit.
 
-`.github/workflows/factory.yml` runs the tests, scans, writes the catalog and commits
-`registry.json` + `CATALOG.md` every day.
+## Development
+
+    pip install -e .[dev]
+    python -m unittest discover -s tests
+
+`.github/workflows/factory.yml` runs the tests on every push and runs the daily scan, which commits
+`registry.json` and `CATALOG.md`.
