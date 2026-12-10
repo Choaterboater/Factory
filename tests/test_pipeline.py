@@ -212,6 +212,12 @@ class DaemonTest(unittest.TestCase):
         self.assertEqual(state.list_builds(self.conn)[0]["status"], "pass")
         self.assertEqual(crm.list_requests(self.conn)[0]["status"], "delivered")
 
+    def test_run_forever_once_starts_and_stops(self):
+        self.d.run_forever(once=True)
+        events = [r[0] for r in self.conn.execute("SELECT message FROM events WHERE kind = 'daemon'")]
+        self.assertTrue(any(e.startswith("Daemon started") for e in events))
+        self.assertIn("Daemon stopped", events)
+
     def test_pause_stops_dispatch(self):
         tid = taskq.add(self.conn, "say hi", "say hi", agent="scout")
         state.set_paused(self.conn, True)

@@ -14,6 +14,7 @@ Every tick (default 15 s):
 import argparse
 import datetime as dt
 import json
+import logging
 import re
 import threading
 import time
@@ -180,7 +181,8 @@ class Daemon:
 
     # --- forever --------------------------------------------------------------------------------
     def run_forever(self, once=False):
-        log = state.setup_logging("daemon")
+        state.setup_logging("daemon")
+        log = logging.getLogger("factory.daemon")
         state.event(self.conn, f"Daemon started ({self.workers} workers, tick {self.tick_secs}s)", kind="daemon")
         log.info("daemon started")
         try:
