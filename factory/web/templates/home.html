@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Factory floor</h1>
+    <p>{{ agents|length }} agents · {{ board.running|length }} running · {{ board.queued|length }} queued · ${{ '%.2f'|format(use.total_cost) }} spent in 30 days{% if use.limited %} · <span class="st st-waiting">rate-limited: {{ use.limited|join(', ') }}</span>{% endif %}</p>
+  </div>
+  <details class="panel" style="min-width:min(420px,100%)">
+    <summary>New goal for the factory</summary>
+    <form class="stack" method="post" action="/tasks" style="margin-top:10px">
+      <input type="hidden" name="kind" value="goal"><input type="hidden" name="open" value="1">
+      <input name="title" required placeholder="e.g. MCP server that returns the weather">
+      <textarea name="body" placeholder="Details, links, acceptance criteria (optional)"></textarea>
+      <button class="primary">Hand it to Atlas</button>
+    </form>
+  </details>
+</div>
+
+<div class="grid agents-grid compact" hx-get="/partials/agents?compact=1" hx-trigger="every 3s" hx-swap="innerHTML">
+  {% with compact=1 %}{% include "_agent_grid.html" %}{% endwith %}
+</div>
+
+<div class="split" style="margin-top:24px">
+  <div>
+    <div class="between"><h2>Board</h2><a class="link small" href="/tasks">Open the board →</a></div>
+    <div hx-get="/partials/board" hx-trigger="every 5s" hx-swap="innerHTML">
+      {% with icons=True %}{% include "_board.html" %}{% endwith %}
+    </div>
+
+    <h2>Recent builds</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Build</th><th>Project</th><th>Status</th><th class="num">Rounds</th><th>PR</th><th>Started</th></tr>
+      {% for b in builds %}
+      <tr><td><a href="/builds/{{ b.id }}">#{{ b.id }} {{ b.goal[:60] }}</a></td><td class="mono">{{ b.customer }}/{{ b.project }}</td>
+        <td>{{ m.badge(b.status) }}</td><td class="num">{{ b.rounds or 0 }}</td>
+        <td>{% if b.pr_url %}<a class="link" href="{{ b.pr_url }}" target="_blank" rel="noopener">PR ↗</a>{% else %}<span class="dim">—</span>{% endif %}</td>
+        <td class="muted">{{ b.started_at|ago }}</td></tr>
+      {% else %}<tr><td colspan="6" class="empty">No builds yet. Add a goal above, or a customer request on the Customers page.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <aside>
+    <h2>Live log</h2>
+    {{ m.logbox(events, short=True) }}
+
+    <h2>Open customer requests</h2>
+    <div class="panel">
+      {% for r in requests %}
+      <div class="between" style="padding:4px 0"><a href="/customers/{{ r.customer_slug }}">{{ r.title[:50] }} <span class="muted small">· {{ r.customer_slug }}</span></a>{{ m.badge(r.status) }}</div>
+      {% else %}<div class="muted">Nothing waiting. Ledger keeps this list in sync with GitHub issues.</div>{% endfor %}
+    </div>
+
+    <h2>New ideas</h2>
+    <div class="panel">
+      {% for i in ideas %}
+      <div class="between" style="padding:4px 0"><span>{{ i.text[:70] }}</span>
+        <form class="inline" method="post" action="/ideas/{{ i.id }}/build"><button class="small">Build</button></form></div>
+      {% else %}<div class="muted">Scout files ideas each morning.</div>{% endfor %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

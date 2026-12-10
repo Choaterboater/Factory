@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}#{{ t.id }} {{ t.title }}{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div class="agent-head">
+    {% if t.agent %}{{ m.av(t.agent, 56) }}{% endif %}
+    <div>
+      <h1>#{{ t.id }} {{ t.title }}</h1>
+      <div class="row small">{{ m.badge(t.status) }}{% if meta.kind %}<span class="badge">{{ meta.kind }}</span>{% endif %}<span class="muted">p{{ t.priority }} · from {{ t.source }} · created {{ t.created_at|ago }} · updated {{ t.updated_at|ago }}</span></div>
+      {% if parent %}<div class="small" style="margin-top:6px">Step of <a class="link" href="/tasks/{{ parent.id }}">#{{ parent.id }} {{ parent.title }}</a></div>{% endif %}
+    </div>
+  </div>
+  <div class="row">
+    <form method="post" action="/tasks/{{ t.id }}/bump"><button>Bump priority</button></form>
+    <form method="post" action="/tasks/{{ t.id }}/retry"><button>Retry</button></form>
+    <form method="post" action="/tasks/{{ t.id }}/cancel"><button class="danger">Cancel</button></form>
+  </div>
+</div>
+
+<div class="split">
+  <div>
+    {% if t.body %}<h2>Brief</h2><pre class="prose">{{ t.body }}</pre>{% endif %}
+
+    {% if steps %}
+    <h2>Steps</h2>
+    <div class="table-wrap"><table>
+      <tr><th></th><th>Step</th><th>Status</th><th>Agent</th><th>Updated</th></tr>
+      {% for s in steps %}
+      <tr><td class="mono dim">#{{ s.id }}</td><td><a href="/tasks/{{ s.id }}">{{ s.title }}</a></td><td>{{ m.badge(s.status) }}</td>
+        <td>{{ m.av(s.agent, 22) }}</td><td class="muted">{{ s.updated_at|ago }}</td></tr>
+      {% endfor %}
+    </table></div>
+    {% endif %}
+
+    {% if build %}
+    <h2>Build <a class="link small" href="/builds/{{ build.id }}">#{{ build.id }} →</a></h2>
+    {% with b=build %}{% include "_build_lanes.html" %}{% endwith %}
+    {% endif %}
+
+    <h2>Runs</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Run</th><th>Agent</th><th>Engine</th><th>Status</th><th class="num">Secs</th><th>When</th></tr>
+      {% for r in runs %}
+      <tr><td><a class="link" href="/runs/{{ r.id }}">#{{ r.id }}</a></td><td>{{ m.av(r.agent, 22) }}</td><td class="mono">{{ r.engine }}/{{ r.model or '-' }}</td>
+        <td>{{ m.badge(r.status) }}</td><td class="num">{{ r.duration_secs|round(1) if r.duration_secs else '' }}</td><td class="muted">{{ r.started_at|ago }}</td></tr>
+      {% else %}<tr><td colspan="6" class="empty">No runs yet.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <aside>
+    <h2>Details</h2>
+    <dl class="kv panel">
+      <dt>Agent</dt><dd>{% if t.agent %}<a class="link" href="/agents/{{ t.agent }}">{{ t.agent }}</a>{% else %}<span class="dim">routed by score</span>{% endif %}</dd>
+      {% if t.project %}<dt>Project</dt><dd class="mono">{{ t.project }}</dd>{% endif %}
+      {% if t.cwd %}<dt>Worktree</dt><dd class="mono">{{ t.cwd }}</dd>{% endif %}
+      {% if deps %}<dt>Waits on</dt><dd>{% for d in deps %}<a class="link" href="/tasks/{{ d }}">#{{ d }}</a> {% endfor %}</dd>{% endif %}
+      {% for k, v in meta.items() if k not in ('kind',) %}<dt>{{ k }}</dt><dd class="mono">{{ v if v is string else v|tojson }}</dd>{% endfor %}
+    </dl>
+    <h2>Log</h2>
+    {{ m.logbox(events, task=t.id) }}
+  </aside>
+</div>
+{% endblock %}

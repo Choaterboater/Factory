@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Agents{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Agents</h1>
+    <p>Named specialists. Each runs on its own engine, keeps a memory, learns lessons after every run and is routed work by its scorecard.</p>
+  </div>
+</div>
+<div class="grid agents-grid" hx-get="/partials/agents" hx-trigger="every 3s" hx-swap="innerHTML">
+  {% with compact=0 %}{% include "_agent_grid.html" %}{% endwith %}
+</div>
+
+<h2>Hire a new agent</h2>
+<form class="panel stack" method="post" action="/agents">
+  <div class="fields">
+    <label>Name<input name="name" required placeholder="e.g. Nova"></label>
+    <label>Role<input name="role" required placeholder="e.g. Data pipelines engineer"></label>
+    <label>Engine<select name="engine">{% for e in engines %}<option {{ 'selected' if e.name == 'claude' }}>{{ e.name }}</option>{% endfor %}</select></label>
+    <label>Model<input name="model" value="opus"></label>
+    <label>Schedule (cron)<input name="schedule" placeholder="e.g. 0 9 * * 1-5"></label>
+    <label>Pipeline roles<input name="roles" placeholder="builder, reviewer…"></label>
+  </div>
+  <label>Specialties (comma separated)<input name="specialties" placeholder="etl, airflow, duckdb"></label>
+  <label>Job description<textarea name="job" placeholder="What this agent owns and how it works."></textarea></label>
+  <div><button class="primary">Create agent and icon</button></div>
+</form>
+{% endblock %}

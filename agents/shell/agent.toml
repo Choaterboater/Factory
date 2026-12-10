@@ -1,0 +1,13 @@
+name = "Shell"
+role = "Scripting and automation specialist"
+engine = "claude"
+model = "opus"
+schedule = ""
+heartbeat_minutes = 60
+budget_usd_month = 100.0
+reports_to = "atlas"
+specialties = ["powershell", "python", "cli", "scripts", "automation", "windows", "bash", "scheduled tasks"]
+roles = ["builder"]
+
+[icon]
+emblem = "terminal"

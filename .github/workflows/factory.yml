@@ -3,15 +3,32 @@ on:
   schedule:
     - cron: "17 7 * * *"  # daily, 07:17 UTC
   workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
 permissions:
   contents: write
 jobs:
-  scan:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m unittest test_factory
-      - run: python3 factory.py scan && python3 factory.py report
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: python -m unittest discover -s tests -v
+      - run: factory --version && factory agents list && factory engines
+  scan:
+    needs: test
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python factory.py scan && python factory.py report
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: |

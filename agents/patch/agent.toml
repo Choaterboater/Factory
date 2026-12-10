@@ -1,0 +1,13 @@
+name = "Patch"
+role = "Fixer and debugger"
+engine = "claude"
+model = "opus"
+schedule = ""
+heartbeat_minutes = 60
+budget_usd_month = 150.0
+reports_to = "atlas"
+specialties = ["debugging", "bug fixes", "failing tests", "ci failures", "refactoring", "maintenance"]
+roles = ["fixer"]
+
+[icon]
+emblem = "wrench"

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Run #{{ r.id }}{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div class="agent-head">
+    {{ m.av(r.agent, 56) }}
+    <div>
+      <h1>Run #{{ r.id }} {{ m.badge(r.status) }}</h1>
+      <p><span class="mono">{{ r.engine }}/{{ r.model or '-' }}</span> · {{ r.started_at|ago }}{% if r.duration_secs %} · {{ r.duration_secs|round(1) }}s{% endif %}{% if r.cost_usd %} · ${{ '%.4f'|format(r.cost_usd) }}{% endif %}{% if r.exit_code is not none %} · exit {{ r.exit_code }}{% endif %}</p>
+    </div>
+  </div>
+  {% if r.task_id %}<a class="link" href="/tasks/{{ r.task_id }}">Task #{{ r.task_id }}</a>{% endif %}
+</div>
+{% if r.cwd %}<p class="muted small">in <span class="mono">{{ r.cwd }}</span></p>{% endif %}
+{% if r.error %}<h2>Error</h2><pre class="panel prose" style="color:var(--bad)">{{ r.error }}</pre>{% endif %}
+<h2>Output</h2>
+<pre class="panel prose" style="max-height:60vh">{{ r.output or '(no output)' }}</pre>
+<details class="panel" style="margin-top:16px"><summary>Prompt</summary><pre class="prose" style="margin-top:8px">{{ r.prompt }}</pre></details>
+{% endblock %}

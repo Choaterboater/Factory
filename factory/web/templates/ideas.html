@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Ideas{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Ideas</h1>
+    <p>Scout files ideas from trending repos and the last 30 days of discussion. Build one and Atlas turns it into a goal.</p>
+  </div>
+</div>
+<div class="split">
+  <div class="table-wrap"><table>
+    <tr><th>Idea</th><th>Source</th><th>Status</th><th>Filed</th><th></th></tr>
+    {% for i in ideas %}
+    <tr>
+      <td>{{ i.text }}</td>
+      <td>{% if i.source == 'scout' %}<span class="row">{{ m.av('scout', 20) }}scout</span>{% else %}<span class="muted">{{ i.source }}</span>{% endif %}</td>
+      <td>{{ m.badge(i.status) }}{% if i.task_id %} <a class="link" href="/tasks/{{ i.task_id }}">#{{ i.task_id }}</a>{% endif %}</td>
+      <td class="muted">{{ i.created_at|ago }}</td>
+      <td><div class="row">
+        {% if i.status == 'new' %}
+        <form class="inline" method="post" action="/ideas/{{ i.id }}/build"><button class="small primary">Build</button></form>
+        <form class="inline" method="post" action="/ideas/{{ i.id }}/dismiss"><button class="small">Dismiss</button></form>
+        {% elif i.status == 'dismissed' %}
+        <form class="inline" method="post" action="/ideas/{{ i.id }}/new"><button class="small">Restore</button></form>
+        {% endif %}
+      </div></td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="empty">No ideas yet.</td></tr>{% endfor %}
+  </table></div>
+  <aside>
+    <h2 style="margin-top:0">Add an idea</h2>
+    <form class="panel stack" method="post" action="/ideas">
+      <textarea name="text" required placeholder="A tool, app or API worth building" aria-label="Idea"></textarea>
+      <div><button class="primary">Add idea</button></div>
+    </form>
+  </aside>
+</div>
+{% endblock %}

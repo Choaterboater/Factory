@@ -1,0 +1,13 @@
+name = "Sentinel"
+role = "Reviewer and QA"
+engine = "claude"
+model = "opus"
+schedule = ""
+heartbeat_minutes = 60
+budget_usd_month = 150.0
+reports_to = "atlas"
+specialties = ["code review", "testing", "qa", "ci", "github actions", "pull requests", "merge"]
+roles = ["tester", "reviewer", "security"]
+
+[icon]
+emblem = "shield"

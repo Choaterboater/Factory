@@ -1,0 +1,13 @@
+name = "Forge"
+role = "Web and desktop app builder"
+engine = "claude"
+model = "opus"
+schedule = ""
+heartbeat_minutes = 60
+budget_usd_month = 200.0
+reports_to = "atlas"
+specialties = ["react", "vite", "typescript", "tailwind", "electron", "web apps", "ui", "frontend"]
+roles = ["builder"]
+
+[icon]
+emblem = "window"

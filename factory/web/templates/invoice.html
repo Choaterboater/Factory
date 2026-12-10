@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ inv.number }}{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Invoice {{ inv.number }} {{ m.badge(inv.status) }}</h1>
+    <p><a class="link" href="/customers{{ '/' ~ inv.customer_slug if inv.customer_slug }}">Back to customers</a></p>
+  </div>
+  <form class="inline" method="post" action="/invoices/{{ inv.number }}/status">
+    {% if inv.status == 'draft' %}<input type="hidden" name="status" value="sent"><button class="primary">Mark sent</button>
+    {% elif inv.status == 'sent' %}<input type="hidden" name="status" value="paid"><button class="primary">Mark paid</button>{% endif %}
+  </form>
+</div>
+<pre class="panel prose" style="max-height:none">{{ text }}</pre>
+{% endblock %}

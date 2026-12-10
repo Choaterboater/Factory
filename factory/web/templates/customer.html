@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name }}{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>{{ c.name }} {{ m.badge(c.status) }}</h1>
+    <p>{{ c.company or '' }}{% if c.email %} · <a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}{% if c.phone %} · {{ c.phone }}{% endif %}</p>
+  </div>
+  <div class="strip" style="margin:0">
+    <div><b>{{ c.open_requests|length }}</b><span>open requests</span></div>
+    <div><b>{{ (c.unbilled_minutes / 60)|round(1) }}h</b><span>unbilled</span></div>
+    <div><b>{{ c.outstanding_cents|money }}</b><span>outstanding</span></div>
+    <div><b>{{ c.hourly_rate_cents|money }}</b><span>hourly rate</span></div>
+  </div>
+</div>
+
+<div class="split">
+  <div>
+    <h2>Requests</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Request</th><th>Project</th><th>Status</th><th>Task</th><th></th></tr>
+      {% for r in c.requests %}
+      <tr>
+        <td><b>{{ r.title }}</b>{% if r.body %}<div class="muted small">{{ r.body[:140] }}</div>{% endif %}</td>
+        <td class="mono">{{ r.project_slug or '' }}</td>
+        <td><form class="inline" method="post" action="/requests/{{ r.uid }}/status">
+          <select name="status" aria-label="Request status" onchange="this.form.submit()">{% for s in req_statuses %}<option {{ 'selected' if s == r.status }}>{{ s }}</option>{% endfor %}</select>
+        </form></td>
+        <td>{% if r.task_id %}<a class="link" href="/tasks/{{ r.task_id }}">#{{ r.task_id }}</a>{% endif %}</td>
+        <td>{% if not r.task_id and r.status != 'delivered' %}<form class="inline" method="post" action="/requests/{{ r.uid }}/build"><button class="small primary">Build now</button></form>{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="empty">No requests yet. New requests are picked up by the daemon automatically.</td></tr>{% endfor %}
+    </table></div>
+    <details class="panel" style="margin-top:10px">
+      <summary>New request</summary>
+      <form class="stack" method="post" action="/customers/{{ c.slug }}/requests" style="margin-top:10px">
+        <input name="title" required placeholder="e.g. MCP server that returns the weather" aria-label="Request title">
+        <textarea name="body" placeholder="What the customer said" aria-label="Request details"></textarea>
+        <label>Project<select name="project"><option value="">None yet (the factory creates one)</option>{% for p in c.projects %}<option value="{{ p.slug }}">{{ p.name }}</option>{% endfor %}</select></label>
+        <div><button class="primary">Add request</button></div>
+      </form>
+    </details>
+
+    <h2>Projects</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Project</th><th>Kind</th><th>Status</th><th>Latest build</th><th>Path</th></tr>
+      {% for p in c.projects %}{% set b = builds.get(p.slug) %}
+      <tr><td>{{ p.name }}</td><td class="mono">{{ p.kind }}</td><td>{{ m.badge(p.status) }}</td>
+        <td>{% if b %}<a href="/builds/{{ b.id }}">{{ m.badge(b.status) }}</a>{% if b.pr_url %} <a class="link" href="{{ b.pr_url }}" target="_blank" rel="noopener">PR ↗</a>{% endif %}{% else %}<span class="dim">—</span>{% endif %}</td>
+        <td class="mono dim">{{ p.repo_path }}</td></tr>
+      {% else %}<tr><td colspan="5" class="empty">No projects yet.</td></tr>{% endfor %}
+    </table></div>
+    <details class="panel" style="margin-top:10px">
+      <summary>New project</summary>
+      <form class="stack" method="post" action="/customers/{{ c.slug }}/projects" style="margin-top:10px">
+        <div class="fields">
+          <label>Name<input name="name" required></label>
+          <label>Kind<select name="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
+        </div>
+        <textarea name="description" placeholder="Description" aria-label="Description"></textarea>
+        <div><button class="primary">Add project</button></div>
+      </form>
+    </details>
+
+    <h2>Time</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Date</th><th>Who</th><th>Project</th><th>What</th><th class="num">Minutes</th><th>Billed</th></tr>
+      {% for e in time|reverse %}
+      <tr><td class="muted">{{ e.work_date }}</td>
+        <td>{% if e.actor_kind == 'agent' %}<span class="row">{{ m.av(e.actor, 20) }}{{ e.actor }}</span>{% else %}{{ e.actor }}{% endif %}</td>
+        <td class="mono">{{ e.project_slug }}</td><td>{{ e.description }}</td><td class="num">{{ e.minutes }}</td>
+        <td>{% if e.invoice_id %}<span class="badge b-paid">invoiced</span>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="6" class="empty">No time logged.</td></tr>{% endfor %}
+    </table></div>
+    {% if c.projects %}
+    <form class="panel inline" method="post" action="/customers/{{ c.slug }}/time" style="margin-top:10px;display:flex">
+      <select name="project" aria-label="Project">{% for p in c.projects %}<option value="{{ p.slug }}">{{ p.name }}</option>{% endfor %}</select>
+      <input name="minutes" required placeholder="1h30m" size="7" aria-label="Duration">
+      <select name="actor" aria-label="Who"><option value="human">Me</option>{% for a in agents %}<option value="{{ a.slug }}">{{ a.name }}</option>{% endfor %}</select>
+      <input name="description" placeholder="What was done" aria-label="Description">
+      <button>Log time</button>
+    </form>
+    {% endif %}
+
+    <h2>Invoices</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Number</th><th>Issued</th><th>Due</th><th class="num">Total</th><th>Status</th></tr>
+      {% for i in invoices %}
+      <tr><td><a href="/invoices/{{ i.number }}">{{ i.number }}</a></td><td class="muted">{{ i.issued_at[:10] }}</td><td class="muted">{{ i.due_at[:10] }}</td>
+        <td class="num">{{ i.total_cents|money(i.currency) }}</td>
+        <td><form class="inline" method="post" action="/invoices/{{ i.number }}/status">
+          <select name="status" aria-label="Invoice status" onchange="this.form.submit()" {{ 'disabled' if i.status == 'paid' }}>{% for s in inv_statuses %}<option {{ 'selected' if s == i.status }}>{{ s }}</option>{% endfor %}</select>
+        </form></td></tr>
+      {% else %}<tr><td colspan="5" class="empty">No invoices.</td></tr>{% endfor %}
+    </table></div>
+    {% if c.unbilled_minutes %}
+    <form class="inline" method="post" action="/customers/{{ c.slug }}/invoices" style="margin-top:10px">
+      <button class="primary">Invoice {{ (c.unbilled_minutes / 60)|round(1) }}h of unbilled time</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <aside>
+    <h2>Edit</h2>
+    <form class="panel stack" method="post" action="/customers/{{ c.slug }}">
+      <label>Name<input name="name" value="{{ c.name }}"></label>
+      <label>Company<input name="company" value="{{ c.company or '' }}"></label>
+      <div class="fields">
+        <label>Email<input name="email" value="{{ c.email or '' }}"></label>
+        <label>Phone<input name="phone" value="{{ c.phone or '' }}"></label>
+        <label>Status<select name="status">{% for s in statuses %}<option {{ 'selected' if s == c.status }}>{{ s }}</option>{% endfor %}</select></label>
+        <label>Hourly rate<input name="rate" value="{{ '%.2f'|format(c.hourly_rate_cents / 100) if c.hourly_rate_cents else '' }}"></label>
+      </div>
+      <label>Notes<textarea name="notes">{{ c.notes or '' }}</textarea></label>
+      <button class="primary">Save</button>
+    </form>
+
+    <h2>Contacts</h2>
+    <div class="panel">
+      {% for p in c.contacts %}<div style="padding:3px 0"><b>{{ p.name }}</b> <span class="muted small">{{ p.role }} {{ p.email }} {{ p.phone }}</span></div>{% else %}<div class="muted">No contacts.</div>{% endfor %}
+      <details style="margin-top:8px"><summary>Add contact</summary>
+        <form class="stack" method="post" action="/customers/{{ c.slug }}/contacts" style="margin-top:8px">
+          <input name="name" required placeholder="Name" aria-label="Name"><input name="email" placeholder="Email" aria-label="Email">
+          <input name="phone" placeholder="Phone" aria-label="Phone"><input name="role" placeholder="Role" aria-label="Role">
+          <button>Add</button>
+        </form>
+      </details>
+    </div>
+
+    <h2>Activity</h2>
+    <form class="stack" method="post" action="/customers/{{ c.slug }}/notes" style="margin-bottom:10px">
+      <textarea name="body" required placeholder="Add a note (synced to the customer's GitHub issue)" aria-label="Note"></textarea>
+      <div><button>Add note</button></div>
+    </form>
+    <div class="panel">
+      {% for a in activity %}
+      <div style="padding:5px 0;border-bottom:1px solid var(--line)"><div class="row small"><span class="badge">{{ a.kind }}</span><span class="muted">{{ a.author }} · {{ a.created_at|ago }}</span></div><div>{{ a.body }}</div></div>
+      {% else %}<div class="muted">No activity yet.</div>{% endfor %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

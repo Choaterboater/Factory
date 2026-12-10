@@ -1,0 +1,13 @@
+name = "Bolt"
+role = "API and backend engineer"
+engine = "claude"
+model = "opus"
+schedule = ""
+heartbeat_minutes = 60
+budget_usd_month = 200.0
+reports_to = "atlas"
+specialties = ["fastapi", "python", "node", "typescript", "rest", "api", "database", "auth", "backend"]
+roles = ["builder"]
+
+[icon]
+emblem = "braces"

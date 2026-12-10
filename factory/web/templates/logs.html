@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Live log{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Live log</h1>
+    <p>Everything the daemon and agents report, streamed as it happens. Full logs are in <span class="mono">$FACTORY_HOME/logs</span>.</p>
+  </div>
+</div>
+<div style="height:calc(100vh - 220px);min-height:360px">
+  {{ m.logbox(events) }}
+</div>
+{% endblock %}

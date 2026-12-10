@@ -1,0 +1,13 @@
+name = "Ledger"
+role = "Customer manager"
+engine = "claude"
+model = "opus"
+schedule = "0 8 * * 1-5"
+heartbeat_minutes = 60
+budget_usd_month = 100.0
+reports_to = "atlas"
+specialties = ["customers", "crm", "contacts", "projects", "invoices", "time tracking", "follow-ups", "email"]
+roles = []
+
+[icon]
+emblem = "ledger"

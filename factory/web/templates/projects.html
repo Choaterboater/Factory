@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Projects{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Projects</h1>
+    <p>Everything the factory has built, under <span class="mono">projects/&lt;customer&gt;/&lt;project&gt;</span>, each with its own path-filtered CI.</p>
+  </div>
+</div>
+<div class="table-wrap"><table>
+  <tr><th>Project</th><th>Customer</th><th>Kind</th><th>Status</th><th>Latest build</th><th class="num">Rounds</th><th>Pull request</th><th>Path</th></tr>
+  {% for p in projects %}{% set b = builds.get((p.customer_slug, p.slug)) %}
+  <tr><td>{{ p.name }}</td><td><a href="/customers/{{ p.customer_slug }}">{{ p.customer_slug }}</a></td><td class="mono">{{ p.kind }}</td><td>{{ m.badge(p.status) }}</td>
+    <td>{% if b %}<a href="/builds/{{ b.id }}">{{ m.badge(b.status) }}</a> <span class="muted small">{{ b.started_at|ago }}</span>{% else %}<span class="dim">—</span>{% endif %}</td>
+    <td class="num">{{ b.rounds if b else '' }}</td>
+    <td>{% if b and b.pr_url %}<a class="link" href="{{ b.pr_url }}" target="_blank" rel="noopener">{{ b.pr_url.split('/')[-1] and '#' ~ b.pr_url.split('/')[-1] }} ↗</a>{% if b.merged %} <span class="badge b-merged">merged</span>{% endif %}{% elif b and b.branch %}<span class="mono dim">{{ b.branch }}</span>{% endif %}</td>
+    <td class="mono dim">{{ p.repo_path }}</td></tr>
+  {% else %}<tr><td colspan="8" class="empty">No projects yet. Add a customer request and the factory scaffolds one.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

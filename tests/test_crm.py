@@ -2,7 +2,8 @@ import contextlib, io, json, os, sqlite3, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 
-import factory_crm as crm
+import _home  # noqa: F401  isolates FACTORY_HOME; must precede factory imports
+from factory import crm
 
 WRITES = {("issue", "create"), ("issue", "edit"), ("issue", "close"), ("issue", "reopen"),
           ("label", "create"), ("project", "item-add")}

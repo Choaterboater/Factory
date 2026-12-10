@@ -4,13 +4,28 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "software-factory"
-version = "1.0.0"
-description = "Find trending GitHub repos, keep them in a registry, and record how to build them."
-requires-python = ">=3.9"
-dependencies = []
+version = "2.0.0a1"
+description = "A local software factory: named AI specialist agents on pluggable coding CLIs, plus a trending-repo scout."
+requires-python = ">=3.11"
+# The core (scanner, agents, engines, db) is stdlib; these serve the web dashboard.
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["httpx>=0.27", "pytest>=8"]
+managed = ["anthropic"]  # claude-managed engine (Claude Managed Agents sandbox)
 
 [project.scripts]
-factory = "factory:main"
+factory = "factory.cli:main"
 
-[tool.setuptools]
-py-modules = ["factory"]
+[tool.setuptools.packages.find]
+include = ["factory*"]
+
+[tool.setuptools.package-data]
+"factory" = ["pipeline.json"]
+"factory.engines" = ["harnesses.json"]
+"factory.web" = ["templates/*.html", "static/*"]

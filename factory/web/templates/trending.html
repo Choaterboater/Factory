@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Trending{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Trending catalog</h1>
+    <p>Scout's scanner registry: {{ total }} repos, fastest-growing first. Turn any of them into an idea; building an idea runs the reverse-engineer step on that repo first.</p>
+  </div>
+  <form class="inline" method="get" action="/trending">
+    <input name="q" value="{{ q }}" placeholder="Filter: mcp, agent, rust…" aria-label="Filter">
+    <select name="period" aria-label="Period"><option value="">Any period</option>{% for p in ['daily', 'weekly', 'monthly'] %}<option {{ 'selected' if p == period }}>{{ p }}</option>{% endfor %}</select>
+    <button>Filter</button>
+  </form>
+</div>
+<div class="table-wrap"><table>
+  <tr><th>Repository</th><th>What it is</th><th>Language</th><th class="num">Stars</th><th class="num">Stars/day</th><th></th></tr>
+  {% for r in repos %}
+  <tr>
+    <td><a class="link mono" href="{{ r.url or 'https://github.com/' ~ r.name }}" target="_blank" rel="noopener">{{ r.name }}</a>
+      {% if r.capabilities %}<div class="row small" style="flex-wrap:wrap;margin-top:3px">{% for c in r.capabilities[:4] %}<span class="badge">{{ c }}</span>{% endfor %}</div>{% endif %}</td>
+    <td class="small">{{ (r.description or '')[:160] }}</td>
+    <td class="muted">{{ r.language or '' }}</td>
+    <td class="num">{{ r.stars or '' }}</td>
+    <td class="num">{{ '%.0f'|format(r.stars_per_day) if r.stars_per_day else '' }}</td>
+    <td>{% set parts = r.name.split('/') %}<form class="inline" method="post" action="/trending/{{ parts[0] }}/{{ parts[1] }}/idea"><button class="small">Idea</button></form></td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="empty">{% if q or period %}Nothing matches.{% else %}The catalog is empty. Run <span class="mono">factory scan</span>, or wait for Scout's daily job.{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

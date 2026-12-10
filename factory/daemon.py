@@ -1,0 +1,340 @@
+"""`factory daemon`: the always-on worker (Paperclip-style heartbeats + DOT-Deck-style cron per agent).
+
+Every tick (default 15 s):
+  1. heartbeat every agent; agents of a paused factory show Paused, rate-limited ones Waiting
+  2. Atlas takes in new CRM requests: each becomes a goal on the task queue (request -> planned)
+  3. cron: each agent's `schedule` (agent.toml, 5-field cron in local time) fires once per matching minute.
+     Built-in jobs: scout = trending scan + research -> ideas; atlas = turn ideas into goals when idle
+     (config auto_ideas = true); ledger = sync the CRM with GitHub. Anyone else gets a check-in task
+     (config cron_prompt) so they keep working and learning on their own.
+  4. dispatch: ready tasks (queued, deps done, retry time passed) go to a worker pool unless paused.
+     Goals run the whole pipeline (pipeline.run_job); plain tasks run their agent once and learn from it.
+     Rate limits requeue the task for when the limit resets; budget stops block the task.
+"""
+import argparse
+import datetime as dt
+import json
+import re
+import threading
+import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
+
+from . import agents as agents_mod, config, crm, cron, db, learning, pipeline, research, runner, scanner, state, taskq, usage
+
+TICK = 15
+BUILTIN = {"scout", "atlas", "ledger"}
+
+
+class Daemon:
+    def __init__(self, workers=None, tick=TICK, engine=None, engine_factory=None, job_opts=None, inline=False):
+        self.tick_secs, self.engine, self.engine_factory = tick, engine, engine_factory
+        self.job_opts = job_opts or {}
+        self.inline = inline  # tests: run tasks in the calling thread
+        self.conn = state.open_db()
+        self.workers = int(workers or state.get(self.conn, "workers", 2) or 2)
+        self.pool = None if inline else ThreadPoolExecutor(max_workers=self.workers, thread_name_prefix="factory-worker")
+        self.active: dict[int, object] = {}
+        self.lock = threading.Lock()
+        self.stop = threading.Event()
+
+    # --- one tick -------------------------------------------------------------------------------
+    def tick(self, now=None) -> dict:
+        now = now or dt.datetime.now()
+        conn = self.conn
+        roster = agents_mod.sync_db(conn)
+        state.put(conn, "daemon:heartbeat", state.now())
+        paused = state.paused(conn)
+        limited = usage.limited_engines(conn)
+        running = set(self._running_agents())
+        for a in roster:
+            db.heartbeat(conn, a.slug)
+            row = db.get_agent(conn, a.slug) or {}
+            busy = a.slug in running
+            if paused and not busy and row.get("status") != "paused":
+                db.set_agent_status(conn, a.slug, "paused", "factory paused")
+            elif not paused and row.get("status") == "paused" and row.get("detail") == "factory paused":
+                db.set_agent_status(conn, a.slug, "idle")
+            elif not paused and not busy and a.engine in limited and row.get("status") in ("idle", "waiting"):
+                db.set_agent_status(conn, a.slug, "waiting", f"{a.engine} rate-limited")
+            elif not busy and row.get("status") in ("working", "thinking"):
+                db.set_agent_status(conn, a.slug, "idle")  # a crashed worker left it busy
+        out = {"intake": [], "cron": [], "dispatched": []}
+        if paused:
+            return out
+        out["intake"] = intake(conn)
+        out["cron"] = self.run_cron(roster, now)
+        out["dispatched"] = self.dispatch()
+        return out
+
+    def _running_agents(self):
+        with self.lock:
+            ids = list(self.active)
+        return [(db.get_task(self.conn, i) or {}).get("agent") for i in ids]
+
+    # --- cron -----------------------------------------------------------------------------------
+    def run_cron(self, roster, now) -> list:
+        fired = []
+        for a in roster:
+            expr = (a.schedule or "").strip()
+            if not expr or not cron.valid(expr):
+                continue
+            key = f"cron:{a.slug}"
+            last = state.parse_ts(state.get(self.conn, key))
+            if last is not None:
+                last = last.astimezone().replace(tzinfo=None) if last.tzinfo else last
+            if not cron.due(expr, last, now):
+                continue
+            state.put(self.conn, key, now.astimezone().isoformat(timespec="seconds"))
+            try:
+                what = self.scheduled(a)
+            except Exception as ex:
+                what = f"error: {ex}"
+                state.event(self.conn, f"{a.name}'s scheduled job failed: {ex}", kind="cron", agent=a.slug, level="error")
+            fired.append((a.slug, what))
+        return fired
+
+    def scheduled(self, a) -> str:
+        conn = self.conn
+        cfg = a.config or {}
+        job = cfg.get("cron_job") or a.slug
+        if job == "scout":
+            return scout_job(conn, a, self.job_opts.get("scan"), self.job_opts.get("research_get"))
+        if job == "atlas":
+            return atlas_job(conn, a)
+        if job == "ledger":
+            return ledger_job(conn, a, self.job_opts.get("crm_runner"))
+        prompt = cfg.get("cron_prompt") or (
+            f"Scheduled check-in for {a.name}. Look over your area ({', '.join(a.specialties) or a.role}): review "
+            "your MEMORY.md, tidy and improve what you own in the factory repo, and note anything the team should "
+            "pick up next as lines starting with IDEA:. End with your ## Reflection.")
+        if any(t["agent"] == a.slug and t["status"] in ("queued", "running") and taskq.meta(t).get("kind") == "cron"
+               for t in db.list_tasks(conn, limit=200)):
+            return "skipped: previous check-in still pending"
+        tid = taskq.add(conn, f"{a.name}: scheduled check-in", prompt, agent=a.slug, priority=-1, source="cron", kind="cron")
+        state.event(conn, f"{a.name}'s schedule fired: check-in task #{tid}", kind="cron", agent=a.slug, task_id=tid)
+        return f"task #{tid}"
+
+    # --- dispatch -------------------------------------------------------------------------------
+    def dispatch(self) -> list:
+        with self.lock:
+            free = self.workers - len(self.active)
+        if free <= 0:
+            return []
+        out = []
+        busy = set(self._running_agents())
+        for t in taskq.ready(self.conn, limit=50):
+            if len(out) >= free:
+                break
+            kind = taskq.meta(t).get("kind")
+            if kind != "goal" and t.get("agent") in busy:
+                continue  # one task per agent at a time (goals fan out to many agents)
+            if not taskq.claim(self.conn, t["id"]):
+                continue
+            busy.add(t.get("agent"))
+            out.append(t["id"])
+            if self.inline:
+                self.execute(t["id"])
+            else:
+                with self.lock:
+                    self.active[t["id"]] = self.pool.submit(self._worker, t["id"])
+        return out
+
+    def _worker(self, task_id):
+        try:
+            self.execute(task_id)
+        finally:
+            with self.lock:
+                self.active.pop(task_id, None)
+
+    def execute(self, task_id):
+        conn = state.open_db() if not self.inline else self.conn
+        t = db.get_task(conn, task_id)
+        m = taskq.meta(t)
+        try:
+            if m.get("kind") == "goal":
+                pipeline.run_job(conn, task_id, engine=self.engine, engine_factory=self.engine_factory,
+                                 **{k: v for k, v in self.job_opts.items() if k in (
+                                     "exec", "gate_runner", "research_get", "roster", "repo", "cfg")})
+            else:
+                run_task(conn, t, engine=self.engine, engine_factory=self.engine_factory)
+        except runner.RateLimited as ex:
+            until = ex.until or (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=15))
+            until = until.isoformat(timespec="seconds") if isinstance(until, dt.datetime) else str(until)
+            taskq.requeue(conn, task_id, retry_at=until, reason=str(ex))
+            if t.get("agent"):
+                db.set_agent_status(conn, t["agent"], "waiting", f"rate limit until {until}")
+            state.event(conn, f"Task #{task_id} waits for the rate limit ({until})", kind="usage",
+                        agent=t.get("agent"), task_id=task_id, level="warning")
+        except runner.BudgetExceeded as ex:
+            db.update_task(conn, task_id, status="blocked")
+            state.event(conn, f"Task #{task_id} blocked: {ex}", kind="budget", agent=t.get("agent"), task_id=task_id,
+                        level="warning")
+        except Exception as ex:
+            db.update_task(conn, task_id, status="failed")
+            state.event(conn, f"Task #{task_id} failed: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-1500:]}",
+                        kind="error", agent=t.get("agent"), task_id=task_id, level="error")
+        finally:
+            if conn is not self.conn:
+                conn.close()
+
+    # --- forever --------------------------------------------------------------------------------
+    def run_forever(self, once=False):
+        log = state.setup_logging("daemon")
+        state.event(self.conn, f"Daemon started ({self.workers} workers, tick {self.tick_secs}s)", kind="daemon")
+        log.info("daemon started")
+        try:
+            while not self.stop.is_set():
+                try:
+                    self.tick()
+                except Exception as ex:
+                    state.event(self.conn, f"tick failed: {ex}\n{traceback.format_exc()[-1500:]}", kind="daemon",
+                                level="error")
+                if once:
+                    break
+                self.stop.wait(self.tick_secs)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            if self.pool:
+                self.pool.shutdown(wait=once)
+            state.event(self.conn, "Daemon stopped", kind="daemon")
+
+
+# --- the work, outside the class so the dashboard/CLI can call it too ----------------------------
+
+def intake(conn) -> list:
+    """Atlas turns every new CRM request into a goal on the queue (request -> planned)."""
+    out = []
+    for r in crm.list_requests(conn, status="new"):
+        cust = r["customer_slug"]
+        project = r.get("project_slug")
+        kind = None
+        if project:
+            try:
+                kind = crm.get_project(conn, project, cust)["kind"]
+            except crm.CRMError:
+                pass
+        gid = taskq.add_goal(conn, r["title"], body=r.get("body") or "", customer=cust, project=project,
+                             template=kind if kind and kind != "other" else None, request=r["id"], source="crm")
+        crm.link_task(conn, r["id"], gid, author="atlas")
+        state.event(conn, f"Atlas planned request {r.get('uid') or r['id']} for {cust}: goal #{gid}", kind="intake",
+                    agent="atlas", task_id=gid)
+        out.append(gid)
+    return out
+
+
+def run_task(conn, t, engine=None, engine_factory=None):
+    """A plain task: its agent (or the best-scoring one) runs it once, learns, and files any IDEA:/SKILL: lines."""
+    roster = agents_mod.list_agents()
+    try:
+        agent = agents_mod.find_agent(t["agent"]) if t.get("agent") else learning.route(conn, f"{t['title']} {t['body']}",
+                                                                                          roster=roster)
+    except KeyError:
+        agent = learning.route(conn, f"{t['title']} {t['body']}", roster=roster)
+    db.update_task(conn, t["id"], agent=agent.slug)
+    run, res = runner.run_agent(conn, agent, t["body"] or t["title"], task_id=t["id"], cwd=t.get("cwd") or None,
+                                engine=engine, engine_factory=engine_factory, roster=roster, project=t.get("project"))
+    learning.learn(conn, agent, res.output, res.ok, task_id=t["id"], run=run)
+    harvest(conn, res.output, agent.slug)
+    return run, res
+
+
+IDEA_RE = re.compile(r"^\s*[-*]?\s*IDEA:\s*(.+)$", re.M)
+SKILL_RE = re.compile(r"^\s*[-*]?\s*SKILL:\s*([^:\n]{3,60}):\s*(.+)$", re.M)
+
+
+def harvest(conn, output, agent_slug) -> dict:
+    """IDEA: lines become ideas; 'SKILL: name: what it does' lines become shared skills."""
+    ideas = [i for i in (state.add_idea(conn, m.strip(), source=agent_slug) for m in IDEA_RE.findall(output or "")) if i]
+    skills = []
+    for name, desc in SKILL_RE.findall(output or ""):
+        d = agents_mod.shared_skills_dir() / agents_mod.slugify(name)
+        if not d.exists():
+            d.mkdir(parents=True)
+            (d / "SKILL.md").write_text(agents_mod.skill_md(agents_mod.slugify(name), desc.strip(), desc.strip(),
+                                                            [agent_slug]), encoding="utf-8")
+            skills.append(name.strip())
+    return {"ideas": ideas, "skills": skills}
+
+
+def scout_job(conn, a, scan=None, research_get=None) -> str:
+    """Scout: scan trending repos, file the fastest risers as ideas, research the top idea, then queue a
+    Scout task to read it all and propose IDEA:/SKILL: lines."""
+    got = 0
+    try:
+        (scan or (lambda: scanner.cmd_scan(argparse.Namespace(period="daily", limit=30, language=None, topics=None))))()
+        reg = scanner.load()
+        top = sorted(reg.items(), key=lambda kv: -(kv[1].get("stars_per_day") or 0))[:5]
+        for name, e in top:
+            if state.add_idea(conn, f"Learn from trending repo {name}: {e.get('description') or ''}".strip(),
+                              source="trending", repo=name, url=e.get("html_url")):
+                got += 1
+    except Exception as ex:
+        state.event(conn, f"Scout's scan failed: {ex}", kind="cron", agent="scout", level="warning")
+    new = state.list_ideas(conn, status="new")[:1]
+    if new:
+        try:
+            out = config.home() / "research" / f"idea-{new[0]['id']}"
+            research.collect(research.topic(new[0]["text"]), out, days=30,
+                             **({"get": research_get} if research_get else {}))
+            state.update_idea(conn, new[0]["id"], meta={**_meta(new[0]), "research": str(out)})
+        except Exception as ex:
+            state.event(conn, f"Scout's research failed: {ex}", kind="cron", agent="scout", level="warning")
+    tid = taskq.add(conn, "Scout: review trending repos and research", (
+        "Read the factory's trending registry (factory scan list) and any research/ folders under FACTORY_HOME. "
+        "Propose up to 5 concrete things worth building for the user's customers as lines starting with IDEA:, "
+        "and any reusable technique worth teaching the team as lines 'SKILL: <name>: <what it does>'. "
+        "End with your ## Reflection."), agent=a.slug, priority=-1, source="cron", kind="cron")
+    state.event(conn, f"Scout filed {got} trending idea(s) and queued task #{tid}", kind="cron", agent=a.slug, task_id=tid)
+    return f"{got} ideas, task #{tid}"
+
+
+def atlas_job(conn, a) -> str:
+    """Atlas: when the queue is empty and auto_ideas is on, the best new idea becomes a goal."""
+    if not (a.config or {}).get("auto_ideas") and not state.get(conn, "auto_ideas"):
+        return "auto_ideas off"
+    if any(t["status"] in ("queued", "running") for t in db.list_tasks(conn, limit=100)):
+        return "queue busy"
+    ideas = state.list_ideas(conn, status="new")
+    if not ideas:
+        return "no ideas"
+    i = ideas[-1]  # oldest first
+    gid = idea_to_goal(conn, i)
+    return f"idea {i['id']} -> goal #{gid}"
+
+
+def _meta(row) -> dict:
+    m = row.get("meta")
+    return json.loads(m) if isinstance(m, str) else dict(m or {})
+
+
+def idea_to_goal(conn, idea) -> int:
+    meta = _meta(idea)
+    gid = taskq.add_goal(conn, idea["text"][:200], body=idea["text"], customer="internal", source="idea")
+    taskq.set_meta(conn, gid, idea=idea["id"], **({"repo": meta["repo"]} if meta.get("repo") else {}))
+    state.update_idea(conn, idea["id"], status="queued", task_id=gid)
+    state.event(conn, f"Atlas turned idea #{idea['id']} into goal #{gid}", kind="intake", agent="atlas", task_id=gid)
+    return gid
+
+
+def ledger_job(conn, a, crm_runner=None) -> str:
+    """Ledger: sync customers/requests with GitHub (needs gh auth)."""
+    try:
+        res = crm.sync_github(conn, **({"runner": crm_runner} if crm_runner else {}))
+        state.event(conn, f"Ledger synced the CRM with GitHub: {res if isinstance(res, str) else 'ok'}"[:500],
+                    kind="cron", agent=a.slug)
+        return "synced"
+    except Exception as ex:
+        state.event(conn, f"Ledger's GitHub sync skipped: {ex}", kind="cron", agent=a.slug, level="warning")
+        return f"skipped: {ex}"
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="factory daemon", description="Run the factory's agents forever.")
+    p.add_argument("--once", action="store_true", help="run one tick and wait for its work, then exit")
+    p.add_argument("--workers", type=int, help="parallel tasks (default: kv 'workers' or 2)")
+    p.add_argument("--tick", type=float, default=TICK, help="seconds between ticks")
+    a = p.parse_args(argv)
+    Daemon(workers=a.workers, tick=a.tick).run_forever(once=a.once)
+    return 0

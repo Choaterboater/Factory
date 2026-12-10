@@ -1,7 +1,10 @@
 repos/
+factory.db
+factory.db-*
+worktrees/
+logs/
+.factory/
 __pycache__/
 *.egg-info/
 build/
 dist/
-factory.db
-factory.db-*
