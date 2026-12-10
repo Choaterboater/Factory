@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Pipeline{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Pipeline</h1>
+    <p>The assembly line every goal runs through. Gates run the template's install, build and test commands after the builder. Tester and reviewer write PASS or FAIL; on FAIL the fixer gets another round. Saved to <span class="mono">{{ path }}</span>.</p>
+  </div>
+</div>
+
+<form id="pipeline-form" class="stack">
+  <div id="pipe-msg" aria-live="polite"></div>
+  <div class="panel">
+    <div class="fields">
+      <label>Fix rounds<input name="rounds" type="number" min="0" value="{{ cfg.rounds }}"></label>
+      <label class="tabs"><span><input type="checkbox" name="gates_enabled" {{ 'checked' if cfg.gates.enabled }} style="width:auto"> Run gates ({{ cfg.gates.steps|join(', ') }})</span></label>
+    </div>
+  </div>
+
+  {% for r in cfg.roles %}
+  <div class="panel" data-role="{{ r.role }}">
+    <div class="between">
+      <h3 style="margin:0">{{ loop.index }}. {{ r.role }} {% if r.output %}<span class="muted small mono">→ {{ r.output }}</span>{% endif %}</h3>
+      <label class="tabs"><span><input type="checkbox" data-k="enabled" {{ 'checked' if r.enabled }} {{ 'disabled' if r.role == 'builder' }} style="width:auto"> enabled</span></label>
+    </div>
+    <div class="fields" style="margin-top:10px">
+      <label>Agent<select data-k="agent"><option value="">Best by score</option>{% for a in agents %}<option value="{{ a.slug }}" {{ 'selected' if a.slug == r.agent }}>{{ a.name }}</option>{% endfor %}</select></label>
+      <label>Engine<select data-k="tool"><option value="">Agent's own</option>{% for e in engines %}<option {{ 'selected' if e == r.tool }}>{{ e }}</option>{% endfor %}</select></label>
+      <label>Model<input data-k="model" value="{{ r.model or '' }}" placeholder="agent's own"></label>
+      <label>Time limit (s)<input data-k="timeout" type="number" value="{{ r.timeout or '' }}"></label>
+      <label>Jobs<select data-k="jobs">{% for j, lbl in [('all', 'every job'), ('idea', 'ideas and trending'), ('repo', 'trending repos only')] %}<option value="{{ j }}" {{ 'selected' if j == r.jobs }}>{{ lbl }}</option>{% endfor %}</select></label>
+      {% if r.sources is defined %}<label>Look back (days)<input data-k="days" type="number" value="{{ r.days or 30 }}"></label>{% endif %}
+    </div>
+    {% if r.sources is defined %}
+    <div class="row tabs" style="margin-top:10px;flex-wrap:wrap">
+      {% for s in sources %}<label><input type="checkbox" data-k="sources" value="{{ s }}" {{ 'checked' if s in r.sources }} style="width:auto"> {{ s }}</label>{% endfor %}
+    </div>
+    {% endif %}
+    <label style="margin-top:10px;display:block">Instructions<textarea data-k="prompt" rows="5">{{ r.prompt }}</textarea></label>
+  </div>
+  {% endfor %}
+
+  <div class="halves">
+    <div class="panel stack">
+      <h3 style="margin:0">Ship</h3>
+      <label class="tabs"><span><input type="checkbox" name="ship_enabled" {{ 'checked' if cfg.ship.enabled }} style="width:auto"> Commit and open a PR when the work passes</span></label>
+      <label>Repository<input name="ship_repo" value="{{ cfg.ship.repo }}"></label>
+      <label class="tabs"><span><input type="checkbox" name="ship_push" {{ 'checked' if cfg.ship.push }} style="width:auto"> Push the branch</span></label>
+      <label class="tabs"><span><input type="checkbox" name="ship_auto_merge" {{ 'checked' if cfg.ship.auto_merge }} style="width:auto"> Auto-merge on green CI</span></label>
+    </div>
+    <div class="panel stack">
+      <h3 style="margin:0">Publish as its own repo</h3>
+      <label class="tabs"><span><input type="checkbox" name="publish_enabled" {{ 'checked' if cfg.publish.enabled }} style="width:auto"> Also create a standalone GitHub repo</span></label>
+      <label>Owner<input name="publish_owner" value="{{ cfg.publish.owner }}" placeholder="your GitHub user or org"></label>
+      <label class="tabs"><span><input type="checkbox" name="publish_private" {{ 'checked' if cfg.publish.private }} style="width:auto"> Private</span></label>
+    </div>
+  </div>
+  <div><button class="primary">Save pipeline</button></div>
+</form>
+{% endblock %}

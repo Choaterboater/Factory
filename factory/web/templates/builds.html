@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Builds{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Builds</h1>
+    <p>One row per job through the pipeline. Each pill is one attempt by an agent; hover for engine and time, click for the full run.</p>
+  </div>
+</div>
+{% for b in builds %}
+<section style="margin-bottom:22px">
+  <div class="between" style="margin-bottom:8px">
+    <div class="row"><a href="/builds/{{ b.id }}"><b>#{{ b.id }} {{ b.goal[:90] }}</b></a>{{ m.badge(b.status) }}{% if b.merged %}<span class="badge b-merged">merged</span>{% endif %}</div>
+    <div class="row small muted"><span class="mono">{{ b.customer }}/{{ b.project }}</span><span>{{ b.rounds }} fix round{{ '' if b.rounds == 1 else 's' }}</span><span>{{ b.started_at|ago }}</span>
+      {% if b.pr_url %}<a class="link" href="{{ b.pr_url }}" target="_blank" rel="noopener">PR ↗</a>{% endif %}</div>
+  </div>
+  {% include "_build_lanes.html" %}
+  {% if b.error %}<div class="flash err" style="margin-top:8px">{{ b.error }}</div>{% endif %}
+</section>
+{% else %}
+<div class="panel empty">No builds yet. Add a goal on the Tasks page and the pipeline will show up here.</div>
+{% endfor %}
+{% endblock %}

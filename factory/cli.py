@@ -1,5 +1,5 @@
-"""`factory` command line: the repo scout (scan/add/list/build/report/serve) plus the agent factory
-(init, agents, engines)."""
+"""`factory` command line: the agent factory (init, agents, engines, daemon, serve, goal/task/tasks,
+pause/resume, ideas, status, crm, templates) plus the repo scout (scan/add/list/build/report)."""
 import argparse
 import json
 import sys
@@ -122,13 +122,96 @@ def cmd_engines(a):
         print(f"{a.test}: {res.status} in {res.duration_secs}s -> {res.output[:200]!r} {res.error[:200]}")
 
 
+def cmd_serve(a):
+    from .web.app import serve
+    print(f"factory dashboard: http://{a.host}:{a.port} (Ctrl+C to stop)")
+    serve(host=a.host, port=a.port, reload=a.reload)
+
+
+def cmd_goal(a):
+    from . import state, taskq
+    with closing(state.open_db()) as conn:
+        tid = taskq.add_goal(conn, a.goal, customer=a.customer, project=a.project, template=a.template,
+                             priority=a.priority)
+    print(f"goal #{tid} queued; the daemon's assembly line picks it up (Atlas plans it first)")
+
+
+def cmd_task(a):
+    from . import state, taskq
+    with closing(state.open_db()) as conn:
+        tid = taskq.add(conn, a.title, a.body or "", agent=a.agent, priority=a.priority, depends_on=a.after or ())
+    print(f"task #{tid} queued" + (f" for {a.agent}" if a.agent else ""))
+
+
+def cmd_tasks(a):
+    from . import state, taskq
+    with closing(state.open_db()) as conn:
+        cols = taskq.board(conn, limit=a.limit)
+    for key, label in taskq.BOARD:
+        if key == "done" and not a.all:
+            continue
+        print(f"== {label} ({len(cols[key])})")
+        for t in cols[key]:
+            print(f"  #{t['id']:<5} p{t['priority']:<3} {t.get('agent') or '-':<10} {t['title'][:90]}")
+
+
+def cmd_pause(a):
+    from . import state
+    with closing(state.open_db()) as conn:
+        state.set_paused(conn, a.cmd == "pause", who="cli")
+    print("all agents paused (factory resume to continue)" if a.cmd == "pause" else "agents resumed")
+
+
+def cmd_ideas(a):
+    from . import state
+    with closing(state.open_db()) as conn:
+        if a.text:
+            iid = state.add_idea(conn, " ".join(a.text))
+            print(f"idea #{iid} filed" if iid else "already on file")
+            return
+        for i in state.list_ideas(conn, status=a.status):
+            print(f"#{i['id']:<5} {i['status']:<10} {i['source']:<8} {i['text'][:100]}")
+
+
+def cmd_status(a):
+    from . import state, taskq
+    with closing(state.open_db()) as conn:
+        agents.sync_db(conn)
+        beat = state.get(conn, "daemon:heartbeat")
+        cols = taskq.board(conn)
+        print(f"daemon heartbeat: {beat or 'never (run `factory daemon`)'}   paused: {state.paused(conn)}")
+        print("queue: " + "  ".join(f"{label.lower()} {len(cols[k])}" for k, label in taskq.BOARD))
+        for r in db.list_agents(conn):
+            print(f"  {r['name']:<10} {r.get('status') or 'idle':<9} {(r.get('status_detail') or '')[:80]}")
+
+
 def build_parser():
     ap = argparse.ArgumentParser(prog="factory", description="Software factory: named AI specialist agents plus a "
                                  "trending-repo scout. Data lives under FACTORY_HOME.")
     ap.add_argument("--version", action="version", version=f"factory {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    scanner.register(sub)
+    scanner.register(sub, include_serve=False)
     sub.add_parser("init", help="seed the default agents and create factory.db").set_defaults(fn=cmd_init)
+    s = sub.add_parser("serve", help="the web dashboard (FastAPI + htmx) on http://127.0.0.1:8765")
+    s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--reload", action="store_true", help="auto-reload on code changes (development)")
+    s.set_defaults(fn=cmd_serve)
+    s = sub.add_parser("goal", help="queue a whole job for the assembly line (Atlas plans it)")
+    s.add_argument("goal"); s.add_argument("--customer"); s.add_argument("--project", help="project name")
+    s.add_argument("--template", help="template kind, e.g. mcp-python (default: guessed)")
+    s.add_argument("--priority", type=int, default=5); s.set_defaults(fn=cmd_goal)
+    s = sub.add_parser("task", help="queue a single task for one agent")
+    s.add_argument("title"); s.add_argument("--body"); s.add_argument("--agent")
+    s.add_argument("--priority", type=int, default=0)
+    s.add_argument("--after", type=int, action="append", help="task id this one waits for (repeatable)")
+    s.set_defaults(fn=cmd_task)
+    s = sub.add_parser("tasks", help="the task board"); s.add_argument("--all", action="store_true")
+    s.add_argument("--limit", type=int, default=60); s.set_defaults(fn=cmd_tasks)
+    sub.add_parser("pause", help="pause every agent").set_defaults(fn=cmd_pause)
+    sub.add_parser("resume", help="resume every agent").set_defaults(fn=cmd_pause)
+    s = sub.add_parser("ideas", help="list ideas, or file one: factory ideas some idea text")
+    s.add_argument("text", nargs="*"); s.add_argument("--status"); s.set_defaults(fn=cmd_ideas)
+    sub.add_parser("status", help="daemon heartbeat, queue and live agent status").set_defaults(fn=cmd_status)
     s = sub.add_parser("engines", help="show the engine registry and fallback order (harnesses.json)")
     s.add_argument("engines_cmd", nargs="?", choices=["list", "setup-managed"], default="list",
                    help="setup-managed: create the Claude Managed Agent sandbox (needs anthropic)")
@@ -172,10 +255,18 @@ DELEGATED_HELP = {
     "crm": "customers, contacts, projects, requests, time, invoices; GitHub issue sync (factory crm --help)",
     "templates": "golden-path project templates: list | verify <kind>|all (factory templates --help)",
     "new": "scaffold a project: factory new <template> [dest] --name X --customer Y",
+    "daemon": "run the agents forever: heartbeats, cron schedules, task queue (factory daemon --help)",
+    "research": "last-30-days discussion on a topic from Reddit/HN/X/GitHub/... (factory research --help)",
 }
 
 
 def _delegate(cmd, rest):
+    if cmd == "daemon":
+        from . import daemon
+        return daemon.main(rest)
+    if cmd == "research":
+        from . import research
+        return research.main(rest)
     if cmd == "crm":
         from . import crm
         return crm.main(rest, prog="factory crm")

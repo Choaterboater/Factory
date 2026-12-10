@@ -26,4 +26,6 @@ factory = "factory.cli:main"
 include = ["factory*"]
 
 [tool.setuptools.package-data]
+"factory" = ["pipeline.json"]
 "factory.engines" = ["harnesses.json"]
+"factory.web" = ["templates/*.html", "static/*"]

@@ -123,7 +123,17 @@ def load_agent(slug: str, root=None) -> Agent:
                  budget_usd_month=cfg.get("budget_usd_month"), reports_to=cfg.get("reports_to", ""),
                  specialties=list(cfg.get("specialties") or []), roles=list(cfg.get("roles") or []),
                  fallback=cfg.get("fallback"), config=cfg, persona=read("AGENT.md"),
-                 memory=read("MEMORY.md"), skills=load_skills(path / "skills"))
+                 memory=read("MEMORY.md"), skills=_with_shared(load_skills(path / "skills")))
+
+
+def shared_skills_dir() -> Path:
+    """Skills promoted by the learning loop, shared by every agent: $FACTORY_HOME/skills/<name>/SKILL.md."""
+    return config.home() / "skills"
+
+
+def _with_shared(own: list[Skill]) -> list[Skill]:
+    names = {s.name for s in own}
+    return own + [s for s in load_skills(shared_skills_dir()) if s.name not in names]
 
 
 def list_agents(root=None) -> list[Agent]:
@@ -323,6 +333,33 @@ def seed(root=None, overwrite=False) -> list[str]:
                   roles=r.get("pipeline_roles", ()))
         made.append(r["slug"])
     return made
+
+
+EDITABLE = ("role", "engine", "model", "schedule", "budget_usd_month", "reports_to", "specialties", "roles",
+            "fallback", "heartbeat_minutes", "cron_job")
+
+
+def update_agent(slug: str, *, persona: str | None = None, memory: str | None = None, root=None, conn=None,
+                 **fields) -> Agent:
+    """Edit agent.toml fields (EDITABLE), and optionally rewrite AGENT.md / MEMORY.md."""
+    agent = find_agent(slug, root)
+    bad = set(fields) - set(EDITABLE)
+    if bad:
+        raise ValueError(f"cannot edit {', '.join(sorted(bad))}")
+    if fields.get("schedule"):
+        from . import cron
+        cron.parse(fields["schedule"])
+    cfg = dict(agent.config, **fields)
+    (agent.path / "agent.toml").write_text(dump_toml(cfg), encoding="utf-8")
+    if persona is not None:
+        (agent.path / "AGENT.md").write_text(persona, encoding="utf-8")
+    if memory is not None:
+        (agent.path / "MEMORY.md").write_text(memory, encoding="utf-8")
+    updated = load_agent(agent.slug, root)
+    if conn is not None:
+        from . import db
+        db.upsert_agent(conn, updated.slug, **updated.db_fields())
+    return updated
 
 
 def rename_agent(old: str, new_name: str, root=None, conn=None) -> Agent:

@@ -1,0 +1,9 @@
+{% import "_macros.html" as m %}
+<div class="kanban">
+{% for key, label in columns %}
+  <section class="col col-{{ key }}">
+    <h3>{{ label }} <span class="count">{{ board[key]|length }}</span></h3>
+    {% for t in board[key] %}{{ m.task_card(t, icons) }}{% else %}<div class="empty">—</div>{% endfor %}
+  </section>
+{% endfor %}
+</div>

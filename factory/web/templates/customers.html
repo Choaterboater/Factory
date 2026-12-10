@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Customers</h1>
+    <p>Every request becomes a goal for the factory. Ledger logs agent time against the project and keeps the request status current.</p>
+  </div>
+  <form class="inline" method="get" action="/customers">
+    <input name="q" value="{{ q }}" placeholder="Search name, company, email" aria-label="Search customers">
+    <button>Search</button>
+  </form>
+</div>
+
+<div class="split">
+  <div class="table-wrap"><table>
+    <tr><th>Customer</th><th>Company</th><th>Email</th><th>Status</th><th class="num">Open requests</th><th class="num">Rate</th></tr>
+    {% for c in customers %}
+    <tr><td><a href="/customers/{{ c.slug }}">{{ c.name }}</a></td><td>{{ c.company or '' }}</td><td class="muted">{{ c.email or '' }}</td>
+      <td>{{ m.badge(c.status) }}</td><td class="num">{{ open_by.get(c.slug, 0) or '' }}</td>
+      <td class="num">{{ c.hourly_rate_cents|money if c.hourly_rate_cents else '' }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">{% if q %}No customer matches "{{ q }}".{% else %}No customers yet. Add your first one on the right.{% endif %}</td></tr>{% endfor %}
+  </table></div>
+
+  <aside>
+    <h2 style="margin-top:0">Add a customer</h2>
+    <form class="panel stack" method="post" action="/customers">
+      <label>Name<input name="name" required></label>
+      <label>Company<input name="company"></label>
+      <div class="fields">
+        <label>Email<input name="email" type="email"></label>
+        <label>Phone<input name="phone"></label>
+        <label>Status<select name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></label>
+        <label>Hourly rate<input name="rate" placeholder="120"></label>
+      </div>
+      <button class="primary">Add customer</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

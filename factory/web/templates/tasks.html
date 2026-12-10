@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Task board</h1>
+    <p>Goals go to Atlas, who splits them into steps. Steps run in dependency order on the best-scoring specialist.</p>
+  </div>
+</div>
+
+<div hx-get="/partials/board" hx-trigger="every 4s" hx-swap="innerHTML">
+  {% with icons=True %}{% include "_board.html" %}{% endwith %}
+</div>
+
+<h2>Add work</h2>
+<form class="panel stack" method="post" action="/tasks">
+  <div class="fields">
+    <label>Type
+      <select name="kind" data-goal-toggle>
+        <option value="goal">Goal: Atlas plans and the pipeline builds it</option>
+        <option value="task">Single task for one agent</option>
+      </select>
+    </label>
+    <label>Priority<input name="priority" type="number" value="5"></label>
+  </div>
+  <label>Title<input name="title" required placeholder="e.g. CLI that renames photos by EXIF date"></label>
+  <label>Details<textarea name="body" placeholder="Acceptance criteria, links, constraints"></textarea></label>
+  <div class="fields" data-only="goal">
+    <label>Customer<select name="customer"><option value="">Internal</option>{% for c in customers %}<option value="{{ c.slug }}">{{ c.name }}</option>{% endfor %}</select></label>
+    <label>Project slug<input name="project" placeholder="auto from the title"></label>
+    <label>Template<select name="template"><option value="">Let Atlas pick</option>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
+  </div>
+  <div class="fields" data-only="task">
+    <label>Agent<select name="agent"><option value="">Best by score</option>{% for a in agents %}<option value="{{ a.slug }}">{{ a.name }} · {{ a.role }}</option>{% endfor %}</select></label>
+    <label>Waits on (task ids)<input name="depends_on" placeholder="12, 14"></label>
+  </div>
+  <div><button class="primary">Queue it</button></div>
+</form>
+{% endblock %}

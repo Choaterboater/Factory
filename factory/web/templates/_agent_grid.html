@@ -1,0 +1,24 @@
+{% import "_macros.html" as m %}
+{% for a in agents %}
+<a class="card agent {{ 'compact' if compact else '' }}" href="/agents/{{ a.slug }}">
+  <div class="row">
+    <img class="av big st-ring-{{ a.status }}" src="/agents/{{ a.slug }}/icon.svg" width="{{ 40 if compact else 56 }}" height="{{ 40 if compact else 56 }}" alt="">
+    <div class="grow">
+      <div class="name">{{ a.name }} {{ m.status(a.status) }}</div>
+      <div class="muted small">{{ a.role }}</div>
+    </div>
+  </div>
+  <div class="now small">
+    {% if a.task %}▶ #{{ a.task.id }} {{ a.task.title[:70] }}{% elif a.detail %}{{ a.detail[:80] }}{% else %}<span class="muted">nothing in hand</span>{% endif %}
+  </div>
+  {% if not compact %}
+  <div class="stats small">
+    <span title="success rate">✓ {{ a.card.success_rate|pct }}</span>
+    <span title="gate pass rate">⛩ {{ a.card.gate_pass_rate|pct }}</span>
+    <span title="runs">{{ a.card.runs or 0 }} runs</span>
+    <span title="score">★ {{ a.card.score if a.card.score is not none else '-' }}</span>
+    <span title="engine/model" class="muted">{{ a.engine }}/{{ a.model or '-' }}</span>
+  </div>
+  {% endif %}
+</a>
+{% endfor %}

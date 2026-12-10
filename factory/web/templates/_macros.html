@@ -1,0 +1,36 @@
+{% macro av(slug, size=28, title="") -%}
+{% if slug %}<a href="/agents/{{ slug }}" title="{{ title or slug }}"><img class="av" src="/agents/{{ slug }}/icon.svg" width="{{ size }}" height="{{ size }}" alt="{{ slug }}"></a>{% endif %}
+{%- endmacro %}
+
+{% macro status(s) -%}
+<span class="st st-{{ s }}">{{ STATUS_LABEL.get(s, s)|default(s) }}</span>
+{%- endmacro %}
+
+{% macro badge(s) -%}
+<span class="badge b-{{ s|lower|replace(' ', '-') }}">{{ s }}</span>
+{%- endmacro %}
+
+{% macro logline(e, icon=True) -%}
+<div class="ln lv-{{ e.level }}"><time title="{{ e.ts }}">{{ (e.ts or '')[11:19] }}</time>{% if icon and e.agent %}<img src="/agents/{{ e.agent }}/icon.svg" width="18" height="18" alt="{{ e.agent }}">{% else %}<span></span>{% endif %}<span>{{ e.message }}{% if e.task_id %} <a class="link" href="/tasks/{{ e.task_id }}">#{{ e.task_id }}</a>{% endif %}</span></div>
+{%- endmacro %}
+
+{% macro logbox(events, sse=True, task=None, short=False) -%}
+<div class="log{{ ' short' if short }}"{% if sse %} data-sse data-after="{{ events[-1].id if events else 0 }}"{% endif %}{% if task %} data-task="{{ task }}"{% endif %}>
+  {% for e in events %}{{ logline(e) }}{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro task_card(t, icons=True) -%}
+<a class="card task" href="/tasks/{{ t.id }}">
+  <div class="row">
+    {% if icons and t.agent %}<img class="av" src="/agents/{{ t.agent }}/icon.svg" width="22" height="22" alt="">{% endif %}
+    <span class="tid">#{{ t.id }}</span>
+    {% if t.meta_d.kind == 'goal' %}<span class="badge b-goal">goal</span>{% elif t.meta_d.kind and t.meta_d.kind != 'task' %}<span class="badge">{{ t.meta_d.kind }}</span>{% endif %}
+    {% if t.priority %}<span class="prio">p{{ t.priority }}</span>{% endif %}
+  </div>
+  <div class="ttl">{{ t.title }}</div>
+  {% if t.steps %}<div class="steps">{% for s in t.steps[-8:] %}<span class="dot st-{{ s.status }}" title="{{ s.title }} · {{ s.status }}"></span>{% endfor %}</div>{% endif %}
+  {% if t.deps %}<div class="muted small">waits on {% for d in t.deps %}#{{ d }} {% endfor %}</div>{% endif %}
+  {% if t.meta_d.retry_at %}<div class="muted small">retry {{ t.meta_d.retry_at|ago }}</div>{% endif %}
+</a>
+{%- endmacro %}

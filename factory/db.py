@@ -260,3 +260,6 @@ def list_runs(conn, agent=None, task_id=None, limit=50) -> list[dict]:
         where.append("task_id = ?"); args.append(task_id)
     sql = "SELECT * FROM runs" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY id DESC LIMIT ?"
     return [dict(r) for r in conn.execute(sql, [*args, limit])]
+
+
+from . import state as _state  # noqa: E402,F401  registers the layer C runtime tables (migration 200)

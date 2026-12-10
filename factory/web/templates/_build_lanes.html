@@ -1,0 +1,16 @@
+{% import "_macros.html" as m %}
+{% set lanes_ = lanes if lanes is defined else (b.attempts|map(attribute='role')|unique|list) %}
+<div class="lanes">
+  {% for lane in lanes_ %}
+  {% set hits = b.attempts|selectattr('role', 'equalto', lane)|list %}
+  <div class="lane-name">{{ lane }}</div>
+  <div class="lane">
+    {% for at in hits %}
+    <a class="pill v-{{ at.verdict or ('FAIL' if at.error else 'ok') }}" {% if at.run_id %}href="/runs/{{ at.run_id }}"{% endif %}
+       title="{{ at.agent or 'gates' }} · {{ at.engine or '' }} · {{ at.seconds or 0 }}s{% if at.error %} · {{ at.error[:120] }}{% endif %}">
+      {% if at.agent %}<img src="/agents/{{ at.agent }}/icon.svg" width="16" height="16" alt="">{% endif %}{{ at.verdict or ('error' if at.error else 'ran') }}{% if at.seconds %} <span class="dim">{{ at.seconds|round|int }}s</span>{% endif %}
+    </a>
+    {% else %}<span class="dim small">—</span>{% endfor %}
+  </div>
+  {% endfor %}
+</div>

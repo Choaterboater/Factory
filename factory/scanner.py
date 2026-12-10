@@ -442,8 +442,8 @@ def cmd_serve(a):
         srv.server_close()
 
 
-def register(sub):
-    """Add the scout subcommands (scan/add/list/build/report/serve) to a top-level CLI's subparsers."""
+def register(sub, include_serve=True):
+    """Add the scout subcommands (scan/add/list/build/report[/serve]) to a top-level CLI's subparsers."""
     s = sub.add_parser("scan", help="search GitHub for trending repos"); s.add_argument("--period", choices=[*PERIODS, "all"], default="all")
     s.add_argument("--limit", type=int, default=25); s.add_argument("--language")
     s.add_argument("--topics", help="comma-separated topics for an extra discovery pass, e.g. reverse-engineering,mcp")
@@ -456,7 +456,8 @@ def register(sub):
     s.add_argument("--timeout-secs", type=int, default=600)
     s.set_defaults(fn=cmd_build)
     s = sub.add_parser("report"); s.add_argument("--top", type=int, default=25); s.set_defaults(fn=cmd_report)
-    s = sub.add_parser("serve"); s.add_argument("--port", type=int, default=8765); s.set_defaults(fn=cmd_serve)
+    if include_serve:
+        s = sub.add_parser("serve"); s.add_argument("--port", type=int, default=8765); s.set_defaults(fn=cmd_serve)
 
 
 def main(argv=None):

@@ -1,0 +1,35 @@
+{% import "_macros.html" as m %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Factory{% endblock %} · Factory</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="logo">⚙</span> Factory <small>v{{ version }}</small></a>
+  <nav>
+    {% for href, key, label in [("/", "home", "Overview"), ("/agents", "agents", "Agents"), ("/tasks", "tasks", "Tasks"),
+       ("/customers", "customers", "Customers"), ("/projects", "projects", "Projects"), ("/pipeline", "pipeline", "Pipeline"),
+       ("/builds", "builds", "Builds"), ("/logs", "logs", "Live log"), ("/trending", "trending", "Trending"),
+       ("/ideas", "ideas", "Ideas"), ("/usage", "usage", "Usage")] %}
+    <a href="{{ href }}" class="{{ 'on' if nav == key or (nav in ('agent',) and key == 'agents') or (nav in ('task',) and key == 'tasks') or (nav in ('customer','invoice') and key == 'customers') or (nav in ('build',) and key == 'builds') else '' }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="daemon">
+    <span class="beat {{ 'live' if heartbeat else '' }}" title="daemon heartbeat {{ heartbeat|ago }}">daemon {{ heartbeat|ago if heartbeat else 'not running' }}</span>
+    <form method="post" action="{{ '/resume' if paused else '/pause' }}">
+      <button class="switch {{ 'paused' if paused else '' }}" title="Pause or resume every agent">
+        <span class="knob"></span>{{ 'Paused — resume all' if paused else 'Running — pause all' }}
+      </button>
+    </form>
+  </div>
+</header>
+<main>
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>

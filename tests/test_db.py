@@ -15,13 +15,14 @@ class DbTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "f.db"
             conn = db.connect(path)
-            self.assertEqual([r[0] for r in conn.execute("SELECT version FROM schema_migrations")], [1])
+            first = [r[0] for r in conn.execute("SELECT version FROM schema_migrations ORDER BY 1")]
+            self.assertEqual(first, sorted(db.MIGRATIONS))  # core (1) plus layer C runtime state (200)
             conn.close()
             with mock.patch.dict(db.MIGRATIONS, {}):
                 db.MIGRATIONS.update({1: ("core: agents, tasks, runs", "")})
                 db.register_migration(100, "crm: customers", "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);")
                 conn = db.connect(path)  # only the new migration runs
-                self.assertEqual([r[0] for r in conn.execute("SELECT version FROM schema_migrations ORDER BY 1")], [1, 100])
+                self.assertEqual([r[0] for r in conn.execute("SELECT version FROM schema_migrations ORDER BY 1")], sorted({*first, 100}))
                 conn.execute("INSERT INTO customers (name) VALUES ('acme')")
                 with self.assertRaises(ValueError):
                     db.register_migration(100, "something else", "")

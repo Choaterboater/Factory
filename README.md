@@ -12,14 +12,38 @@ skills. Design and roadmap: [PLAN.md](PLAN.md). Research notes: [docs/research/]
 
 ## Install (D:\factory)
 
-Python 3.11+ and `git`, plus at least one coding CLI (`claude`, `codex`, `copilot`, ...).
+Python 3.11+ and `git`, plus at least one coding CLI (`claude`, `codex`, `copilot`, ...). Log the CLIs in
+once by hand: run `claude` and sign in with your subscription, then run `gh auth login`. Herald needs
+`gh` to open and auto-merge PRs, and Ledger needs it to sync GitHub issues.
 
     git clone https://github.com/Choaterboater/Factory D:\factory
     cd D:\factory
+    py -m venv .venv; .venv\Scripts\Activate.ps1
     pip install -e .            # add [managed] for the Claude Managed Agents engine
     setx FACTORY_HOME D:\factory
     factory init                # seeds agents/ and creates factory.db
     factory engines             # which engines are installed, in fallback order
+
+**Run it always-on (Windows).**
+
+    pwsh -File D:\factory\scripts\install-windows.ps1 -Start
+
+The installer does the following:
+
+1. runs `git pull` (it autostashes the agents' memory edits)
+2. runs `pip install -e .` into `.venv`
+3. runs `factory init`
+4. registers a Scheduled Task named **Factory** that starts at logon
+
+That task runs `scripts/factory-service.ps1` hidden. The service script keeps `factory daemon` and
+`factory serve --port 8765` running and restarts either one if it exits. Logs go to `D:\factory\logs\`.
+
+- Dashboard: <http://127.0.0.1:8765>
+- Installer flags: `-Root`, `-Port`, `-NoPull`, `-NoTask`
+- Stop: `Stop-ScheduledTask Factory`
+- Remove: `Unregister-ScheduledTask Factory`
+
+You can also run both by hand in two terminals: `factory daemon` and `factory serve --port 8765`.
 
 `python factory.py ...` works from a checkout without installing. All data lives under
 `FACTORY_HOME`: `factory.db` (or `FACTORY_DB`), `agents/`, `projects/<customer>/<project>/`, and
@@ -63,6 +87,75 @@ Rename agents, create new ones or change their jobs freely.
 The prompt builder combines the agent's persona, top memory, the skills that match the task, the
 task itself and its context. Every run is recorded in `factory.db`, along with the agent's live
 status (idle/thinking/working/...) and monthly spend.
+
+## The daemon: agents working on their own
+
+`factory daemon [--workers N] [--tick S] [--once]` runs forever. Every tick (15 s by default) it does
+the following:
+
+- **Heartbeats** every agent. Live status shows as Idle, Thinking, Working, Waiting or Paused.
+- **Takes in requests.** Atlas turns each new CRM request into a **goal** on the task queue, and the
+  request moves to `planned`.
+- **Runs cron.** Each agent's `schedule` in `agent.toml` is a 5-field cron in local time:
+  - Scout runs the trending scan plus research and files **ideas**.
+  - Atlas turns ideas into goals when the factory is idle (`auto_ideas`).
+  - Ledger syncs the CRM with GitHub.
+  - Every other agent gets a check-in task, so it keeps working.
+- **Dispatches** ready tasks to a worker pool. A task is ready when it is queued, its dependencies are
+  done and its retry time has passed. The queue holds status, priority, assignee and dependencies.
+
+A goal runs the whole **assembly line**, `factory/pipeline.json` (ported from PR #1), in its own
+git worktree under `$FACTORY_HOME/worktrees/<customer>-<project>`:
+
+1. It scaffolds the right template into `projects/<customer>/<project>/`.
+2. The researcher and reverse engineer run, for ideas and trending repos.
+3. The planner (Atlas) writes SPEC.md.
+4. The specialist builder (Forge, Bolt, Relay or Shell) builds it.
+5. The **gates** run the template's install/build/test commands and write GATES.md.
+6. The tester and reviewer (Sentinel) write PASS/FAIL. On FAIL, Patch fixes and they check again, up
+   to `rounds` times.
+7. The shipper (Herald) polishes the README. The factory then commits, pushes and opens a PR into this
+   repo with auto-merge.
+8. Ledger marks the CRM request `delivered`, logs each agent's time and notes the PR.
+
+Rate limits and budgets:
+
+- When an engine reports a usage or rate limit, the engine is backed off until its reset time and the
+  task is requeued.
+- When an agent's monthly budget runs out, its tasks are blocked.
+- **Pause all** (`factory pause` / `factory resume`, or the dashboard switch) stops new work.
+
+    factory goal "Landing page for Acme's spring sale" --customer acme
+    factory task "Write a backup script for D:\work" --agent shell --priority 5 [--after 12]
+    factory tasks                 # the queue
+    factory status                # agents, queue, pause, usage
+    factory ideas                 # what Scout found
+    factory research "mcp servers for jira" --days 30   # last-30-days chatter (Reddit, HN, X, GitHub, ...)
+
+**Growing smarter.**
+
+- **Lessons.** After every run, the agent's `## Reflection` bullets are deduplicated and appended to
+  its `MEMORY.md`. Once there are more than 40 lessons, the oldest are folded into a bounded `## Summary`.
+- **Shared skills.** A lesson that recurs in 3 successful runs is promoted to a shared skill,
+  `$FACTORY_HOME/skills/<name>/SKILL.md`, which every agent loads.
+- **Scorecards.** Each agent has one: success rate, gate pass rate, fix rounds, duration and cost.
+  When several agents could take a job, routing picks the best scorer.
+
+## Dashboard
+
+`factory serve [--port 8765] [--host 127.0.0.1]` starts the dashboard, the only UI. It is built with
+FastAPI, htmx and server-sent events, so there is no frontend build step. Pages:
+
+- **Home**: live agents, the queue and recent builds.
+- **Agents**: icons, live status, current task, scorecard, memory and skills. You can edit
+  persona/engine/model/schedule, rename, regenerate the icon or create a new agent.
+- **Tasks**: a kanban board, with forms for new goals and tasks.
+- **Customers**: CRM CRUD with requests, time and invoices.
+- **Projects**: links to their PRs and CI.
+- **Builds**: per-role timeline lanes and their verdict files.
+- **Pipeline**: an editor for the roles, prompts, agents, engines, rounds, gates and ship settings.
+- **Live log**, **Trending/Catalog** (the scanner registry), **Ideas** and **Usage**.
+- A **Pause all** switch in the header.
 
 ## Engines and fallback
 
@@ -116,7 +209,7 @@ plain wheel install. The old root scripts `python factory_crm.py ...` and
 | `list [--period P]` | Registry entries with capability tags (reverse-engineering, app-building, ai-agent, mcp, ...). |
 | `build [--period P] [--max N] [--max-mb MB] [--run] [--timeout-secs S]` | Shallow-clone into `repos/` and record build recipes; `--run` executes build+test and records the outcome and artifacts. |
 | `report [--top N]` | Write `CATALOG.md`. |
-| `serve [--port 8765]` | The current stdlib registry dashboard. Layer C replaces it with the agent dashboard. |
+| `serve [--port 8765]` | The agent dashboard (above), whose Trending page shows this registry. |
 
 `GITHUB_TOKEN` is optional; it raises the search rate limit.
 

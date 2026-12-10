@@ -18,7 +18,7 @@ Patterns borrowed (see [docs/research/](docs/research/)):
 |---|---|---|
 | A. Core | `factory/` package, SQLite data layer, engine registry + fallback, named agents, prompt builder, SVG icons, CLI, research notes | this PR |
 | B. Templates + CRM | 8 golden-path templates (web app, Electron, FastAPI, Node API, MCP TS/Py, PowerShell, Python CLI). CRM: customers, contacts, projects, requests, time and invoices synced to GitHub issues | Done in #8 (CRM) and #9 (templates); this PR moves them into the package as `factory.crm` (`factory crm ...`, `crm_*` tables in the same `factory.db`, [docs/crm.md](docs/crm.md)) and `factory.templates` (`factory templates list\|verify`, `factory new`), with root shims kept |
-| C. Autonomy + UI | Daemon (heartbeats, cron, task queue, git-worktree dispatch, PR + auto-merge); learning loop (reflection → MEMORY.md, skill promotion, scorecards); FastAPI + htmx + SSE dashboard; e2e demo. Ports PR #1's `loop.py` assembly line, `research.py`, `github.py` and GUI ideas | after B |
+| C. Autonomy + UI | Daemon (heartbeats, cron, task queue, git-worktree dispatch, PR + auto-merge); learning loop (reflection → MEMORY.md, skill promotion, scorecards); FastAPI + htmx + SSE dashboard; Windows installer; e2e demo. Ports PR #1's `loop.py` assembly line, `research.py`, `github.py` and GUI ideas | done (this PR) |
 
 ## Layer A design
 
@@ -57,7 +57,36 @@ Patterns borrowed (see [docs/research/](docs/research/)):
 | `harnesses.json` (9 harnesses + per-step fallback) | `factory/engines/harnesses.json` registry and fallback `order`. Codex keeps the stronger bypass flag. Claude/Codex/Copilot keep their JSON-parsing adapters |
 | `agent.py` (Claude Managed Agent + spend cap) | `factory/engines/managed.py`, engine `claude-managed`. Tool confirmations are auto-allowed and outputs are extracted into the run's cwd |
 | `pipeline.json` roles and prompts | Agent `roles` plus SKILL.md skills with the PASS/FAIL verdict contract. researcher→Scout, reverse engineer→Lens, planner→Atlas, builder→Forge/Bolt/Relay/Shell, tester/reviewer/bug hunter→Sentinel, fixer→**Patch** (new), shipper→**Herald** (new) |
-| `loop.py`, `research.py`, `github.py`, `gui.py`/`gui.html` | Deferred to layer C |
+| `loop.py` (assembly line) | `factory/pipeline.py` + `factory/pipeline.json`. Same roles, prompts, PASS/FAIL verdicts and fix rounds, plus template scaffolding, gates, git worktrees, Herald's PR + auto-merge and Ledger's CRM updates |
+| `research.py` | `factory/research.py` (`factory research`), and Scout's scheduled job |
+| `github.py` | `factory/github.py`: worktrees, commit/push/PR/auto-merge, publish, findings as issues |
+| `gui.py`/`gui.html` | `factory/web/` dashboard: the Builds timeline lanes, the Pipeline editor, Trending and Ideas |
+
+## Layer C design
+
+- **`state`**: layer C tables (migrations 200+):
+  - `kv` holds pause, workers and backoffs.
+  - `events` feeds the live log and SSE.
+  - `builds` holds one row per assembly-line job with its attempts.
+  - `ideas` holds what Scout files.
+  - `outcomes` holds per-run results for scorecards.
+  - `lessons` holds reflections for skill promotion.
+  - `task_deps` holds task dependencies.
+- **`taskq`**: queue on the layer A `tasks` table. Tasks have priority, assignee, dependencies
+  (`task_deps`), retry time and JSON meta (goal/build/progress). `ready()` returns queued tasks whose
+  dependencies are done.
+- **`cron`**: a 5-field cron matcher, in local time.
+- **`daemon`**: the tick loop (heartbeat → intake → cron → dispatch) and a thread pool.
+  - Goals run `pipeline.run_job`; plain tasks run `runner.run_agent` once and then learn from it.
+  - A goal remembers its finished steps in its meta, so a requeue after a rate limit resumes rather
+    than restarting.
+- **`pipeline`**: the assembly line. Every step is a run, and steps run in the goal's worktree.
+- **`learning`**: reflection parsing, bounded MEMORY.md, skill promotion and scorecards.
+  `route()` feeds `agent_for_role`.
+- **`usage`**: spend and token rollups, rate-limit detection and per-engine backoff.
+- **`web`**: FastAPI with Jinja templates, htmx and SSE (`/events`). Static CSS/JS, no build.
+- **`scripts/install-windows.ps1`** + **`scripts/factory-service.ps1`**: a Scheduled Task at logon
+  that supervises the daemon and dashboard, with logs in `D:\factory\logs`.
 
 ## Repo scout (v1 pipeline, kept)
 

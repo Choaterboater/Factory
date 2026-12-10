@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Usage{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Usage</h1>
+    <p>Runs and cost over the last {{ days }} days. When an engine reports a subscription limit the daemon parks it and backs off until the reset time.</p>
+  </div>
+  <form class="inline" method="get" action="/usage">
+    <select name="days" aria-label="Window" onchange="this.form.submit()">{% for d in [1, 7, 30, 90] %}<option value="{{ d }}" {{ 'selected' if d == days }}>last {{ d }} day{{ 's' if d > 1 }}</option>{% endfor %}</select>
+  </form>
+</div>
+
+<div class="strip">
+  <div><b>{{ use.total_runs }}</b><span>runs</span></div>
+  <div><b>${{ '%.2f'|format(use.total_cost) }}</b><span>reported cost</span></div>
+  <div><b>{{ use.limited|length }}</b><span>engines backing off</span></div>
+</div>
+
+{% if use.limited %}
+<h2>Backing off</h2>
+<div class="panel">
+  {% for e, until in use.limited.items() %}
+  <div class="between" style="padding:4px 0"><span><b class="mono">{{ e }}</b> <span class="muted">until {{ until }}</span></span>
+    <form class="inline" method="post" action="/usage/clear"><input type="hidden" name="engine" value="{{ e }}"><button class="small">Clear now</button></form></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="halves">
+  <div>
+    <h2>Engines</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Engine</th><th>Installed</th><th class="num">Runs</th><th class="num">OK</th><th class="num">Hours</th><th class="num">Cost</th></tr>
+      {% set by = {} %}{% for e in use.engines %}{% set _ = by.update({e.engine: e}) %}{% endfor %}
+      {% for h in engines %}{% set e = by.get(h.name, {}) %}
+      <tr><td class="mono">{{ h.name }}</td><td>{% if h.available %}<span class="st st-done">yes</span>{% else %}<span class="dim">no</span>{% endif %}</td>
+        <td class="num">{{ e.runs or '' }}</td><td class="num">{{ e.ok or '' }}</td>
+        <td class="num">{{ '%.1f'|format(e.secs / 3600) if e.secs else '' }}</td><td class="num">{{ '$%.2f'|format(e.cost) if e.cost else '' }}</td></tr>
+      {% endfor %}
+    </table></div>
+  </div>
+  <div>
+    <h2>Agents</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Agent</th><th class="num">Runs</th><th class="num">Success</th><th class="num">Fix rounds</th><th class="num">This month</th><th class="num">Budget</th></tr>
+      {% for a in agents %}
+      <tr><td><span class="row">{{ m.av(a.slug, 22) }}{{ a.name }}</span></td><td class="num">{{ a.card.runs or 0 }}</td>
+        <td class="num">{{ a.card.success_rate|pct }}</td><td class="num">{{ a.card.avg_fix_rounds or '' }}</td>
+        <td class="num">${{ '%.2f'|format(a.spent) }}</td><td class="num">{{ '$%.0f'|format(a.budget) if a.budget else '∞' }}</td></tr>
+      {% endfor %}
+    </table></div>
+  </div>
+</div>
+{% endblock %}

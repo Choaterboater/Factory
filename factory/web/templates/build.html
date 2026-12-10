@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Build #{{ b.id }}{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Build #{{ b.id }} {{ m.badge(b.status) }}{% if b.merged %} <span class="badge b-merged">merged</span>{% endif %}</h1>
+    <p>{{ b.goal }}</p>
+  </div>
+  <div class="row">
+    {% if b.task_id %}<a class="link" href="/tasks/{{ b.task_id }}">Task #{{ b.task_id }}</a>{% endif %}
+    {% if b.pr_url %}<a class="link" href="{{ b.pr_url }}" target="_blank" rel="noopener">Pull request ↗</a>{% endif %}
+  </div>
+</div>
+
+<dl class="kv panel" style="margin-bottom:16px">
+  <dt>Project</dt><dd class="mono">{{ b.customer }}/{{ b.project }} ({{ b.kind or '?' }})</dd>
+  {% if b.dir %}<dt>Folder</dt><dd class="mono">{{ b.dir }}</dd>{% endif %}
+  {% if b.branch %}<dt>Branch</dt><dd class="mono">{{ b.branch }}</dd>{% endif %}
+  <dt>Fix rounds</dt><dd>{{ b.rounds }}</dd>
+  <dt>Started</dt><dd>{{ b.started_at|ago }}{% if b.finished_at %} · finished {{ b.finished_at|ago }}{% endif %}</dd>
+</dl>
+{% if b.error %}<div class="flash err">{{ b.error }}</div>{% endif %}
+
+<h2>Timeline</h2>
+{% include "_build_lanes.html" %}
+
+<h2>Attempts</h2>
+{% for at in b.attempts %}
+<details class="panel" style="margin-bottom:8px" {{ 'open' if at.verdict == 'FAIL' }}>
+  <summary><span class="row" style="display:inline-flex">{% if at.agent %}<img src="/agents/{{ at.agent }}/icon.svg" width="20" height="20" alt="">{% endif %}<b>{{ at.role }}</b> {{ at.agent or '' }} {% if at.verdict %}{{ m.badge(at.verdict) }}{% endif %}<span class="muted small">{{ at.engine or '' }} · {{ (at.seconds or 0)|round(1) }}s{% if at.exit is not none %} · exit {{ at.exit }}{% endif %}</span>{% if at.run_id %}<a class="link small" href="/runs/{{ at.run_id }}">run #{{ at.run_id }}</a>{% endif %}</span></summary>
+  {% if at.error %}<div class="flash err" style="margin-top:8px">{{ at.error }}</div>{% endif %}
+  {% if at.report %}<pre class="prose" style="margin-top:8px">{{ at.report }}</pre>{% endif %}
+</details>
+{% else %}<div class="panel muted">No attempts recorded.</div>{% endfor %}
+
+<h2>Log</h2>
+{{ m.logbox(events, task=b.task_id) }}
+{% endblock %}
