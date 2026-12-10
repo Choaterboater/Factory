@@ -5,7 +5,8 @@ profile them, clone them and record how to build them. See PLAN.md.
   python3 factory.py scan [--period daily|weekly|monthly|all] [--limit 25] [--language python] [--topics t1,t2]
   python3 factory.py add owner/repo [owner/repo ...]
   python3 factory.py list [--period weekly]
-  python3 factory.py build [--period daily] [--max 10] [--max-mb 500]   # shallow-clone into repos/ and record build recipes
+  python3 factory.py build [--period daily] [--max 10] [--max-mb 500] [--run] [--timeout-secs 600]
+        # shallow-clone into repos/, record build recipes; --run executes build+test and records artifacts
   python3 factory.py report [--top 25]                   # write CATALOG.md
   python3 factory.py serve [--port 8765]                # local web dashboard (stdlib http.server)
 """
@@ -208,9 +209,53 @@ def cmd_build(a):
         if not dest.exists() and subprocess.run(["git", "clone", "--depth", "1", "--quiet", e["clone_url"], str(dest)]).returncode:
             print(f"FAILED {name}")
             continue
-        e["recipe"] = recipe(dest)  # recorded, never run: these repos are unvetted
-        print(f"ready  {name:<45} [{e['recipe']['system']}] {e['recipe']['build']}")
+        e["recipe"] = recipe(dest)  # default records only; --run executes on the host
+        if a.run and e["recipe"]["build"]:
+            res = run_build(e, dest, a.timeout_secs)
+            print(f"built  {name:<45} [build {res['build']['status']}, {len(res['artifacts'])} artifacts] {e['recipe']['build']}")
+        else:
+            print(f"ready  {name:<45} [{e['recipe']['system']}] {e['recipe']['build']}")
         save(reg)  # save as we go so an interrupted run keeps its recipes
+
+
+def _step(cmd, dest, timeout):
+    """Run one recorded command in the clone; return {status, duration_secs, log_tail} (last 50 lines)."""
+    started = dt.datetime.now(dt.timezone.utc)
+    env = {**os.environ, "CI": "1", "DEBIAN_FRONTEND": "noninteractive"}  # no interactive hooks
+    try:
+        p = subprocess.run(cmd, shell=True, cwd=str(dest), env=env, timeout=timeout,
+                           capture_output=True, text=True, errors="replace")
+        status, out = ("ok" if p.returncode == 0 else "failed"), f"{p.stdout or ''}{p.stderr or ''}"
+    except subprocess.TimeoutExpired as ex:
+        status, out = "timeout", ex.stdout if isinstance(ex.stdout, str) else (ex.stdout or b"").decode("utf-8", "replace")
+    return {"status": status, "duration_secs": round((dt.datetime.now(dt.timezone.utc) - started).total_seconds(), 1),
+            "log_tail": "\n".join(out.splitlines()[-50:])}
+
+
+def artifacts(dest, limit=5):
+    """What a build actually produced: files in known output dirs plus common shippable types, biggest first."""
+    out = []
+    for root, dirs, files in os.walk(dest):
+        dirs[:] = [d for d in dirs if d not in {".git", "node_modules", ".venv", "__pycache__"}]
+        rel = str(Path(root).relative_to(dest)).replace("\\", "/")
+        outdir = rel in ("dist", "build", "target/release") or rel.startswith(("dist/", "build/", "target/release/"))
+        for f in files:
+            if outdir or f.endswith((".exe", ".jar", ".whl", ".apk")):
+                p = Path(root) / f
+                out.append({"path": str(p.relative_to(dest)), "size_kb": round(p.stat().st_size / 1024, 1)})
+    return sorted(out, key=lambda a: -a["size_kb"])[:limit]
+
+
+def run_build(e, dest, timeout):
+    """The factory loop on unvetted host code: build, then test only if the build succeeded, then record artifacts."""
+    r = e.get("recipe") or {}
+    res = {"ran_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+           "build": _step(r["build"], dest, timeout)}
+    if r.get("test") and res["build"]["status"] == "ok":
+        res["test"] = _step(r["test"], dest, timeout)
+    res["artifacts"] = artifacts(dest)
+    e["build_result"] = res
+    return res
 
 
 def in_window(e, period, today):
@@ -230,6 +275,14 @@ def table(rows, top):
     for i, (name, e) in enumerate(rows[:top], 1):
         r = e.get("recipe") or {}
         build = f"`{cell(r['build'])}`" if r.get("build") else r.get("system", "not cloned")
+        br = e.get("build_result") or {}
+        if br.get("build"):  # --run outcome appended to the recipe cell
+            mark = {"ok": "✓ built", "failed": "✗ failed", "timeout": "timeout"}[br["build"]["status"]]
+            tstat = (br.get("test") or {}).get("status")
+            if tstat:
+                mark += ", tests ✓" if tstat == "ok" else ", tests ✗"
+            n = len(br.get("artifacts") or [])
+            build += f" {mark}" + (f" ({n} artifact{'s' if n != 1 else ''})" if n else "")
         out.append(f"| {i} | [{name}]({e['url']}) | {e['stars']} | {e.get('stars_per_day', '')} | {cell(e['language'])} "
                    f"| {cell(e.get('license', ''))} | {cell(','.join(e.get('capabilities') or []))} "
                    f"| {cell(','.join(e.get('models') or []))} | {build} | {cell(e['description'])} |")
@@ -240,9 +293,31 @@ def table(rows, top):
 CAPABILITY_SECTIONS = (("reverse-engineering", "Reverse engineering"), ("app-building", "App building"))
 
 
+def build_cell(e):
+    """Dashboard Build column: recorded system plus, with --run, an outcome badge and expandable log/artifacts."""
+    r = e.get("recipe") or {}
+    out = html.escape(str(r.get("system") or ""))
+    br = e.get("build_result") or {}
+    bstat = (br.get("build") or {}).get("status") or ""
+    badge = {"ok": "built ✓", "failed": "failed ✗", "timeout": "timeout"}.get(bstat, "")
+    tstat = (br.get("test") or {}).get("status") or ""
+    if tstat:
+        badge += f" · tests {'✓' if tstat == 'ok' else '✗'}"
+    arts = br.get("artifacts") or []
+    if badge:
+        out += f' <span class="b-{bstat}">{badge}</span>'
+    if br:
+        logs = "\n".join(t for t in [(br.get("build") or {}).get("log_tail"), (br.get("test") or {}).get("log_tail")] if t)
+        out += (f'<details><summary>log · {len(arts)} artifact{"s" if len(arts) != 1 else ""}</summary>'
+                f'<pre>{html.escape(logs)}</pre>'
+                + "".join(f'<div class="art">{html.escape(a["path"])} · {a["size_kb"]} kB</div>' for a in arts)
+                + "</details>")
+    return out
+
+
 def report(reg, top, today):
     out = [f"# Software Factory catalog\n\nUpdated {today.isoformat()} · {len(reg)} repos in the registry · "
-           "sorted by stars per day · build recipes are detected, not run\n"]
+           "sorted by stars per day · build recipes are detected and run on demand with `factory build --run`\n"]
     for p in [*PERIODS, "manual"]:
         rows = sorted(((k, v) for k, v in reg.items() if in_window(v, p, today)), key=lambda kv: -kv[1].get("stars_per_day", 0))
         if not rows:
@@ -269,6 +344,9 @@ input,select{padding:4px;margin-right:6px}table{border-collapse:collapse;width:1
 th,td{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}
 th[data-s]{cursor:pointer;white-space:nowrap}tr:hover{background:#f5f5f5}
 a{color:#06c;text-decoration:none}#status{color:#666;margin-left:8px}
+.b-ok{color:#1a7f37}.b-failed{color:#cf222e}.b-timeout{color:#9a6700}
+details pre{max-height:180px;overflow:auto;background:#f6f8fa;padding:6px;font-size:12px;white-space:pre-wrap}
+.art{font:12px ui-monospace,Consolas,monospace}
 </style>
 <h1>Software Factory <small>__COUNT__ repos in registry · <a href="catalog">CATALOG.md</a><span id="status"></span></small></h1>
 <p><input id="q" placeholder="search name / description"><select id="cap"><option value="">all capabilities</option>__CAPS__</select></p>
@@ -297,7 +375,7 @@ def dashboard(reg):
     """Single-page dashboard: rows server-rendered (usable without JS), inline JS adds filter and sorting."""
     rows = []
     for name, e in sorted(reg.items(), key=lambda kv: -kv[1]["stars"]):
-        r, caps = e.get("recipe") or {}, e.get("capabilities") or []
+        caps = e.get("capabilities") or []
         desc = str(e.get("description") or "")
         text = html.escape(f"{name} {desc}", quote=True)
         rows.append(f'<tr data-caps="{html.escape(",".join(caps), quote=True)}" data-text="{text}">'
@@ -306,7 +384,7 @@ def dashboard(reg):
                     f'<td data-v="{e.get("stars_per_day", "")}">{e.get("stars_per_day", "")}</td>'
                     f'<td>{html.escape(str(e.get("language") or ""))}</td><td>{html.escape(str(e.get("license") or ""))}</td>'
                     f'<td>{html.escape(",".join(caps))}</td><td>{html.escape(",".join(e.get("models") or []))}</td>'
-                    f'<td>{html.escape(str(r.get("system") or ""))}</td><td>{html.escape(",".join(e.get("periods") or []))}</td>'
+                    f'<td>{build_cell(e)}</td><td>{html.escape(",".join(e.get("periods") or []))}</td>'
                     f'<td>{html.escape(str(e.get("description") or ""))}</td></tr>')
     opts = "".join(f'<option value="{html.escape(c)}">{html.escape(c)}</option>'
                    for c in sorted({c for e in reg.values() for c in (e.get("capabilities") or [])}))
@@ -378,6 +456,8 @@ def main(argv=None):
     s = sub.add_parser("list"); s.add_argument("--period"); s.set_defaults(fn=cmd_list)
     s = sub.add_parser("build"); s.add_argument("--period"); s.add_argument("--max", type=int, default=10)
     s.add_argument("--max-mb", type=int, default=500)
+    s.add_argument("--run", action="store_true", help="execute the recorded build+test on the host and record artifacts")
+    s.add_argument("--timeout-secs", type=int, default=600)
     s.set_defaults(fn=cmd_build)
     s = sub.add_parser("report"); s.add_argument("--top", type=int, default=25); s.set_defaults(fn=cmd_report)
     s = sub.add_parser("serve"); s.add_argument("--port", type=int, default=8765); s.set_defaults(fn=cmd_serve)
