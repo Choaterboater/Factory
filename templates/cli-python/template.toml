@@ -1,0 +1,13 @@
+name = "Scripts (Python CLI)"
+kind = "cli"
+description = "Installable Python command-line tool (argparse, zero runtime deps) with subcommands, JSON output and pytest tests."
+language = "python"
+runtime = "python"
+requires = ["python>=3.11"]
+placeholders = ["project_name", "project_title", "project_module", "customer", "description"]
+
+[commands]
+install = 'python -m pip install -e ".[dev]"'
+build = "python -m ruff check . && python -m compileall -q src"
+test = "python -m pytest -q"
+run = "{{project_name}} --help"

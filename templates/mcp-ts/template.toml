@@ -1,0 +1,13 @@
+name = "MCP server (TypeScript)"
+kind = "mcp"
+description = "Model Context Protocol server on the official TypeScript SDK (McpServer + zod) over stdio, with one example tool and in-memory client tests."
+language = "typescript"
+runtime = "node"
+requires = ["node>=22"]
+placeholders = ["project_name", "project_title", "customer", "description"]
+
+[commands]
+install = "npm install --no-audit --no-fund"
+build = "npm run build"
+test = "npm test"
+run = "npm start"

@@ -1,0 +1,13 @@
+name = "Web app (React/Vite + API)"
+kind = "web"
+description = "Full-stack TypeScript web app: Vite + React 19 client and a Hono API in one package, Vitest + Testing Library tests, single Node process in production."
+language = "typescript"
+runtime = "node"
+requires = ["node>=22"]
+placeholders = ["project_name", "project_title", "customer", "description"]
+
+[commands]
+install = "npm install --no-audit --no-fund"
+build = "npm run build"
+test = "npm test"
+run = "npm run dev"
