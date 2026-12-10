@@ -100,7 +100,7 @@ Describe 'AC7 -Top' {
 }
 
 Describe 'AC8 -IncludeRootFiles' {
-    It 'adds a <root files> row of 7 bytes, 1 file, and big is 73.9' {
+    It 'adds a root-files row of 7 bytes, 1 file, and big is 73.9' {
         $all = @(Get-DiskUsage -Path $Root -IncludeRootFiles)
         $all.Count | Should -Be 7
         $rf = $all | Where-Object Name -EQ '<root files>'
