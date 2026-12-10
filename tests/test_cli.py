@@ -3,6 +3,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
+import _home  # noqa: F401  isolates FACTORY_HOME; must precede factory imports
 from factory import agents, cli, db, runner
 from factory.engines import MISSING, EngineResult, FakeEngine
 from factory.roster import ROSTER
@@ -122,6 +123,30 @@ class RunnerTest(HomeCase):
         self.assertFalse(res.ok)
         self.assertEqual(made["codex"].calls, [])
         self.assertEqual(made["claude"].calls[0]["model"], "opus")
+
+
+class DelegatedCommandsTest(unittest.TestCase):
+    def test_crm_templates_and_new_run_through_factory_cli(self):
+        from factory import crm
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"FACTORY_HOME": d}):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(cli.main(["crm", "customer", "add", "Acme Corp", "--slug", "acme"]), 0)
+                self.assertEqual(cli.main(["templates", "list"]), 0)
+                self.assertEqual(cli.main(["new", "cli-python", "--name", "tool", "--customer", "acme",
+                                           "--standalone"]), 0)
+            with closing(crm.connect()) as conn:  # same factory.db under FACTORY_HOME as the agents layer
+                self.assertEqual(crm.get_customer(conn, "acme")["name"], "Acme Corp")
+            self.assertTrue((Path(d) / "factory.db").exists())
+            self.assertIn("cli-python", out.getvalue())
+            self.assertTrue((Path(d) / "projects" / "acme" / "tool" / ".factory" / "project.json").exists())
+
+    def test_root_shims_alias_the_package_modules(self):
+        import factory_crm, factory_templates
+        from factory import crm, templates
+        self.assertIs(factory_crm, crm)
+        self.assertIs(factory_templates, templates)
+        self.assertTrue((templates.TEMPLATES_DIR / "cli-python" / "template.toml").exists())
 
 
 if __name__ == "__main__":

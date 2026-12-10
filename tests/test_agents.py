@@ -1,6 +1,7 @@
 import tempfile, tomllib, unittest
 from pathlib import Path
 
+import _home  # noqa: F401  isolates FACTORY_HOME; must precede factory imports
 from factory import agents, db
 from factory.roster import ROSTER
 

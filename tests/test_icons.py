@@ -3,6 +3,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
+import _home  # noqa: F401  isolates FACTORY_HOME; must precede factory imports
 from factory import icons
 from factory.roster import ROSTER
 

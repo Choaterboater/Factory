@@ -161,7 +161,28 @@ def build_parser():
     s = ag.add_parser("role", help="which agent does a pipeline role (researcher, planner, builder, tester...)")
     s.add_argument("role"); s.add_argument("task", nargs="?", help="pick the best-matching agent for this task")
     s.set_defaults(fn=cmd_agents_role)
+
+    # listed for --help; main() hands their arguments straight to the module's own parser
+    for name, text in DELEGATED_HELP.items():
+        sub.add_parser(name, help=text, add_help=False)
     return ap
+
+
+DELEGATED_HELP = {
+    "crm": "customers, contacts, projects, requests, time, invoices; GitHub issue sync (factory crm --help)",
+    "templates": "golden-path project templates: list | verify <kind>|all (factory templates --help)",
+    "new": "scaffold a project: factory new <template> [dest] --name X --customer Y",
+}
+
+
+def _delegate(cmd, rest):
+    if cmd == "crm":
+        from . import crm
+        return crm.main(rest, prog="factory crm")
+    from . import templates
+    if cmd == "new":
+        return templates.main(["new", *rest], prog="factory")
+    return templates.main(rest, prog="factory templates")
 
 
 def main(argv=None):
@@ -169,5 +190,8 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv and argv[0] in DELEGATED_HELP:
+        return _delegate(argv[0], argv[1:]) or 0
     a = build_parser().parse_args(argv)
     return a.fn(a) or 0

@@ -85,9 +85,27 @@ spend cap (`FACTORY_MANAGED_BUDGET`, default $10). Set it up with:
 
 ## Customers (CRM)
 
-`python factory_crm.py ...` manages customers, contacts, projects, requests, time and invoices. It
-stores them in `crm_*` tables in the same `factory.db` and syncs them to GitHub issues. Ledger uses
-it. See [docs/crm.md](docs/crm.md).
+`factory crm ...` manages customers, contacts, projects, requests, time and invoices. It stores them
+in `crm_*` tables in the same `factory.db` and syncs them to GitHub issues. Ledger uses it. See
+[docs/crm.md](docs/crm.md).
+
+    factory crm customer add "Acme Corp" --tag web --rate 120
+    factory crm request add acme-corp "Add a pricing page"
+    factory crm sync --dry-run
+
+## Golden-path templates
+
+Eight tested starters (React/Vite web app, Electron, FastAPI, Node/TS API, MCP TS/Python, PowerShell,
+Python CLI) live in `templates/`. `factory new` scaffolds one into `projects/<customer>/<project>/`
+under FACTORY_HOME, plus a path-filtered CI workflow. See [templates/README.md](templates/README.md).
+
+    factory templates list
+    factory new api-fastapi --name billing-api --customer acme
+    factory templates verify cli-python      # scaffold into a temp dir, install, build, test
+
+Templates are read from the checkout, so install with `pip install -e .` (editable) rather than a
+plain wheel install. The old root scripts `python factory_crm.py ...` and
+`python factory_templates.py ...` still work as shims for `factory.crm` and `factory.templates`.
 
 ## Repo scout (original pipeline)
 
@@ -106,6 +124,9 @@ it. See [docs/crm.md](docs/crm.md).
 
     pip install -e .[dev]
     python -m unittest discover -s tests
+
+Every test module imports `tests/_home.py` first, which points FACTORY_HOME at a throwaway temp
+directory, so running the suite never touches your real home (for example `D:\factory`).
 
 `.github/workflows/factory.yml` runs the tests on every push and runs the daily scan, which commits
 `registry.json` and `CATALOG.md`.

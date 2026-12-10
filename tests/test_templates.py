@@ -5,7 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import factory_templates as ft
+import _home  # noqa: F401  isolates FACTORY_HOME; must precede factory imports
+from factory import templates as ft
 
 EXPECTED_KINDS = {
     "web-react-vite", "api-fastapi", "api-node-ts", "mcp-ts",

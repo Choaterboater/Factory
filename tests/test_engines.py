@@ -3,6 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+import _home  # noqa: F401  isolates FACTORY_HOME; must precede factory imports
 from factory import engines
 from factory.engines import (MISSING, ClaudeEngine, CliEngine, CodexEngine, CopilotEngine, Engine, FakeEngine,
                              ManagedEngine, chain, default_order, engine_status, get_engine, managed,

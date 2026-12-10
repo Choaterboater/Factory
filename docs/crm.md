@@ -1,6 +1,6 @@
 # Factory CRM
 
-`factory_crm.py` manages customers and the work they ask for. It is stdlib-only Python (3.9+).
+`factory.crm` (CLI: `factory crm ...`) manages customers and the work they ask for. It is stdlib-only Python (3.9+).
 
 - **Source of truth:** SQLite at `$FACTORY_HOME/factory.db` (falls back to the repo directory). The CRM owns only
   `crm_*` tables and creates them with idempotent migrations (`crm_schema_migrations`), so it can share the database
@@ -32,7 +32,7 @@ Every function takes an open connection first. References accept an id, a slug (
 (projects), a uid (requests) or an invoice number. Errors raise `CRMError` (`NotFound` for missing records).
 
 ```python
-import factory_crm as crm
+from factory import crm
 conn = crm.connect()                                   # opens factory.db and migrates
 crm.add_customer(conn, "Acme Corp", email="ops@acme.test", tags=["web"], hourly_rate_cents=12000)
 crm.add_project(conn, "acme-corp", "Marketing site", "web-react-vite")
@@ -62,7 +62,7 @@ minutes and outstanding invoice total. It is the single call agents such as Ledg
 ## CLI
 
 ```
-python factory_crm.py [--db PATH] [--json] <group> <command>
+factory crm [--db PATH] [--json] <group> <command>
 customer add|list|show|update      contact add|list      project add|list|update
 request add|list|show|update       note add|list         time log|list
 invoice create|show|list|status|delete                    sync [--dry-run]   config get|set
@@ -71,14 +71,14 @@ invoice create|show|list|status|delete                    sync [--dry-run]   con
 Examples:
 
 ```
-python factory_crm.py customer add "Demo Customer" --tag demo --rate 100
-python factory_crm.py project add demo-customer "Site" --kind web-react-vite
-python factory_crm.py request add demo-customer "Landing page" --project site
-python factory_crm.py request update 1 --task 42 --status planned
-python factory_crm.py time log demo-customer/site 45m --actor Forge
-python factory_crm.py invoice create demo-customer --item "Domain=12.50" --tax 8.25
-python factory_crm.py invoice show INV-2026-0001 --out invoice.md
-python factory_crm.py invoice status INV-2026-0001 sent
+factory crm customer add "Demo Customer" --tag demo --rate 100
+factory crm project add demo-customer "Site" --kind web-react-vite
+factory crm request add demo-customer "Landing page" --project site
+factory crm request update 1 --task 42 --status planned
+factory crm time log demo-customer/site 45m --actor Forge
+factory crm invoice create demo-customer --item "Domain=12.50" --tax 8.25
+factory crm invoice show INV-2026-0001 --out invoice.md
+factory crm invoice status INV-2026-0001 sent
 ```
 
 `time log` treats `--actor human` (the default) as a human and any other actor name as an agent; override with
@@ -87,9 +87,9 @@ python factory_crm.py invoice status INV-2026-0001 sent
 ## GitHub sync
 
 ```
-python factory_crm.py sync --dry-run          # show what would change, write nothing
-python factory_crm.py sync                    # push and pull
-python factory_crm.py sync --repo owner/name --project owner/7 --no-pull
+factory crm sync --dry-run          # show what would change, write nothing
+factory crm sync                    # push and pull
+factory crm sync --repo owner/name --project owner/7 --no-pull
 ```
 
 - **Repo:** `--repo`, then `$FACTORY_CRM_REPO`, then setting `github.repo`, then `Choaterboater/Factory`.
@@ -107,5 +107,5 @@ python factory_crm.py sync --repo owner/name --project owner/7 --no-pull
   `--include-private` or `config set github.include_private 1`, and you should do that only for a private repo.
   Request titles and bodies are always pushed, so keep secrets out of them.
 
-Tests use a fake `gh` runner (`test_factory_crm.py`); `sync_github(conn, runner=...)` accepts any
+Tests use a fake `gh` runner (`tests/test_crm.py`); `sync_github(conn, runner=...)` accepts any
 `callable(args, input) -> stdout`.

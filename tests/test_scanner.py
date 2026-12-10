@@ -2,6 +2,7 @@ import datetime as dt, json, tempfile, unittest
 import urllib.error, urllib.request
 from pathlib import Path
 from unittest import mock
+import _home  # noqa: F401  isolates FACTORY_HOME; must precede factory imports
 from factory import scanner as factory  # these tests predate the package split; the scout lives in factory.scanner
 
 REPO = {"full_name": "a/b", "html_url": "https://github.com/a/b", "clone_url": "https://github.com/a/b.git",

@@ -18,15 +18,15 @@ an `AGENTS.md` for coding agents, a `template.toml` manifest and a CI workflow t
 ## Create a project
 
 ```sh
-python factory_templates.py list
-python factory_templates.py new api-fastapi --name billing-api --customer acme --description "Invoices API"
+factory templates list
+factory new api-fastapi --name billing-api --customer acme --description "Invoices API"
 # -> projects/acme/billing-api/  +  .github/workflows/acme-billing-api.yml
 ```
 
 From Python:
 
 ```python
-import factory_templates as ft
+from factory import templates as ft
 path = ft.scaffold("mcp-ts", "projects/acme/crm-tools", {"name": "crm-tools", "customer": "acme"})
 ```
 
@@ -53,9 +53,9 @@ expressions, JSX) is left alone.
 ## Verify templates
 
 ```sh
-python factory_templates.py verify all      # scaffold each into a temp dir, run install + build + test
-python factory_templates.py verify mcp-ts --keep
-python -m pytest -q test_factory_templates.py
+factory templates verify all      # scaffold each into a temp dir, run install + build + test
+factory templates verify mcp-ts --keep
+python -m unittest discover -s tests -p test_templates.py
 ```
 
 The `templates` workflow runs the same checks on every PR that touches `templates/`.

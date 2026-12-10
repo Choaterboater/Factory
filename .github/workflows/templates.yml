@@ -4,14 +4,16 @@ on:
     paths:
       - "templates/**"
       - "factory_templates.py"
-      - "test_factory_templates.py"
+      - "factory/templates.py"
+      - "tests/test_templates.py"
       - ".github/workflows/templates.yml"
   push:
     branches: [main]
     paths:
       - "templates/**"
       - "factory_templates.py"
-      - "test_factory_templates.py"
+      - "factory/templates.py"
+      - "tests/test_templates.py"
       - ".github/workflows/templates.yml"
   workflow_dispatch:
 permissions:
@@ -28,9 +30,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Scaffolder unit tests
-        run: python -m unittest -v test_factory_templates
+        run: python -m unittest discover -s tests -p test_templates.py -v
       - name: List templates
-        run: python factory_templates.py list
+        run: python -m factory templates list
 
   verify:
     needs: scaffolder
@@ -66,4 +68,4 @@ jobs:
         with:
           node-version: lts/*
       - name: Scaffold + install + build + test
-        run: python factory_templates.py verify ${{ matrix.kind }}
+        run: python -m factory templates verify ${{ matrix.kind }}

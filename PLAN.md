@@ -17,7 +17,7 @@ Patterns borrowed (see [docs/research/](docs/research/)):
 | Layer | Scope | Status |
 |---|---|---|
 | A. Core | `factory/` package, SQLite data layer, engine registry + fallback, named agents, prompt builder, SVG icons, CLI, research notes | this PR |
-| B. Templates + CRM | 8 golden-path templates (web app, Electron, FastAPI, Node API, MCP TS/Py, PowerShell, Python CLI). CRM: customers, contacts, projects, requests, time and invoices synced to GitHub issues | CRM done (`factory_crm.py`, `crm_*` tables in the same `factory.db`, [docs/crm.md](docs/crm.md)); templates next |
+| B. Templates + CRM | 8 golden-path templates (web app, Electron, FastAPI, Node API, MCP TS/Py, PowerShell, Python CLI). CRM: customers, contacts, projects, requests, time and invoices synced to GitHub issues | Done in #8 (CRM) and #9 (templates); this PR moves them into the package as `factory.crm` (`factory crm ...`, `crm_*` tables in the same `factory.db`, [docs/crm.md](docs/crm.md)) and `factory.templates` (`factory templates list\|verify`, `factory new`), with root shims kept |
 | C. Autonomy + UI | Daemon (heartbeats, cron, task queue, git-worktree dispatch, PR + auto-merge); learning loop (reflection → MEMORY.md, skill promotion, scorecards); FastAPI + htmx + SSE dashboard; e2e demo. Ports PR #1's `loop.py` assembly line, `research.py`, `github.py` and GUI ideas | after B |
 
 ## Layer A design
@@ -31,9 +31,11 @@ Patterns borrowed (see [docs/research/](docs/research/)):
   - `icons` (SVG avatars)
   - `runner` (run an agent: prompt → engine chain → runs rows → status/spend)
   - `scanner` (the original repo scout, unchanged behavior)
+  - `crm` and `templates` (layer B, moved in from the root; `factory crm`, `factory templates`, `factory new`)
   - `cli`
 
-  `factory.py` is a shim, so `python factory.py ...` keeps working.
+  `factory.py`, `factory_crm.py` and `factory_templates.py` are shims, so the old root commands keep working.
+  Tests import `tests/_home.py` first so they run against a temp FACTORY_HOME.
 - **Database** `factory.db`:
   - Migration 1 creates `agents`, `tasks` and `runs`.
   - Later layers call `db.register_migration(version, name, sql)`: CRM uses 100+, scheduling 200+.

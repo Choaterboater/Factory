@@ -2,6 +2,7 @@ import tempfile, unittest
 from pathlib import Path
 from unittest import mock
 
+import _home  # noqa: F401  isolates FACTORY_HOME; must precede factory imports
 from factory import db
 from factory.engines import EngineResult
 
