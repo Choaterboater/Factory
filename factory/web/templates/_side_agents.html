@@ -1,0 +1,10 @@
+{% for a in agents %}
+<a href="/agents/{{ a.slug }}" class="side-agent{{ ' on' if current == a.slug }}"{% if current == a.slug %} aria-current="page"{% endif %}
+   title="{{ a.name }} · {{ STATUS_LABEL.get(a.status, a.status) }}{% if a.detail %} — {{ a.detail }}{% endif %}">
+  <span class="sa-av"><img src="/agents/{{ a.slug }}/icon.svg" width="20" height="20" alt=""><i class="sdot sd-{{ a.status }}"></i></span>
+  <span class="sa-name">{{ a.name }}</span>
+  {% if a.unread %}<b class="unread" aria-label="{{ a.unread }} unread">{{ a.unread }}</b>{% endif %}
+</a>
+{% else %}
+<span class="side-label">No agents yet</span>
+{% endfor %}

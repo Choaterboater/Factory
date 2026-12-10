@@ -69,7 +69,43 @@
     });
   }
 
+  // Polled chat threads and live transcripts are re-rendered every couple of seconds. Keep each one pinned to the
+  // bottom while the reader is at the bottom, and keep their place when they've scrolled up to read.
+  var scrollState = {};
+  var forceBottom = false;
+  function atBottom(el) { return el.scrollTop + el.clientHeight >= el.scrollHeight - 40; }
+  document.addEventListener("htmx:beforeSwap", function () {
+    document.querySelectorAll("[data-stick][id]").forEach(function (el) {
+      scrollState[el.id] = { stick: atBottom(el), top: el.scrollTop };
+    });
+  });
+  document.addEventListener("htmx:afterSettle", function () {
+    document.querySelectorAll("[data-stick][id]").forEach(function (el) {
+      var s = scrollState[el.id];
+      if (forceBottom || !s || s.stick) el.scrollTop = el.scrollHeight;
+      else el.scrollTop = s.top;
+    });
+    forceBottom = false;
+  });
+
+  function composer(form) {
+    var ta = form.querySelector("textarea");
+    var grow = function () { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 220) + "px"; };
+    ta.addEventListener("input", grow);
+    ta.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+        ev.preventDefault();
+        if (ta.value.trim()) form.requestSubmit();
+      }
+    });
+    form.addEventListener("submit", function () { forceBottom = true; });
+    form.addEventListener("htmx:afterRequest", function () { grow(); ta.focus(); });
+    ta.focus();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-stick]").forEach(function (el) { el.scrollTop = el.scrollHeight; });
+    document.querySelectorAll("form.composer").forEach(composer);
     document.querySelectorAll(".log[data-sse]").forEach(function (box) {
       box.scrollTop = box.scrollHeight;
       stream(box);

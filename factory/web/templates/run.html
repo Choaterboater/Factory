@@ -13,7 +13,8 @@
 </div>
 {% if r.cwd %}<p class="muted small">in <span class="mono">{{ r.cwd }}</span></p>{% endif %}
 {% if r.error %}<h2>Error</h2><pre class="panel prose" style="color:var(--bad)">{{ r.error }}</pre>{% endif %}
-<h2>Output</h2>
-<pre class="panel prose" style="max-height:60vh">{{ r.output or '(no output)' }}</pre>
+{% with r=now.r, rows=now.rows, lines=now.lines %}{% include "_live.html" %}{% endwith %}
+<details class="panel" style="margin-top:16px" {{ 'open' if r.status != 'running' and not now.rows }}><summary>Final output</summary>
+<pre class="prose" style="max-height:60vh;margin-top:8px">{{ r.output or '(no output yet)' }}</pre></details>
 <details class="panel" style="margin-top:16px"><summary>Prompt</summary><pre class="prose" style="margin-top:8px">{{ r.prompt }}</pre></details>
 {% endblock %}

@@ -6,6 +6,7 @@
     "codex": {"builtin": true},
     "copilot": {"builtin": true},
     "claude-managed": {"builtin": true, "roles": ["builder"], "needs": "agent.json"},
+    "qwen-local": {"cmd": ["copilot", "-p", "{prompt}", "--allow-all-tools", "--allow-all", "--no-ask-user", "-s"], "model_flag": "--model", "default_model": "local/qwen4-35b-a3b", "effort_flag": "--reasoning-effort", "_comment": "Qwen 4 on your own GPU: Copilot CLI with the 'local' provider (~/.copilot/providers.json) pointing at the OpenAI-compatible server on 127.0.0.1:8090. Free but slow; not in the fallback order - pick it per agent."},
     "gemini": {"cmd": ["gemini", "--yolo", "-p", "{prompt}"], "model_flag": "--model"},
     "qwen-code": {"cmd": ["qwen", "--yolo", "-p", "{prompt}"], "model_flag": "--model"},
     "cursor-agent": {"cmd": ["cursor-agent", "-p", "--force", "{prompt}"], "model_flag": "--model"},

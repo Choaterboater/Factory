@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 from .. import config
-from .base import MISSING, Engine, EngineResult
+from .base import MISSING, Engine, EngineResult, LiveLog
 
 OUT = "/mnt/session/outputs"
 BETAS = ["managed-agents-2026-04-01"]
@@ -96,7 +96,15 @@ class ManagedEngine(Engine):
             return True
         return importlib.util.find_spec("anthropic") is not None
 
-    def run(self, prompt, cwd=None, model=None, timeout=None, env=None) -> EngineResult:
+    def run(self, prompt, cwd=None, model=None, timeout=None, env=None, log=None) -> EngineResult:
+        live = LiveLog(log, self) if log else None
+        try:
+            return self._run(prompt, cwd, model, timeout, live)
+        finally:
+            if live:
+                live.close()
+
+    def _run(self, prompt, cwd, model, timeout, live) -> EngineResult:
         cwd = Path(cwd or os.getcwd())
         started = time.monotonic()
         if not self.available():
@@ -118,7 +126,7 @@ class ManagedEngine(Engine):
         )
         outcome = {"type": "user.define_outcome", "description": prompt,
                    "rubric": {"type": "text", "content": RUBRIC}, "max_iterations": self.rounds}
-        result, log, stop = self._stream(client, session.id, outcome, started, timeout)
+        result, log, stop = self._stream(client, session.id, outcome, started, timeout, _Tee(live))
         saved = download(client, session.id, cwd / ".factory" / "managed" / session.id, cwd)
         log.append(f"== result: {result or 'no check ran'}; saved: {', '.join(saved) or 'nothing'}")
         timed_out = stop == "timeout"
@@ -128,8 +136,9 @@ class ManagedEngine(Engine):
                             None, error="" if result == "satisfied" else f"grader result: {result}; stop: {stop}",
                             timed_out=timed_out, command=["claude-managed", session.id])
 
-    def _stream(self, client, session_id, outcome, started, timeout):
-        result, log, stop = None, [], "end"
+    def _stream(self, client, session_id, outcome, started, timeout, log=None):
+        result, stop = None, "end"
+        log = [] if log is None else log
         with client.beta.sessions.events.stream(session_id=session_id) as stream:
             client.beta.sessions.events.send(session_id=session_id, events=[outcome])  # stream first, then send
             for ev in stream:
@@ -151,6 +160,19 @@ class ManagedEngine(Engine):
                 elif ev.type == "session.status_terminated":
                     return result, log, "terminated"
         return result, log, stop
+
+
+class _Tee(list):
+    """The session transcript list, mirrored line by line into the run's live log."""
+
+    def __init__(self, live):
+        super().__init__()
+        self.live = live
+
+    def append(self, text):
+        super().append(text)
+        if self.live:
+            self.live.note(text)
 
 
 def download(client, session_id, dest: Path, app_dir: Path) -> list[str]:

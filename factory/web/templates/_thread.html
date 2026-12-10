@@ -1,0 +1,24 @@
+{# The operator <-> agent chat. Re-rendered by polling; the script keeps the scroll pinned to the bottom. #}
+{% for msg in msgs %}
+{% if msg.sender == 'you' %}
+<div class="msg me"><div class="bubble">{{ msg.body }}</div><time title="{{ msg.created_at }}">{{ msg.created_at|ago }}</time></div>
+{% else %}
+<div class="msg them">
+  <img class="av" src="/agents/{{ slug }}/icon.svg" width="30" height="30" alt="">
+  <div><div class="bubble">{{ msg.body }}</div><time title="{{ msg.created_at }}">{{ msg.created_at|ago }}{% if msg.task_id %} · <a href="/tasks/{{ msg.task_id }}">#{{ msg.task_id }}</a>{% endif %}</time></div>
+</div>
+{% endif %}
+{% else %}
+<div class="chat-empty">
+  <p>Say hi, ask what it's working on, give it a job, or tell it how to work from now on.</p>
+  <p class="dim small">It can change its own persona, memory, skills and settings, and hand work to teammates.</p>
+</div>
+{% endfor %}
+{% if typing %}
+<div class="msg them typing">
+  <img class="av" src="/agents/{{ slug }}/icon.svg" width="30" height="30" alt="">
+  <div><div class="bubble"><span class="dots" aria-label="typing"><i></i><i></i><i></i></span>
+    <span class="doing">{% if typing.doing %}{{ typing.doing[:160] }}{% elif typing.status == 'queued' %}Waiting for a free worker…{% else %}Thinking…{% endif %}</span></div>
+    {% if typing.run %}<time><a href="/runs/{{ typing.run }}">watch run #{{ typing.run }}</a></time>{% endif %}</div>
+</div>
+{% endif %}

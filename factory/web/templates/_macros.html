@@ -26,7 +26,7 @@
     {% if icons and t.agent %}<img class="av" src="/agents/{{ t.agent }}/icon.svg" width="22" height="22" alt="">{% endif %}
     <span class="tid">#{{ t.id }}</span>
     {% if t.meta_d.kind == 'goal' %}<span class="badge b-goal">goal</span>{% elif t.meta_d.kind and t.meta_d.kind != 'task' %}<span class="badge">{{ t.meta_d.kind }}</span>{% endif %}
-    {% if t.priority %}<span class="prio">p{{ t.priority }}</span>{% endif %}
+    {% if t.priority %}<span class="prio p-{{ t.priority|prio|lower }}" title="priority {{ t.priority }}">{{ 'Chat' if t.meta_d.kind == 'chat' else t.priority|prio }}</span>{% endif %}
   </div>
   <div class="ttl">{{ t.title }}</div>
   {% if t.steps %}<div class="steps">{% for s in t.steps[-8:] %}<span class="dot st-{{ s.status }}" title="{{ s.title }} · {{ s.status }}"></span>{% endfor %}</div>{% endif %}

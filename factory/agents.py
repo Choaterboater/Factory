@@ -52,6 +52,7 @@ class Agent:
     roles: list = field(default_factory=list)      # pipeline roles: researcher, planner, builder, tester...
     customers: list = field(default_factory=list)  # CRM customer slugs this agent is dedicated to
     fallback: list | None = None  # engines to try after `engine` fails; None = harnesses.json order
+    effort: str = ""  # reasoning effort: low|medium|high|xhigh|max ("" = the engine's default)
     config: dict = field(default_factory=dict)
     persona: str = ""
     memory: str = ""
@@ -123,7 +124,8 @@ def load_agent(slug: str, root=None) -> Agent:
                  engine=cfg.get("engine", "claude"), model=cfg.get("model") or None, schedule=cfg.get("schedule", ""),
                  budget_usd_month=cfg.get("budget_usd_month"), reports_to=cfg.get("reports_to", ""),
                  specialties=list(cfg.get("specialties") or []), roles=list(cfg.get("roles") or []),
-                 customers=customer_slugs(cfg.get("customers")), fallback=cfg.get("fallback"), config=cfg, persona=read("AGENT.md"),
+                 customers=customer_slugs(cfg.get("customers")), fallback=cfg.get("fallback"),
+                 effort=str(cfg.get("effort") or ""), config=cfg, persona=read("AGENT.md"),
                  memory=read("MEMORY.md"), skills=_with_shared(load_skills(path / "skills")))
 
 
@@ -242,8 +244,18 @@ def relevant_skills(agent: Agent, task: str, k: int = 3) -> list[Skill]:
     return [s for sc, s in scored if s.always or sc > 0][:k]
 
 
+COLLAB_HOWTO = (
+    "# Working with the team\n"
+    "To hand work to a teammate, put a line in your reply (at the start of the line):\n"
+    "    @delegate <agent>: <what they should do, with everything they need to know>\n"
+    "Use `@delegate any: ...` to let the factory pick the best agent. Their result comes back to your inbox.\n"
+    "To tell a teammate something without giving them a task:\n"
+    "    @message <agent>: <text>\n"
+    "These lines are the only way to reach teammates - don't write files for them or try other channels.")
+
+
 def build_prompt(agent: Agent, task: str, context: str = "", roster: list | None = None,
-                 project: str | None = None) -> str:
+                 project: str | None = None, inbox: list | None = None, chat: bool = False) -> str:
     """Persona + top memory + relevant skills + team + task + context, in that order."""
     parts = [f"You are {agent.name}, the {agent.role} of a software factory of named AI specialists. "
              "You have full access to this machine: run any command, edit any file, install what you need, "
@@ -267,13 +279,20 @@ def build_prompt(agent: Agent, task: str, context: str = "", roster: list | None
     if roster:
         team = [f"- {a.name} ({a.slug}): {a.role}; {', '.join(a.specialties[:6])}" for a in roster if a.slug != agent.slug]
         parts.append("# Team (hand off work outside your specialties)\n" + "\n".join(team))
+        parts.append(COLLAB_HOWTO)
+    if inbox:
+        names = {a.slug: a.name for a in roster or []}
+        parts.append("# Inbox (messages from teammates since your last run)\n" + "\n".join(
+            f"- From {names.get(m['sender'], m['sender'])}"
+            + (f" (task #{m['task_id']})" if m.get("task_id") else "") + f": {m['body'].strip()}" for m in inbox))
     if project:
         parts.append(f"# Project\nWork in {project} (projects/<customer>/<project>/ in the factory repo).")
     parts.append("# Task\n" + task.strip())
     if context.strip():
         parts.append("# Context\n" + context.strip())
-    parts.append("# When you finish\nEnd your reply with a `## Reflection` section: 1-3 bullets of lessons worth "
-                 "remembering next time (what worked, what to avoid). Keep them specific and reusable.")
+    if not chat:
+        parts.append("# When you finish\nEnd your reply with a `## Reflection` section: 1-3 bullets of lessons worth "
+                     "remembering next time (what worked, what to avoid). Keep them specific and reusable.")
     return "\n\n".join(parts) + "\n"
 
 
@@ -315,7 +334,7 @@ def skill_md(name, description, body, tags=()) -> str:
 
 def new_agent(name, role, specialties=(), job="", style="", engine="claude", model="opus", schedule="",
               budget_usd_month=None, reports_to="atlas", emblem="", slug=None, root=None, skills=(),
-              overwrite=False, roles=(), fallback=None, customers=()) -> Agent:
+              overwrite=False, roles=(), fallback=None, customers=(), effort="") -> Agent:
     slug = slug or slugify(name)
     if not SLUG.match(slug):
         raise ValueError(f"invalid agent slug {slug!r}")
@@ -323,7 +342,8 @@ def new_agent(name, role, specialties=(), job="", style="", engine="claude", mod
     if (path / "agent.toml").exists() and not overwrite:
         raise FileExistsError(f"agent {slug!r} already exists at {path}")
     (path / "skills").mkdir(parents=True, exist_ok=True)
-    cfg = {"name": name, "role": role, "engine": engine, "model": model, "schedule": schedule,
+    cfg = {"name": name, "role": role, "engine": engine, "model": model, "effort": effort or None,
+           "schedule": schedule,
            "heartbeat_minutes": 60, "budget_usd_month": budget_usd_month, "reports_to": reports_to,
            "specialties": list(specialties), "roles": list(roles), "customers": customer_slugs(customers),
            "fallback": None if fallback is None else list(fallback),
@@ -361,7 +381,8 @@ def seed(root=None, overwrite=False) -> list[str]:
     return made
 
 
-EDITABLE = ("role", "engine", "model", "schedule", "budget_usd_month", "reports_to", "specialties", "roles",
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+EDITABLE = ("role", "engine", "model", "effort", "schedule", "budget_usd_month", "reports_to", "specialties", "roles",
             "fallback", "heartbeat_minutes", "cron_job", "cron_prompt", "customers")
 
 
@@ -377,6 +398,10 @@ def update_agent(slug: str, *, persona: str | None = None, memory: str | None = 
         cron.parse(fields["schedule"])
     if "customers" in fields:
         fields["customers"] = customer_slugs(fields["customers"])
+    if "effort" in fields:
+        fields["effort"] = (fields["effort"] or "").strip().lower().replace("default", "") or None
+        if fields["effort"] and fields["effort"] not in EFFORTS:
+            raise ValueError(f"effort must be one of {', '.join(EFFORTS)}")
     cfg = dict(agent.config, **fields)
     (agent.path / "agent.toml").write_text(dump_toml(cfg), encoding="utf-8")
     if persona is not None:

@@ -1,0 +1,18 @@
+{# One run's live transcript. Polls itself every 2s while the run is going, then settles. #}
+{% if r %}
+<section class="live{{ ' is-running' if r.status == 'running' }}" id="live-{{ r.id }}"
+  {% if r.status == 'running' %}hx-get="/runs/{{ r.id }}/live?lines={{ lines or 300 }}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <header class="live-head">
+    {% if r.status == 'running' %}<span class="pulse" aria-hidden="true"></span>{% endif %}
+    <a class="link" href="/runs/{{ r.id }}">Run #{{ r.id }}</a>
+    <span class="badge b-{{ r.status }}">{{ r.status }}</span>
+    <span class="mono dim">{{ r.engine }}/{{ r.model or '-' }}</span>
+    {% if r.task_id %}<a class="dim" href="/tasks/{{ r.task_id }}">task #{{ r.task_id }}</a>{% endif %}
+    <span class="dim grow-r">{{ r.started_at|ago }}{% if r.duration_secs %} · {{ r.duration_secs|round(1) }}s{% endif %}</span>
+  </header>
+  <div class="live-body" data-stick id="live-body-{{ r.id }}">
+    {% for x in rows %}<div class="lr k-{{ x.kind }}"><time>{{ x.ts }}</time><span>{{ x.text }}</span></div>
+    {% else %}<div class="lr k-meta"><time></time><span>{{ 'Starting… the first lines appear as soon as the engine speaks.' if r.status == 'running' else 'No live transcript was recorded for this run.' }}</span></div>{% endfor %}
+  </div>
+</section>
+{% endif %}

@@ -74,7 +74,8 @@ def cmd_agents_new(a):
         ag = agents.new_agent(a.name, a.role, [s.strip() for s in (a.specialties or "").split(",") if s.strip()],
                               job=a.job or "", engine=a.engine, model=a.model, schedule=a.schedule or "",
                               budget_usd_month=a.budget, reports_to=a.reports_to, emblem=a.emblem or "",
-                              roles=[r.strip() for r in (a.roles or "").split(",") if r.strip()], customers=customers)
+                              roles=[r.strip() for r in (a.roles or "").split(",") if r.strip()], customers=customers,
+                              effort=a.effort or "")
         agents.sync_db(conn)
     print(f"created {ag.name} at {ag.path} (icon {ag.icon_path.name})"
           + (f", dedicated to {', '.join(ag.customers)}" if ag.customers else ""))
@@ -226,6 +227,70 @@ def cmd_status(a):
             print(f"  {r['name']:<10} {r.get('status') or 'idle':<9} {(r.get('status_detail') or '')[:80]}")
 
 
+def cmd_chat(a):
+    """Talk to an agent: queues a chat turn (the daemon answers it); --wait prints the reply."""
+    import time
+    from . import collab, state
+    ag = agents.find_agent(a.name)
+    with closing(state.open_db()) as conn:
+        agents.sync_db(conn)
+        if not a.text:
+            for m in collab.thread(conn, ag.slug, limit=a.limit):
+                if collab.YOU in (m["sender"], m["recipient"]) and m["kind"] == "chat":
+                    who = "you" if m["sender"] == collab.YOU else ag.name
+                    print(f"[{m['created_at'][:16]}] {who}: {m['body']}\n")
+            return 0
+        mid, tid = collab.chat(conn, ag.slug, " ".join(a.text))
+        print(f"sent to {ag.name} (chat task #{tid})", file=sys.stderr)
+        if not a.wait:
+            return 0
+        deadline = time.monotonic() + a.wait
+        while time.monotonic() < deadline:
+            r = conn.execute("SELECT * FROM messages WHERE sender = ? AND recipient = ? AND id > ? AND kind = 'chat' "
+                             "ORDER BY id LIMIT 1", (ag.slug, collab.YOU, mid)).fetchone()
+            if r:
+                collab.mark_read(conn, [r["id"]])
+                print(r["body"])
+                return 0
+            time.sleep(2)
+    print(f"no reply within {a.wait:.0f}s (is `factory daemon` running?)", file=sys.stderr)
+    return 1
+
+
+def cmd_inbox(a):
+    from . import collab, state
+    who = collab.YOU if a.name in ("you", "me") else agents.find_agent(a.name).slug
+    with closing(state.open_db()) as conn:
+        rows = (collab.thread(conn, who, limit=a.limit) if a.all else collab.inbox(conn, who))
+        rows = [m for m in rows if m["recipient"] == who]
+        for m in rows:
+            mark = " " if m.get("read_at") else "*"
+            print(f"{mark}#{m['id']:<5} {m['created_at'][:16]} {m['kind']:<8} from {m['sender']:<10} "
+                  f"{' '.join(m['body'].split())[:140]}")
+        if not rows:
+            print("inbox empty")
+
+
+def cmd_msg(a):
+    from . import collab, state
+    to = agents.find_agent(a.name)
+    sender = collab.YOU if a.sender in ("you", "me") else agents.find_agent(a.sender).slug
+    with closing(state.open_db()) as conn:
+        mid = collab.send(conn, sender, to.slug, " ".join(a.text))
+    print(f"message #{mid} left in {to.name}'s inbox (read on its next run)")
+
+
+def cmd_agents_set(a):
+    from . import state
+    fields = {k: v for k, v in (("effort", a.effort), ("model", a.model), ("engine", a.engine)) if v is not None}
+    if not fields:
+        print("nothing to change (use --effort/--model/--engine)")
+        return 1
+    with closing(state.open_db()) as conn:
+        ag = agents.update_agent(agents.find_agent(a.name).slug, conn=conn, **fields)
+    print(f"{ag.name}: engine {ag.engine}, model {ag.model or '-'}, effort {ag.effort or 'default'}")
+
+
 def build_parser():
     ap = argparse.ArgumentParser(prog="factory", description="Software factory: named AI specialist agents plus a "
                                  "trending-repo scout. Data lives under FACTORY_HOME.")
@@ -254,6 +319,16 @@ def build_parser():
     s = sub.add_parser("ideas", help="list ideas, or file one: factory ideas some idea text")
     s.add_argument("text", nargs="*"); s.add_argument("--status"); s.set_defaults(fn=cmd_ideas)
     sub.add_parser("status", help="daemon heartbeat, queue and live agent status").set_defaults(fn=cmd_status)
+    s = sub.add_parser("chat", help="chat with an agent (no text: show the conversation)")
+    s.add_argument("name"); s.add_argument("text", nargs="*")
+    s.add_argument("--wait", type=float, nargs="?", const=600, default=0, help="wait for the reply (seconds)")
+    s.add_argument("--limit", type=int, default=30); s.set_defaults(fn=cmd_chat)
+    s = sub.add_parser("inbox", help="an agent's unread messages ('you' for replies to you)")
+    s.add_argument("name"); s.add_argument("--all", action="store_true"); s.add_argument("--limit", type=int, default=40)
+    s.set_defaults(fn=cmd_inbox)
+    s = sub.add_parser("msg", help="leave a message in an agent's inbox")
+    s.add_argument("name"); s.add_argument("text", nargs="+"); s.add_argument("--from", dest="sender", default="you")
+    s.set_defaults(fn=cmd_msg)
     s = sub.add_parser("engines", help="show the engine registry and fallback order (harnesses.json)")
     s.add_argument("engines_cmd", nargs="?", choices=["list", "setup-managed"], default="list",
                    help="setup-managed: create the Claude Managed Agent sandbox (needs anthropic)")
@@ -267,6 +342,7 @@ def build_parser():
     s = ag.add_parser("new"); s.add_argument("name"); s.add_argument("--role", required=True)
     s.add_argument("--specialties", help="comma-separated"); s.add_argument("--job")
     s.add_argument("--engine", default="claude"); s.add_argument("--model", default="opus")
+    s.add_argument("--effort", choices=agents.EFFORTS, help="reasoning effort (default: the engine's own)")
     s.add_argument("--schedule", help="cron expression for the daemon"); s.add_argument("--budget", type=float)
     s.add_argument("--reports-to", default="atlas"); s.add_argument("--emblem")
     s.add_argument("--roles", help="comma-separated pipeline roles (builder, reviewer, fixer...)")
@@ -274,6 +350,10 @@ def build_parser():
                    help="dedicate the agent to a CRM customer (repeatable or comma-separated); it gets that "
                         "customer's work first and its scheduled check-ins review that customer's CRM")
     s.set_defaults(fn=cmd_agents_new)
+    s = ag.add_parser("set", help="change an agent's engine, model or effort")
+    s.add_argument("name"); s.add_argument("--engine"); s.add_argument("--model")
+    s.add_argument("--effort", choices=[*agents.EFFORTS, "default"])
+    s.set_defaults(fn=cmd_agents_set)
     for name, text in (("assign", "dedicate an agent to CRM customers"), ("unassign", "remove customers from an agent")):
         s = ag.add_parser(name, help=text); s.add_argument("name"); s.add_argument("customers", nargs="+")
         s.set_defaults(fn=cmd_agents_assign)

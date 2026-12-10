@@ -21,7 +21,7 @@
         <option value="task">Single task for one agent</option>
       </select>
     </label>
-    <label>Priority<input name="priority" type="number" value="5"></label>
+    <label>Priority{% include "_priority_select.html" %}</label>
   </div>
   <label>Title<input name="title" required placeholder="e.g. CLI that renames photos by EXIF date"></label>
   <label>Details<textarea name="body" placeholder="Acceptance criteria, links, constraints"></textarea></label>

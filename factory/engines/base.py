@@ -7,8 +7,10 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 MISSING = 127  # exit code reported when the engine's CLI is not installed
 
@@ -65,12 +67,23 @@ class Engine:
         """CLI arguments after the executable. Include the prompt only when prompt_via_stdin is False."""
         raise NotImplementedError
 
+    def effort_args(self, effort: str | None) -> list:
+        """CLI arguments selecting reasoning effort (low|medium|high|xhigh|max); [] when unsupported."""
+        return []
+
     def parse(self, stdout: str, stderr: str) -> tuple[str, dict, float | None]:
         """Return (output text, usage dict, cost in USD or None)."""
         return stdout.strip(), {}, None
 
+    def activity(self, line: str, stream: str = "stdout") -> str | None:
+        """Turn one raw output line into a human-readable live-log line (None hides it). Engines
+        with structured streams (claude stream-json) override this."""
+        line = line.rstrip()
+        return line if line.strip() else None
+
     def run(self, prompt: str, cwd: str | os.PathLike | None = None, model: str | None = None,
-            timeout: float | None = None, env: dict | None = None) -> EngineResult:
+            timeout: float | None = None, env: dict | None = None,
+            log: str | os.PathLike | None = None, effort: str | None = None) -> EngineResult:
         model = model or self.default_model
         cwd = str(cwd or os.getcwd())
         exe = self.executable()
@@ -79,10 +92,27 @@ class Engine:
                                 error=f"{self.binary} CLI not found on PATH; install it or pick another engine")
         if not self.prompt_via_stdin and len(prompt) > self.max_arg_prompt:
             prompt = _prompt_file(prompt, cwd)
-        args = [*self.command(prompt, model, cwd), *self.extra_args]
+        args = self.command(prompt, model, cwd)
+        eff = self.effort_args(effort) if effort else []
+        if args and args[-1] == "-":  # keep the stdin marker last
+            args = [*args[:-1], *eff, "-"]
+        else:
+            args = [*args, *eff]
+        args += self.extra_args
         stdin = prompt if self.prompt_via_stdin else None
         started = time.monotonic()
-        code, out, err, timed_out = run_process([exe, *args], cwd, stdin, timeout, {**os.environ, **(env or {})})
+        live = LiveLog(log, self) if log else None
+        try:
+            if live:
+                live.note(f"$ {self.binary} " + " ".join("<prompt>" if a == prompt else a for a in args)[:300])
+            code, out, err, timed_out = run_process([exe, *args], cwd, stdin, timeout, {**os.environ, **(env or {})},
+                                                    on_line=live.line if live else None)
+            if live:
+                live.note(f"■ exit {code}" + (" (timed out)" if timed_out else "")
+                          + f" after {time.monotonic() - started:.0f}s")
+        finally:
+            if live:
+                live.close()
         text, usage, cost = self.parse(out, err)
         return EngineResult(self.name, model, code, text, round(time.monotonic() - started, 2), usage, cost,
                             error=(f"timeout after {timeout}s\n" if timed_out else "") + _tail(err),
@@ -103,19 +133,81 @@ def _prompt_file(prompt: str, cwd: str) -> str:
     return f"Your full instructions are in {path}. Read that file first and follow it exactly."
 
 
-def run_process(cmd: list, cwd: str, stdin: str | None, timeout: float | None, env: dict):
-    """Run cmd, return (exit code, stdout, stderr, timed_out). On timeout the whole process tree is
-    killed (npm .cmd shims spawn node children that would otherwise keep running)."""
+class LiveLog:
+    """Append-only, flushed-per-line transcript of a running engine, read by the dashboard while the
+    run is in flight. Lines are "HH:MM:SS <text>"."""
+
+    def __init__(self, path, engine: Engine):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.engine = engine
+        self.lock = threading.Lock()
+        self.f = open(self.path, "a", encoding="utf-8", errors="replace")
+
+    def note(self, text: str):
+        with self.lock:
+            if self.f.closed:
+                return
+            for part in str(text).splitlines() or [""]:
+                self.f.write(f"{time.strftime('%H:%M:%S')} {part}\n")
+            self.f.flush()
+
+    def line(self, stream: str, raw: str):
+        try:
+            text = self.engine.activity(raw, stream)
+        except Exception:  # a formatter bug must never kill the run
+            text = raw.rstrip()
+        if text:
+            self.note(text)
+
+    def close(self):
+        with self.lock:
+            self.f.close()
+
+
+def run_process(cmd: list, cwd: str, stdin: str | None, timeout: float | None, env: dict, on_line=None):
+    """Run cmd, return (exit code, stdout, stderr, timed_out). Output is read line by line so
+    `on_line(stream, line)` can follow the run live. On timeout the whole process tree is killed (npm
+    .cmd shims spawn node children that would otherwise keep running)."""
     kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform == "win32" else {"start_new_session": True}
     p = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                          text=True, encoding="utf-8", errors="replace", **kw)
+    chunks = {"stdout": [], "stderr": []}
+
+    def pump(stream, name):
+        for line in iter(stream.readline, ""):
+            chunks[name].append(line)
+            if on_line:
+                try:
+                    on_line(name, line)
+                except Exception:
+                    pass
+        stream.close()
+
+    def feed():
+        try:
+            if stdin:
+                p.stdin.write(stdin)
+            p.stdin.close()
+        except (OSError, ValueError):
+            pass
+
+    threads = [threading.Thread(target=pump, args=(p.stdout, "stdout"), daemon=True),
+               threading.Thread(target=pump, args=(p.stderr, "stderr"), daemon=True),
+               threading.Thread(target=feed, daemon=True)]
+    for t in threads:
+        t.start()
+    timed_out = False
     try:
-        out, err = p.communicate(stdin, timeout=timeout)
-        return p.returncode, out or "", err or "", False
+        p.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
+        timed_out = True
         _kill_tree(p)
-        out, err = p.communicate()
-        return (p.returncode if p.returncode is not None else -9), out or "", err or "", True
+        p.wait()
+    for t in threads:
+        t.join(timeout=10)
+    code = p.returncode if p.returncode is not None else -9
+    return code, "".join(chunks["stdout"]), "".join(chunks["stderr"]), timed_out
 
 
 def _kill_tree(p: subprocess.Popen):

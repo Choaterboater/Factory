@@ -17,10 +17,12 @@
     <label>Name<input name="name" required placeholder="e.g. Nova"></label>
     <label>Role<input name="role" required placeholder="e.g. Data pipelines engineer"></label>
     <label>Engine<select name="engine">{% for e in engines %}<option {{ 'selected' if e.name == 'claude' }}>{{ e.name }}</option>{% endfor %}</select></label>
-    <label>Model<input name="model" value="opus"></label>
+    <label>Model<input name="model" list="model-list" value="opus"></label>
+    <label>Effort<select name="effort"><option value="">default</option>{% for e in EFFORTS %}<option>{{ e }}</option>{% endfor %}</select></label>
     <label>Schedule (cron)<input name="schedule" placeholder="e.g. 0 9 * * 1-5"></label>
     <label>Pipeline roles<input name="roles" placeholder="builder, reviewer…"></label>
   </div>
+  {% include "_model_list.html" %}
   <label>Specialties (comma separated)<input name="specialties" placeholder="etl, airflow, duckdb"></label>
   <label>Dedicated to customers (comma separated slugs, blank = works for everyone)<input name="customers" list="customer-slugs" placeholder="{{ customers[0].slug if customers else 'acme' }}"></label>
   <datalist id="customer-slugs">{% for c in customers %}<option value="{{ c.slug }}">{{ c.name }}</option>{% endfor %}</datalist>

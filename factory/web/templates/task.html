@@ -6,7 +6,7 @@
     {% if t.agent %}{{ m.av(t.agent, 56) }}{% endif %}
     <div>
       <h1>#{{ t.id }} {{ t.title }}</h1>
-      <div class="row small">{{ m.badge(t.status) }}{% if meta.kind %}<span class="badge">{{ meta.kind }}</span>{% endif %}<span class="muted">p{{ t.priority }} · from {{ t.source }} · created {{ t.created_at|ago }} · updated {{ t.updated_at|ago }}</span></div>
+      <div class="row small">{{ m.badge(t.status) }}{% if meta.kind %}<span class="badge">{{ meta.kind }}</span>{% endif %}<span class="prio p-{{ t.priority|prio|lower }}" title="priority {{ t.priority }}">{{ t.priority|prio }}</span><span class="muted">from {{ t.source }} · created {{ t.created_at|ago }} · updated {{ t.updated_at|ago }}</span></div>
       {% if parent %}<div class="small" style="margin-top:6px">Step of <a class="link" href="/tasks/{{ parent.id }}">#{{ parent.id }} {{ parent.title }}</a></div>{% endif %}
     </div>
   </div>
@@ -19,6 +19,11 @@
 
 <div class="split">
   <div>
+    {% if now %}
+    <h2>{{ 'Live' if now.r.status == 'running' else 'Latest run' }}</h2>
+    {% with r=now.r, rows=now.rows, lines=now.lines %}{% include "_live.html" %}{% endwith %}
+    {% endif %}
+
     {% if t.body %}<h2>Brief</h2><pre class="prose">{{ t.body }}</pre>{% endif %}
 
     {% if steps %}
@@ -37,16 +42,16 @@
     {% with b=build %}{% include "_build_lanes.html" %}{% endwith %}
     {% endif %}
 
-    <h2>Runs</h2>
-    <div class="table-wrap"><table>
-      <tr><th>Run</th><th>Agent</th><th>Engine</th><th>Status</th><th class="num">Secs</th><th>When</th></tr>
-      {% for r in runs %}
-      <tr><td><a class="link" href="/runs/{{ r.id }}">#{{ r.id }}</a></td><td>{{ m.av(r.agent, 22) }}</td><td class="mono">{{ r.engine }}/{{ r.model or '-' }}</td>
-        <td>{{ m.badge(r.status) }}</td><td class="num">{{ r.duration_secs|round(1) if r.duration_secs else '' }}</td><td class="muted">{{ r.started_at|ago }}</td></tr>
-      {% else %}<tr><td colspan="6" class="empty">No runs yet.</td></tr>{% endfor %}
-    </table></div>
   </div>
   <aside>
+    <h2>Runs</h2>
+    <ul class="mini-runs">
+      {% for r in runs %}
+      <li><a href="/runs/{{ r.id }}"><span class="dot st-{{ r.status }}" title="{{ r.status }}"></span>
+        <span class="mono">#{{ r.id }}</span>{% if r.agent %}<img class="av" src="/agents/{{ r.agent }}/icon.svg" width="16" height="16" alt="">{% endif %}
+        <span class="grow mono dim">{{ r.engine }}</span><span class="dim">{{ r.started_at|ago }}</span></a></li>
+      {% else %}<li class="dim small">No runs yet.</li>{% endfor %}
+    </ul>
     <h2>Details</h2>
     <dl class="kv panel">
       <dt>Agent</dt><dd>{% if t.agent %}<a class="link" href="/agents/{{ t.agent }}">{{ t.agent }}</a>{% else %}<span class="dim">routed by score</span>{% endif %}</dd>
