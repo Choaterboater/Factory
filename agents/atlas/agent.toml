@@ -1,0 +1,13 @@
+name = "Atlas"
+role = "Orchestrator and project manager"
+engine = "claude"
+model = "opus"
+schedule = "*/30 * * * *"
+heartbeat_minutes = 60
+budget_usd_month = 150.0
+reports_to = ""
+specialties = ["planning", "goal decomposition", "delegation", "status reporting", "prioritization"]
+roles = ["planner"]
+
+[icon]
+emblem = "compass"

@@ -1,0 +1,71 @@
+name: templates
+on:
+  pull_request:
+    paths:
+      - "templates/**"
+      - "factory_templates.py"
+      - "factory/templates.py"
+      - "tests/test_templates.py"
+      - ".github/workflows/templates.yml"
+  push:
+    branches: [main]
+    paths:
+      - "templates/**"
+      - "factory_templates.py"
+      - "factory/templates.py"
+      - "tests/test_templates.py"
+      - ".github/workflows/templates.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scaffolder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scaffolder unit tests
+        run: python -m unittest discover -s tests -p test_templates.py -v
+      - name: List templates
+        run: python -m factory templates list
+
+  verify:
+    needs: scaffolder
+    name: verify ${{ matrix.kind }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        kind:
+          - web-react-vite
+          - api-fastapi
+          - api-node-ts
+          - mcp-ts
+          - mcp-python
+          - scripts-powershell
+          - cli-python
+          - desktop-electron
+        include:
+          - os: windows-latest
+            kind: scripts-powershell
+          - os: windows-latest
+            kind: cli-python
+    env:
+      # Build/test of the Electron template does not need the Electron binary.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Scaffold + install + build + test
+        run: python -m factory templates verify ${{ matrix.kind }}

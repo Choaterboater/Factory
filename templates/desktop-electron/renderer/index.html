@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{project_title}}</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main>
+      <h1>{{project_title}}</h1>
+      <p class="muted">{{description}}</p>
+      <p id="app-info" class="muted">Loading...</p>
+
+      <form id="stats-form" class="card">
+        <label for="stats-input">Text</label>
+        <textarea id="stats-input" rows="5" placeholder="Paste some text"></textarea>
+        <button type="submit">Count</button>
+        <output id="stats-output"></output>
+      </form>
+    </main>
+    <script src="../dist/renderer/renderer.js"></script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+name = "REST API (Node/TypeScript)"
+kind = "api"
+description = "Fastify 5 REST API in strict TypeScript (ESM) with JSON-schema validation, an in-memory CRUD resource and Vitest tests."
+language = "typescript"
+runtime = "node"
+requires = ["node>=22"]
+placeholders = ["project_name", "project_title", "customer", "description"]
+
+[commands]
+install = "npm install --no-audit --no-fund"
+build = "npm run build"
+test = "npm test"
+run = "npm run dev"
