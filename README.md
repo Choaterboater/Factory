@@ -1,0 +1,41 @@
+# Software Factory
+
+A small pipeline that finds GitHub repos trending daily/weekly/monthly, keeps them in a
+registry, profiles them (stars/day, license, capability tags, models mentioned), shallow-clones
+them and records how to build them. Design notes: [PLAN.md](PLAN.md).
+
+## Install
+
+Python 3.9+ and `git` only — no other dependencies.
+
+Run straight from a checkout:
+
+    python factory.py scan
+    python factory.py report
+
+Or install the `factory` command. Data files (`registry.json`, `CATALOG.md`, `repos/`) live
+wherever `FACTORY_HOME` points; without it they default to next to the script, so set it when
+installing:
+
+    pip install .          # or `pip install -e .` while developing
+    # Windows:  set FACTORY_HOME=C:\path\to\factory
+    # other:    export FACTORY_HOME=/path/to/factory
+    factory scan --topics reverse-engineering,mcp
+    factory list --period weekly
+
+`GITHUB_TOKEN` is optional: it lifts the search rate limit from 10 to 30 requests/min.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `scan [--period daily\|weekly\|monthly\|all] [--limit N] [--language L] [--topics t1,t2]` | Search GitHub for repos created in the window, most stars first, skipping forks/archived/`.github` bait. `--topics` adds a topic-qualified pass per window so niche tools surface despite mega-repo star counts. |
+| `add owner/repo ...` | Add any repo by name. |
+| `list [--period P]` | Registry entries, stars first, with capability tags (reverse-engineering, app-building, ai-agent, mcp, skill-pack, cli, devtool, model-provider). |
+| `build [--period P] [--max N] [--max-mb MB]` | Shallow-clone into `repos/` and record build recipes — recorded, never run. |
+| `report [--top N]` | Write `CATALOG.md`: per-window tables plus "Reverse engineering" and "App building" sections sorted by stars/day, with a Models column. |
+
+## Automation
+
+`.github/workflows/factory.yml` runs the tests, scans, writes the catalog and commits
+`registry.json` + `CATALOG.md` every day.

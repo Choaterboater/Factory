@@ -11,7 +11,7 @@ profile them, clone them and record how to build them. See PLAN.md.
 import argparse, collections, datetime as dt, json, os, re, subprocess, sys, urllib.parse, urllib.request
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(os.environ.get("FACTORY_HOME") or Path(__file__).resolve().parent)  # pip installs keep data out of site-packages
 REGISTRY = HERE / "registry.json"
 REPOS = HERE / "repos"
 PERIODS = {"daily": 1, "weekly": 7, "monthly": 30}
@@ -197,7 +197,7 @@ def recipe(path):
 
 
 def cmd_build(a):
-    REPOS.mkdir(exist_ok=True)
+    REPOS.mkdir(parents=True, exist_ok=True)
     reg = load()
     for name, e in selected(reg, a.period)[: a.max]:
         dest = REPOS / name.replace("/", "__")
