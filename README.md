@@ -32,7 +32,7 @@ installing:
 | `scan [--period daily\|weekly\|monthly\|all] [--limit N] [--language L] [--topics t1,t2]` | Search GitHub for repos created in the window, most stars first, skipping forks/archived/`.github` bait. `--topics` adds a topic-qualified pass per window so niche tools surface despite mega-repo star counts. |
 | `add owner/repo ...` | Add any repo by name. |
 | `list [--period P]` | Registry entries, stars first, with capability tags (reverse-engineering, app-building, ai-agent, mcp, skill-pack, cli, devtool, model-provider). |
-| `build [--period P] [--max N] [--max-mb MB]` | Shallow-clone into `repos/` and record build recipes — recorded, never run. |
+| `build [--period P] [--max N] [--max-mb MB] [--run] [--timeout-secs S]` | Shallow-clone into `repos/` and record build recipes — recorded by default, never run. With `--run`, execute the recorded build+test on the host (per-repo timeout), then record outcome (ok/failed/timeout), test results and produced artifacts (dist/, build/, target/release, .exe/.jar/.whl/.apk) into the registry. Builds are unvetted code running on your machine; the env gets `CI=1` to avoid interactive hooks. |
 | `report [--top N]` | Write `CATALOG.md`: per-window tables plus "Reverse engineering" and "App building" sections sorted by stars/day, with a Models column. |
 | `serve [--port 8765]` | Local web dashboard (stdlib `http.server`, no external assets): searchable/filterable table of the whole registry with the same columns as the catalog, plus a guarded "Refresh" button that re-runs scan+report. Prints the URL (e.g. http://127.0.0.1:8765) and honors `FACTORY_HOME`. |
 

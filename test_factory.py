@@ -240,5 +240,97 @@ class FactoryTest(unittest.TestCase):
                     srv.shutdown(); srv.server_close()
 
 
+    def test_build_run_records_build_test_and_artifacts(self):
+        reg = {"x/app": {"stars": 5, "periods": ["daily"], "clone_url": "u",
+                         "recipe": {"system": "node", "build": "npm install && npm run build", "test": "npm test"}}}
+        with tempfile.TemporaryDirectory() as d:
+            dest = Path(d) / "repos" / "x__app"
+            (dest / "dist").mkdir(parents=True)
+            (dest / "dist" / "app.js").write_bytes(b"x" * 2048)
+            (dest / "package.json").write_text(json.dumps({"scripts": {"build": "npm run build", "test": "npm test"}}))
+            with mock.patch.object(factory, "REPOS", Path(d) / "repos"), \
+                    mock.patch.object(factory, "REGISTRY", Path(d) / "registry.json"), \
+                    mock.patch.object(factory.subprocess, "run") as run:
+                (Path(d) / "registry.json").write_text(json.dumps(reg))
+                run.side_effect = [mock.Mock(returncode=0, stdout="built ok", stderr=""),
+                                   mock.Mock(returncode=0, stdout="12 passed", stderr="")]
+                factory.main(["build", "--run", "--max", "1"])
+                self.assertEqual(run.call_count, 2)  # build then test, in order
+                self.assertEqual(run.call_args_list[0][0][0], "npm install && npm run build")
+                self.assertEqual(run.call_args_list[1][0][0], "npm test")
+                self.assertEqual(run.call_args_list[0].kwargs["cwd"], str(dest))
+                self.assertEqual(run.call_args_list[0].kwargs["env"]["CI"], "1")  # non-interactive env
+                res = factory.load()["x/app"]["build_result"]  # round-trips through the registry
+                self.assertEqual((res["build"]["status"], res["test"]["status"]), ("ok", "ok"))
+                self.assertIn("built ok", res["build"]["log_tail"])
+                self.assertEqual(res["artifacts"][0]["path"].replace("\\", "/"), "dist/app.js")
+
+    def test_build_run_failure_skips_tests_and_timeout_is_recorded(self):
+        reg = {"x/f": {"stars": 5, "periods": ["daily"], "clone_url": "u",
+                       "recipe": {"system": "make", "build": "make", "test": "make test"}},
+               "x/t": {"stars": 4, "periods": ["daily"], "clone_url": "u",
+                       "recipe": {"system": "cargo", "build": "cargo build --release", "test": ""}}}
+        with tempfile.TemporaryDirectory() as d:
+            for n in ("x__f", "x__t"):
+                (Path(d) / "repos" / n).mkdir(parents=True)
+            (Path(d) / "repos" / "x__f" / "Makefile").touch()  # recipe() re-detects from clone contents
+            (Path(d) / "repos" / "x__t" / "Cargo.toml").touch()
+            with mock.patch.object(factory, "REPOS", Path(d) / "repos"), \
+                    mock.patch.object(factory, "REGISTRY", Path(d) / "registry.json"), \
+                    mock.patch.object(factory.subprocess, "run") as run:
+                (Path(d) / "registry.json").write_text(json.dumps(reg))
+                run.side_effect = [mock.Mock(returncode=1, stdout="", stderr="boom"),
+                                   factory.subprocess.TimeoutExpired("cargo", 600, b"compiling...")]
+                factory.main(["build", "--run", "--max", "2"])
+                res = factory.load()
+                self.assertEqual(run.call_count, 2)  # failed build: tests skipped
+                self.assertEqual(res["x/f"]["build_result"]["build"]["status"], "failed")
+                self.assertNotIn("test", res["x/f"]["build_result"])
+                self.assertIn("boom", res["x/f"]["build_result"]["build"]["log_tail"])
+                self.assertEqual(res["x/t"]["build_result"]["build"]["status"], "timeout")
+                self.assertIn("compiling...", res["x/t"]["build_result"]["build"]["log_tail"])
+
+    def test_build_without_run_does_not_execute(self):
+        reg = {"x/app": {"stars": 5, "periods": ["daily"], "clone_url": "u",
+                         "recipe": {"system": "make", "build": "make", "test": ""}}}
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "repos" / "x__app").mkdir(parents=True)
+            (Path(d) / "repos" / "x__app" / "Makefile").touch()
+            with mock.patch.object(factory, "REPOS", Path(d) / "repos"), \
+                    mock.patch.object(factory, "REGISTRY", Path(d) / "registry.json"), \
+                    mock.patch.object(factory.subprocess, "run") as run:
+                (Path(d) / "registry.json").write_text(json.dumps(reg))
+                factory.main(["build", "--max", "1"])
+                saved = factory.load()
+        run.assert_not_called()  # recipe-recorded-only default is unchanged
+        self.assertNotIn("build_result", saved["x/app"])
+
+    def test_dashboard_build_column(self):
+        base = {"url": "u", "stars": 1, "description": "", "language": "", "license": ""}
+        ran = {**base, "recipe": {"system": "node", "build": "npm run build"},
+               "build_result": {"build": {"status": "ok", "duration_secs": 3.0, "log_tail": "built ok"},
+                                "test": {"status": "failed", "duration_secs": 1.0, "log_tail": "2 failed"},
+                                "artifacts": [{"path": "dist/app.js", "size_kb": 2.0}]}}
+        page = factory.dashboard({"x/ran": ran, "x/plan": {**base, "recipe": {"system": "cargo"}}})
+        self.assertIn("built ✓", page)  # build ok badge with failing tests
+        self.assertIn("tests ✗", page)
+        self.assertIn('class="b-ok"', page)
+        self.assertIn("dist/app.js", page)  # artifact listed in the details view
+        self.assertIn("2 failed", page)  # log tails reachable
+        cargo = page.split("x/plan")[1]
+        self.assertNotIn("b-", cargo)  # recorded-only entry shows no badge
+
+    def test_report_build_status_in_catalog(self):
+        base = {"url": "u", "stars": 1, "language": "", "description": "", "license": "",
+                "periods": ["daily"], "created_at": "2026-12-03T00:00:00Z", "stars_per_day": 1,
+                "recipe": {"system": "cargo", "build": "cargo build --release", "test": ""}}
+        reg = {"x/built": {**base, "build_result": {
+                   "build": {"status": "ok", "duration_secs": 9.0, "log_tail": ""},
+                   "test": {"status": "ok", "duration_secs": 2.0, "log_tail": ""},
+                   "artifacts": [{"path": "target/release/app.exe", "size_kb": 900.0}]}}}
+        md = factory.report(reg, 10, dt.date(2026, 12, 4))
+        self.assertIn("`cargo build --release` ✓ built, tests ✓ (1 artifact)", md)
+
+
 if __name__ == "__main__":
     unittest.main()
