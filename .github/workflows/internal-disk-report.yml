@@ -1,0 +1,32 @@
+name: "internal/disk-report"
+on:
+  push:
+    branches: [main]
+    paths: ["projects/internal/disk-report/**", ".github/workflows/internal-disk-report.yml"]
+  pull_request:
+    paths: ["projects/internal/disk-report/**", ".github/workflows/internal-disk-report.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: "projects/internal/disk-report"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: ./build.ps1 -Task Install
+      - name: Build
+        run: ./build.ps1 -Task Build
+      - name: Test
+        run: ./build.ps1 -Task Test
