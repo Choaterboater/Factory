@@ -7,8 +7,9 @@ profile them, clone them and record how to build them. See PLAN.md.
   python3 factory.py list [--period weekly]
   python3 factory.py build [--period daily] [--max 10] [--max-mb 500]   # shallow-clone into repos/ and record build recipes
   python3 factory.py report [--top 25]                   # write CATALOG.md
+  python3 factory.py serve [--port 8765]                # local web dashboard (stdlib http.server)
 """
-import argparse, collections, datetime as dt, json, os, re, subprocess, sys, urllib.parse, urllib.request
+import argparse, collections, datetime as dt, html, http.server, json, os, re, subprocess, sys, threading, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(os.environ.get("FACTORY_HOME") or Path(__file__).resolve().parent)  # pip installs keep data out of site-packages
@@ -260,6 +261,108 @@ def cmd_report(a):
     print(f"wrote {CATALOG}")
 
 
+PAGE = """<!doctype html><meta charset="utf-8"><title>Software Factory</title>
+<style>
+body{font:14px/1.4 system-ui,sans-serif;margin:1em;color:#111}
+h1{font-size:1.2em}h1 small{font-weight:normal;color:#666}
+input,select{padding:4px;margin-right:6px}table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}
+th[data-s]{cursor:pointer;white-space:nowrap}tr:hover{background:#f5f5f5}
+a{color:#06c;text-decoration:none}#status{color:#666;margin-left:8px}
+</style>
+<h1>Software Factory <small>__COUNT__ repos in registry · <a href="catalog">CATALOG.md</a><span id="status"></span></small></h1>
+<p><input id="q" placeholder="search name / description"><select id="cap"><option value="">all capabilities</option>__CAPS__</select></p>
+<table id="t"><thead><tr><th>Repo</th><th data-s="1">★</th><th data-s="2">★/day</th><th>Lang</th><th>License</th>
+<th>Caps</th><th>Models</th><th>Build</th><th>Periods</th><th>Description</th></tr></thead>
+<tbody>__ROWS__</tbody></table>
+<script>
+const rows=[...document.querySelectorAll('#t tbody tr')];
+function apply(){const t=document.getElementById('q').value.trim().toLowerCase(),c=document.getElementById('cap').value;
+for(const r of rows){r.style.display=(!t||r.dataset.text.toLowerCase().includes(t))&&(!c||r.dataset.caps.split(',').includes(c))?'':'none';}}
+document.getElementById('q').oninput=apply;document.getElementById('cap').onchange=apply;
+let asc=false;
+document.querySelectorAll('th[data-s]').forEach(h=>h.onclick=()=>{
+asc=!asc;const i=+h.dataset.s;
+rows.sort((a,b)=>(parseFloat(a.children[i].dataset.v)||0)-(parseFloat(b.children[i].dataset.v)||0)*(asc?-1:1));
+const tb=document.querySelector('#t tbody');rows.forEach(r=>tb.appendChild(r));});
+const b=document.createElement('button');b.textContent='Refresh registry';b.onclick=async()=>{
+document.getElementById('status').textContent=' refreshing…';
+const r=await fetch('refresh',{method:'POST'});const j=await r.json().catch(()=>({}));
+location.reload();};document.querySelector('p').appendChild(b);
+</script>"""
+REFRESH = threading.Lock()  # guard: a daily-Action-style scan+report must not overlap itself
+
+
+def dashboard(reg):
+    """Single-page dashboard: rows server-rendered (usable without JS), inline JS adds filter and sorting."""
+    rows = []
+    for name, e in sorted(reg.items(), key=lambda kv: -kv[1]["stars"]):
+        r, caps = e.get("recipe") or {}, e.get("capabilities") or []
+        desc = str(e.get("description") or "")
+        text = html.escape(f"{name} {desc}", quote=True)
+        rows.append(f'<tr data-caps="{html.escape(",".join(caps), quote=True)}" data-text="{text}">'
+                    f'<td><a href="{html.escape(e.get("url") or "#", quote=True)}">{html.escape(name)}</a></td>'
+                    f'<td data-v="{e["stars"]}">{e["stars"]}</td>'
+                    f'<td data-v="{e.get("stars_per_day", "")}">{e.get("stars_per_day", "")}</td>'
+                    f'<td>{html.escape(str(e.get("language") or ""))}</td><td>{html.escape(str(e.get("license") or ""))}</td>'
+                    f'<td>{html.escape(",".join(caps))}</td><td>{html.escape(",".join(e.get("models") or []))}</td>'
+                    f'<td>{html.escape(str(r.get("system") or ""))}</td><td>{html.escape(",".join(e.get("periods") or []))}</td>'
+                    f'<td>{html.escape(str(e.get("description") or ""))}</td></tr>')
+    opts = "".join(f'<option value="{html.escape(c)}">{html.escape(c)}</option>'
+                   for c in sorted({c for e in reg.values() for c in (e.get("capabilities") or [])}))
+    return PAGE.replace("__ROWS__", "".join(rows)).replace("__CAPS__", opts).replace("__COUNT__", str(len(reg)))
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _send(self, body, ctype="text/html; charset=utf-8", code=200):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path.rstrip("/") in ("", "/index.html"):
+            self._send(dashboard(load()).encode("utf-8"))
+        elif self.path == "/catalog" and CATALOG.exists():
+            self._send(CATALOG.read_bytes(), "text/plain; charset=utf-8")
+        else:
+            self._send(b"not found", "text/plain", 404)
+
+    def do_POST(self):
+        if self.path.rstrip("/") != "/refresh":
+            return self._send(b"not found", "text/plain", 404)
+        if not REFRESH.acquire(blocking=False):  # one scan+report at a time; the button reloads afterwards
+            return self._send(b'{"ok":false,"reason":"refresh already running"}', "application/json", 409)
+        try:
+            cmd_scan(argparse.Namespace(period="all", limit=25, language=None, topics=None))
+            cmd_report(argparse.Namespace(top=25))
+            self._send(b'{"ok":true}', "application/json")
+        finally:
+            REFRESH.release()
+
+
+def serve(addr):
+    """Start the dashboard server on addr and return it (threaded, so tests can stop it)."""
+    srv = http.server.ThreadingHTTPServer(addr, Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def cmd_serve(a):
+    srv = serve(("127.0.0.1", a.port))
+    print(f"factory dashboard: http://127.0.0.1:{a.port} ({len(load())} repos; Ctrl+C to stop)")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+
+
 def main(argv=None):
     try:  # cp1252 consoles choke on ★/emoji in listings
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -277,6 +380,7 @@ def main(argv=None):
     s.add_argument("--max-mb", type=int, default=500)
     s.set_defaults(fn=cmd_build)
     s = sub.add_parser("report"); s.add_argument("--top", type=int, default=25); s.set_defaults(fn=cmd_report)
+    s = sub.add_parser("serve"); s.add_argument("--port", type=int, default=8765); s.set_defaults(fn=cmd_serve)
     a = ap.parse_args(argv)
     a.fn(a)
 
