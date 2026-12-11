@@ -85,23 +85,60 @@
     "description": "Does GTA VI run on PC yet? A live tracker of community recompilation and emulation efforts, updated daily.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "",
     "models": [],
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-10T06:37:45Z",
+    "pushed_at": "2026-12-11T06:14:08Z",
     "recipe": {
       "build": "npm install",
       "system": "node",
       "test": ""
     },
     "size_mb": 14,
-    "stars": 9063,
-    "stars_per_day": 494.1,
+    "stars": 9136,
+    "stars_per_day": 472.4,
     "topics": [],
     "url": "https://github.com/4lwayz/portwatch-vi"
+  },
+  "51bodila/all-uncensored-ai": {
+    "capabilities": [
+      "cli"
+    ],
+    "clone_url": "https://github.com/51bodila/all-uncensored-ai.git",
+    "created_at": "2026-12-10T16:25:28Z",
+    "description": "Your own uncensored AI on your computer or phone. One command checks your device, picks the best ranked model, installs and tunes it in Ollama. Free, offline, private.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "MIT",
+    "models": [],
+    "periods": [
+      "daily",
+      "weekly"
+    ],
+    "pushed_at": "2026-12-10T23:26:39Z",
+    "size_mb": 5,
+    "stars": 2443,
+    "stars_per_day": 2443.0,
+    "topics": [
+      "abliterated",
+      "cli",
+      "gguf",
+      "llm",
+      "local-ai",
+      "local-llm",
+      "offline-ai",
+      "ollama",
+      "privacy",
+      "python",
+      "self-hosted",
+      "uncensored",
+      "uncensored-ai"
+    ],
+    "url": "https://github.com/51bodila/all-uncensored-ai"
   },
   "51bodila/quant-trading-math": {
     "capabilities": [],
@@ -110,17 +147,17 @@
     "description": "The math behind quant trading bots: 10 levels, 50 formulas, 148 tested Python functions for any trading system. Interview questions included.",
     "first_seen": "2026-12-10T07:29:17+00:00",
     "language": "Python",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "daily",
       "weekly"
     ],
-    "pushed_at": "2026-12-09T22:12:21Z",
+    "pushed_at": "2026-12-10T17:31:23Z",
     "size_mb": 1,
-    "stars": 1128,
-    "stars_per_day": 1128.0,
+    "stars": 3097,
+    "stars_per_day": 2224.3,
     "topics": [
       "algorithmic-trading",
       "black-scholes",
@@ -138,21 +175,21 @@
     "description": "XNU as a loadable kernel module inside Linux (macOS personality for arm64 Linux)",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "NOASSERTION",
     "models": [],
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-09T10:45:55Z",
+    "pushed_at": "2026-12-10T17:38:05Z",
     "recipe": {
       "build": "",
       "system": "none",
       "test": ""
     },
     "size_mb": 4,
-    "stars": 6207,
-    "stars_per_day": 312.2,
+    "stars": 6353,
+    "stars_per_day": 304.2,
     "topics": [],
     "url": "https://github.com/AFK-surf/xnulinux"
   },
@@ -287,17 +324,17 @@
     "description": "\ud83d\udcf1 Android 17 (LineageOS 24) running entirely in a browser tab, on a real Linux kernel compiled to WebAssembly. No install, no cloud phone: open the page, drop in an APK, and it runs.",
     "first_seen": "2026-12-07T07:27:33+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "daily",
       "weekly"
     ],
-    "pushed_at": "2026-12-10T06:33:31Z",
-    "size_mb": 1,
-    "stars": 993,
-    "stars_per_day": 245.1,
+    "pushed_at": "2026-12-11T06:41:00Z",
+    "size_mb": 2,
+    "stars": 1222,
+    "stars_per_day": 242.0,
     "topics": [
       "android",
       "android-emulator",
@@ -313,6 +350,38 @@
       "webgl2"
     ],
     "url": "https://github.com/Aditya1404Sal/wasmdroid"
+  },
+  "AdmiralForum50/QuickLook-Enhanced": {
+    "capabilities": [
+      "app-building"
+    ],
+    "clone_url": "https://github.com/AdmiralForum50/QuickLook-Enhanced.git",
+    "created_at": "2026-12-10T23:55:25Z",
+    "description": "Unofficial enhanced fork of QuickLook 4.1.0 (GPL-3.0). Space-bar previews for 180+ formats incl. RAW, HEIC, archives, fonts. Low-RAM mode, GPU video, plugin SDK. Windows x64.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "GPL-3.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T00:37:03Z",
+    "size_mb": 0,
+    "stars": 471,
+    "stars_per_day": 471.0,
+    "topics": [
+      "archive",
+      "file-preview",
+      "fonts",
+      "heic",
+      "pdf",
+      "preview",
+      "quicklook",
+      "raw",
+      "windows"
+    ],
+    "url": "https://github.com/AdmiralForum50/QuickLook-Enhanced"
   },
   "Ahmet-Dedeler/awesome-gta6-reverse-engineering": {
     "capabilities": [
@@ -390,6 +459,64 @@
       "sonnet"
     ],
     "url": "https://github.com/Aider-AI/aider"
+  },
+  "AlchemistModify/Sparrow-Wallet-Enhanced": {
+    "capabilities": [],
+    "clone_url": "https://github.com/AlchemistModify/Sparrow-Wallet-Enhanced.git",
+    "created_at": "2026-12-10T23:55:26Z",
+    "description": "Unofficial enhanced fork of Sparrow Wallet 2.3.0 (Apache-2.0). Portable vault, batch PSBT payouts, device fingerprint pinning, UTXO health. Windows x64, bundled JRE.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "Apache-2.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T00:40:21Z",
+    "size_mb": 0,
+    "stars": 466,
+    "stars_per_day": 466.0,
+    "topics": [
+      "bitcoin-wallet",
+      "cold-storage",
+      "hardware-wallet",
+      "privacy",
+      "psbt",
+      "self-custody",
+      "utxo"
+    ],
+    "url": "https://github.com/AlchemistModify/Sparrow-Wallet-Enhanced"
+  },
+  "AmberVendorRuminate/btcrecover-Enhanced": {
+    "capabilities": [],
+    "clone_url": "https://github.com/AmberVendorRuminate/btcrecover-Enhanced.git",
+    "created_at": "2026-12-10T23:55:23Z",
+    "description": "Unofficial enhanced fork of btcrecover 0.17.13 (GPL-2.0). Wizard instead of CLI, wallet/KDF auto-detect, checkpointed GPU runs, seed-typo model, reports. Windows x64, offline.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "GPL-2.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T00:34:55Z",
+    "size_mb": 0,
+    "stars": 474,
+    "stars_per_day": 474.0,
+    "topics": [
+      "bip39",
+      "bitcoin",
+      "electrum",
+      "gpu",
+      "offline",
+      "password-recovery",
+      "seed-recovery",
+      "wallet-recovery",
+      "windows"
+    ],
+    "url": "https://github.com/AmberVendorRuminate/btcrecover-Enhanced"
   },
   "AnalogLouseLodge/PumpFun-Sniper-Bot": {
     "clone_url": "https://github.com/AnalogLouseLodge/PumpFun-Sniper-Bot.git",
@@ -501,6 +628,122 @@
       "x86-64"
     ],
     "url": "https://github.com/Apexkereside/Polymarket-MEV-Bot"
+  },
+  "Archivelyafill/ludusavi-Enhanced": {
+    "capabilities": [],
+    "clone_url": "https://github.com/Archivelyafill/ludusavi-Enhanced.git",
+    "created_at": "2026-12-10T23:55:25Z",
+    "description": "Unofficial enhanced fork of ludusavi 0.25.0 (MIT). Automatic encrypted save backups, dedup store, WebDAV/S3/SFTP sync, diff-verified restores. Windows x64.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "MIT",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T00:36:02Z",
+    "size_mb": 0,
+    "stars": 472,
+    "stars_per_day": 472.0,
+    "topics": [
+      "backup",
+      "dedup",
+      "encryption",
+      "game-saves",
+      "save-backup",
+      "sftp",
+      "webdav",
+      "windows"
+    ],
+    "url": "https://github.com/Archivelyafill/ludusavi-Enhanced"
+  },
+  "Archmorattle/ExplorerPatcher-Enhanced": {
+    "capabilities": [],
+    "clone_url": "https://github.com/Archmorattle/ExplorerPatcher-Enhanced.git",
+    "created_at": "2026-12-10T23:55:24Z",
+    "description": "Unofficial enhanced fork of ExplorerPatcher 26100.6 (GPL-2.0). Settings GUI over the INI, presets, crash guard, one-command rollback, update channels. Windows 11 22H2+ x64.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "GPL-2.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T00:31:59Z",
+    "size_mb": 0,
+    "stars": 476,
+    "stars_per_day": 476.0,
+    "topics": [
+      "customization",
+      "presets",
+      "rollback",
+      "shell",
+      "start-menu",
+      "taskbar",
+      "tweaks",
+      "windows-11"
+    ],
+    "url": "https://github.com/Archmorattle/ExplorerPatcher-Enhanced"
+  },
+  "AreaScreenSteal/Optimizer-Enhanced": {
+    "capabilities": [],
+    "clone_url": "https://github.com/AreaScreenSteal/Optimizer-Enhanced.git",
+    "created_at": "2026-12-10T23:55:26Z",
+    "description": "Unofficial enhanced fork of Optimizer 16.7 (GPL-3.0). Profiles, registry undo points with diffed restore, telemetry endpoint map, conflict review. Windows 10/11 x64.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "GPL-3.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T00:39:38Z",
+    "size_mb": 0,
+    "stars": 468,
+    "stars_per_day": 468.0,
+    "topics": [
+      "debloat",
+      "privacy",
+      "profiles",
+      "telemetry",
+      "tweaker",
+      "undo",
+      "windows-10",
+      "windows-11"
+    ],
+    "url": "https://github.com/AreaScreenSteal/Optimizer-Enhanced"
+  },
+  "AssassinMedicStage/vanitygen-plusplus-Enhanced": {
+    "capabilities": [],
+    "clone_url": "https://github.com/AssassinMedicStage/vanitygen-plusplus-Enhanced.git",
+    "created_at": "2026-12-10T23:55:26Z",
+    "description": "Unofficial enhanced fork of vanitygen-plusplus 0.2.1 (AGPL-3.0). GUI vanity address generator, 100+ chains, GPU+CPU scheduler, verified exports, offline by default. Windows x64.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "AGPL-3.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T00:42:11Z",
+    "size_mb": 0,
+    "stars": 465,
+    "stars_per_day": 465.0,
+    "topics": [
+      "bitcoin",
+      "crypto",
+      "ethereum",
+      "generator",
+      "gpu",
+      "offline",
+      "vanity-address",
+      "windows"
+    ],
+    "url": "https://github.com/AssassinMedicStage/vanitygen-plusplus-Enhanced"
   },
   "AvalancheTurkey/Claude-BugHunter-Lite": {
     "clone_url": "https://github.com/AvalancheTurkey/Claude-BugHunter-Lite.git",
@@ -642,20 +885,20 @@
     "capabilities": [],
     "clone_url": "https://github.com/BilibiliSponsorBlock/plugin.git",
     "created_at": "2026-12-05T08:21:46Z",
-    "description": "\u5c0f\u7535\u89c6\u7a7a\u964d\u52a9\u624b\uff08Re \u590d\u6d3b\u7248\uff1f\uff09",
+    "description": "\u6211\u5c06\u5982\u95ea\u7535\u822c\u7a7a\u964d\uff01",
     "first_seen": "2026-12-06T07:21:56+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "GPL-3.0",
     "models": [],
     "periods": [
       "daily",
       "weekly"
     ],
-    "pushed_at": "2026-12-09T16:38:39Z",
+    "pushed_at": "2026-12-11T05:43:01Z",
     "size_mb": 16,
-    "stars": 975,
-    "stars_per_day": 196.4,
+    "stars": 1202,
+    "stars_per_day": 201.6,
     "topics": [],
     "url": "https://github.com/BilibiliSponsorBlock/plugin"
   },
@@ -1210,23 +1453,33 @@
     "url": "https://github.com/Corddelladisclose/Rust-External-Overlay"
   },
   "Covex-Code/covex-neuron": {
-    "capabilities": [],
+    "capabilities": [
+      "app-building"
+    ],
     "clone_url": "https://github.com/Covex-Code/covex-neuron.git",
     "created_at": "2026-12-05T14:06:06Z",
-    "description": "",
+    "description": "Performance-engineered production LLM inference engine and NKI kernel stack for AWS Trainium, built on vLLM.",
     "first_seen": "2026-12-09T07:28:10+00:00",
     "language": "Python",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "Apache-2.0",
     "models": [],
     "periods": [
       "weekly"
     ],
-    "pushed_at": "2026-12-09T10:44:07Z",
+    "pushed_at": "2026-12-11T02:31:00Z",
     "size_mb": 12,
-    "stars": 2525,
-    "stars_per_day": 534.5,
-    "topics": [],
+    "stars": 2996,
+    "stars_per_day": 523.4,
+    "topics": [
+      "aws-trainium",
+      "llm-inference",
+      "mixture-of-experts",
+      "neuron-sdk",
+      "nki",
+      "pytorch",
+      "vllm"
+    ],
     "url": "https://github.com/Covex-Code/covex-neuron"
   },
   "DEEIX-AI/cpui": {
@@ -1294,16 +1547,16 @@
     "description": "100x is a skill by a former Cursor engineer that turns prompts into formally verified, production-ready code",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-09T18:38:55Z",
+    "pushed_at": "2026-12-10T16:46:59Z",
     "size_mb": 12,
-    "stars": 5924,
-    "stars_per_day": 351.6,
+    "stars": 6091,
+    "stars_per_day": 341.3,
     "topics": [
       "agent-skills",
       "ai-agents",
@@ -1371,7 +1624,7 @@
     "description": "From-scratch arm64 OS in Rust with a desktop, written entirely by LLMs. Zero dependencies, 739 KiB kernel.",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
@@ -1380,8 +1633,8 @@
     ],
     "pushed_at": "2026-12-04T07:41:45Z",
     "size_mb": 19,
-    "stars": 975,
-    "stars_per_day": 162.7,
+    "stars": 995,
+    "stars_per_day": 142.3,
     "topics": [],
     "url": "https://github.com/DimitriFourny/vibeOS"
   },
@@ -1414,6 +1667,26 @@
     ],
     "url": "https://github.com/DitchProviderSnap/adbelabs"
   },
+  "Duoasa/Liquid-Glass-Design-Spec": {
+    "capabilities": [],
+    "clone_url": "https://github.com/Duoasa/Liquid-Glass-Design-Spec.git",
+    "created_at": "2026-12-10T07:15:10Z",
+    "description": "Open specification for native Liquid Glass on macOS 26+.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "MIT",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-10T07:32:08Z",
+    "size_mb": 0,
+    "stars": 159,
+    "stars_per_day": 157.6,
+    "topics": [],
+    "url": "https://github.com/Duoasa/Liquid-Glass-Design-Spec"
+  },
   "EL4CTEO/fast-anything": {
     "capabilities": [
       "ai-agent",
@@ -1427,7 +1700,7 @@
     "description": "Don't rewrite it in Rust. Rewrite the 5% that's slow: profile your app, port the hot functions with your coding agent, prove they behave the same.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "Apache-2.0",
     "models": [],
     "periods": [
@@ -1440,8 +1713,8 @@
       "test": "cargo test"
     },
     "size_mb": 2,
-    "stars": 7178,
-    "stars_per_day": 383.8,
+    "stars": 7235,
+    "stars_per_day": 367.3,
     "topics": [
       "agent-skills",
       "ai-agents",
@@ -1639,7 +1912,7 @@
     "description": "\u57fa\u4e8e Shizuku \u514d Root \u6e05\u9664\u56fd\u4ea7\u5b89\u5353 SystemHelper\u3001RegService \u7b49\u7cfb\u7edf\u9884\u88c5\u9690\u79c1\u6570\u636e\u6536\u96c6\u6a21\u5757",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Kotlin",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
@@ -1652,8 +1925,8 @@
       "test": "./gradlew test"
     },
     "size_mb": 1,
-    "stars": 6598,
-    "stars_per_day": 227.2,
+    "stars": 7652,
+    "stars_per_day": 254.7,
     "topics": [],
     "url": "https://github.com/Eynnzerr/TelemetryCleaner"
   },
@@ -1741,6 +2014,29 @@
       "typescript"
     ],
     "url": "https://github.com/FaceOnLive/Face-Recognition-SDK-ReactNative"
+  },
+  "Fangneescalator/Lossless-Scaling-2026": {
+    "capabilities": [],
+    "clone_url": "https://github.com/Fangneescalator/Lossless-Scaling-2026.git",
+    "created_at": "2026-12-11T00:43:14Z",
+    "description": "Lossless Scaling is a versatile application for resizing images and videos without quality loss, supporting multiple formats and algorithms while ensuring clarity at any resolution across platforms",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T00:45:36Z",
+    "size_mb": 0,
+    "stars": 232,
+    "stars_per_day": 232.0,
+    "topics": [
+      "lossless-scal-download",
+      "lossless-scaling-patched"
+    ],
+    "url": "https://github.com/Fangneescalator/Lossless-Scaling-2026"
   },
   "Fire18Parrot/Walksnail-Open": {
     "capabilities": [
@@ -2025,7 +2321,7 @@
     "description": "Game-Anything: Play Games. Learn Anything",
     "first_seen": "2026-12-07T07:27:33+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
@@ -2033,10 +2329,10 @@
       "weekly",
       "monthly"
     ],
-    "pushed_at": "2026-12-10T05:50:37Z",
-    "size_mb": 305,
-    "stars": 5253,
-    "stars_per_day": 1282.8,
+    "pushed_at": "2026-12-10T12:08:04Z",
+    "size_mb": 304,
+    "stars": 5961,
+    "stars_per_day": 1170.2,
     "topics": [
       "agentic-ai",
       "ai-agents",
@@ -2125,7 +2421,7 @@
     "description": "ung220z-tool \u662f\u4e00\u4e2a\u9488\u5bf9 UNG220Z\uff0c\u53e6\u542b\u4e2d\u5174/\u70fd\u706b/\u534e\u4e3a/\u4e5d\u8054\u591a\u5382\u5546\u9002\u914d\u3001\u56fa\u4ef6\u6307\u7eb9\u8bc6\u522b\u4e0e\u5206\u5bb6\u65cf\u6392\u969c\u5efa\u8bae\u7684\u4e00\u952e\u51ed\u636e\u63d0\u53d6\u5de5\u5177\uff0c\u4ec5\u9650\u5728\u4f60\u81ea\u5df1\u7684\u8bbe\u5907\u4e0a\u7528\u4e8e\u627e\u56de\u5fd8\u8bb0\u7684\u7ba1\u7406\u5bc6\u7801\u3001\u8fc1\u79fb\u5bbd\u5e26\u914d\u7f6e\u6216\u5b89\u5168\u81ea\u67e5\u3002",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
@@ -2138,8 +2434,8 @@
       "test": ""
     },
     "size_mb": 0,
-    "stars": 7836,
-    "stars_per_day": 315.4,
+    "stars": 7908,
+    "stars_per_day": 306.0,
     "topics": [],
     "url": "https://github.com/Hut-hzf/ung220z-tool"
   },
@@ -2155,7 +2451,7 @@
     "description": "Non-invasive MCP accelerator plugin for Google Antigravity (CLI/Desktop/IDE): cuts LLM turns (-34%), token quota (-31%), and upload traffic (-40%) without affecting native UI or diffs.",
     "first_seen": "2026-12-10T07:29:17+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
@@ -2163,8 +2459,8 @@
     ],
     "pushed_at": "2026-12-09T14:14:27Z",
     "size_mb": 4,
-    "stars": 5158,
-    "stars_per_day": 244.4,
+    "stars": 5325,
+    "stars_per_day": 240.9,
     "topics": [
       "ai-agent",
       "ai-coding",
@@ -2510,16 +2806,16 @@
     "description": "",
     "first_seen": "2026-12-08T07:23:18+00:00",
     "language": "C++",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "weekly"
     ],
-    "pushed_at": "2026-12-10T04:31:48Z",
+    "pushed_at": "2026-12-10T13:56:49Z",
     "size_mb": 2,
-    "stars": 2734,
-    "stars_per_day": 541.1,
+    "stars": 2922,
+    "stars_per_day": 482.8,
     "topics": [],
     "url": "https://github.com/MiniMax-AI/MFlashKV"
   },
@@ -2561,17 +2857,17 @@
     "description": "Zero-SDK WebGL2 Live2D Studio for LangCore (47-part Nano Banana 3 rig, Physics3, local ARKit 52 privacy face tracking, 5-language desktop & mobile UI + Agent Skill)",
     "first_seen": "2026-12-09T23:37:14+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "AGPL-3.0",
     "models": [],
     "periods": [
       "daily",
       "weekly"
     ],
-    "pushed_at": "2026-12-10T07:07:33Z",
-    "size_mb": 19,
-    "stars": 834,
-    "stars_per_day": 834.0,
+    "pushed_at": "2026-12-11T07:17:10Z",
+    "size_mb": 34,
+    "stars": 2096,
+    "stars_per_day": 1165.0,
     "topics": [
       "2d-animation",
       "agent-skills",
@@ -2984,6 +3280,26 @@
     "topics": [],
     "url": "https://github.com/QuixiAI/nvdriver"
   },
+  "QwenLM/Qwen-SVG": {
+    "capabilities": [],
+    "clone_url": "https://github.com/QwenLM/Qwen-SVG.git",
+    "created_at": "2026-12-08T14:10:15Z",
+    "description": "",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "",
+    "models": [],
+    "periods": [
+      "weekly"
+    ],
+    "pushed_at": "2026-12-11T06:28:27Z",
+    "size_mb": 484,
+    "stars": 1956,
+    "stars_per_day": 718.9,
+    "topics": [],
+    "url": "https://github.com/QwenLM/Qwen-SVG"
+  },
   "QwinkleTee/fastsh": {
     "capabilities": [
       "mcp"
@@ -2993,16 +3309,16 @@
     "description": "Fast native Windows 10/11 command runner, smart web distiller, and MCP server in a standalone Rust .exe",
     "first_seen": "2026-12-09T07:28:10+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "weekly"
     ],
-    "pushed_at": "2026-12-09T20:18:36Z",
+    "pushed_at": "2026-12-10T22:21:22Z",
     "size_mb": 4,
-    "stars": 1745,
-    "stars_per_day": 449.2,
+    "stars": 1917,
+    "stars_per_day": 392.5,
     "topics": [],
     "url": "https://github.com/QwinkleTee/fastsh"
   },
@@ -3015,7 +3331,7 @@
     "description": "Optical UI, damped-spring choreography, 512K shallow-water vial, pixel mascots & dual-mode thought suite for Antigravity (GPL-3.0)",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "GPL-3.0",
     "models": [],
     "periods": [
@@ -3028,8 +3344,8 @@
       "test": "npm test"
     },
     "size_mb": 27,
-    "stars": 5269,
-    "stars_per_day": 227.2,
+    "stars": 5386,
+    "stars_per_day": 222.6,
     "topics": [
       "antigravity",
       "desktop-customization",
@@ -3153,7 +3469,7 @@
     "description": "iOS accessory-level location simulator(iAP2 / MFi-v3 / NMEA)",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Swift",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "AGPL-3.0",
     "models": [],
     "periods": [
@@ -3166,8 +3482,8 @@
       "test": ""
     },
     "size_mb": 3,
-    "stars": 5239,
-    "stars_per_day": 359.3,
+    "stars": 5306,
+    "stars_per_day": 340.5,
     "topics": [],
     "url": "https://github.com/Reukix/Reloc"
   },
@@ -3180,7 +3496,7 @@
     "description": "Curated list of awesome Claude trading resources.",
     "first_seen": "2026-12-09T07:28:10+00:00",
     "language": "Python",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "NOASSERTION",
     "models": [
       "claude"
@@ -3191,13 +3507,38 @@
     ],
     "pushed_at": "2026-12-09T10:21:23Z",
     "size_mb": 1,
-    "stars": 3976,
-    "stars_per_day": 2139.1,
+    "stars": 4251,
+    "stars_per_day": 1487.4,
     "topics": [
       "algorithmic-trading",
       "claude"
     ],
     "url": "https://github.com/RitOnchain/awesome-claude-trading"
+  },
+  "RitOnchain/awesome-free-ai-apis": {
+    "capabilities": [
+      "model-provider"
+    ],
+    "clone_url": "https://github.com/RitOnchain/awesome-free-ai-apis.git",
+    "created_at": "2026-12-10T15:21:20Z",
+    "description": "Curated factory of every free AI API : 89 verified providers, 458 free models & upto 200,000 free requests a month.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "NOASSERTION",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-10T21:54:21Z",
+    "size_mb": 1,
+    "stars": 522,
+    "stars_per_day": 522.0,
+    "topics": [
+      "awesome-list",
+      "free-llm-api"
+    ],
+    "url": "https://github.com/RitOnchain/awesome-free-ai-apis"
   },
   "RollerWarehouse/YuzuEnhanced": {
     "capabilities": [],
@@ -3791,7 +4132,7 @@
     "description": "Antigravity 2.0 \u539f\u751f\u754c\u9762\u589e\u5f3a\u63d2\u4ef6\uff1a\u754c\u9762\u6c49\u5316\u3001\u7c7b Codex \u7d27\u51d1\u6392\u7248\u4e0e\u9636\u6bb5\u6c47\u62a5\u3001\u4e0a\u4e0b\u6587\u4e0e\u7f13\u5b58\u76d1\u63a7\u3001\u4f1a\u8bdd\u5206\u652f\u53ca\u672c\u5730\u7528\u91cf\u9762\u677f",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [
       "codex"
@@ -3799,15 +4140,15 @@
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-09T13:28:29Z",
+    "pushed_at": "2026-12-10T15:19:33Z",
     "recipe": {
       "build": "npm install",
       "system": "node",
       "test": "npm test"
     },
-    "size_mb": 24,
-    "stars": 5792,
-    "stars_per_day": 247.4,
+    "size_mb": 25,
+    "stars": 5991,
+    "stars_per_day": 245.4,
     "topics": [
       "antigravity",
       "antigravity-plugin",
@@ -3988,16 +4329,16 @@
     "description": "\u767d\u5ad6\u4e0e\u8d44\u8baf\u8d44\u6e90\u805a\u5408\u96f7\u8fbe\uff1a100+\u4e2a\u6e90\u5b9a\u65f6\u91c7\u96c6 + AI \u4e8c\u5ba1\u8fc7\u6ee4\u5047\u798f\u5229 + \u83b7\u53d6\u65b9\u5f0f\u5206\u7ea7\u9694\u79bb\u62bd\u5956/\u8bd5\u7528/\u63a8\u5e7f + Telegram \u5373\u65f6\u63a8\u9001",
     "first_seen": "2026-12-06T07:21:56+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-09T17:21:45Z",
-    "size_mb": 10,
-    "stars": 5367,
-    "stars_per_day": 192.1,
+    "pushed_at": "2026-12-11T07:05:08Z",
+    "size_mb": 13,
+    "stars": 5438,
+    "stars_per_day": 188.0,
     "topics": [],
     "url": "https://github.com/ZiChuanLan/freebie-radar"
   },
@@ -4103,6 +4444,34 @@
     ],
     "url": "https://github.com/adiprmx/Muse-Red"
   },
+  "agentassistantrouter/r2modman-Enhanced": {
+    "capabilities": [],
+    "clone_url": "https://github.com/agentassistantrouter/r2modman-Enhanced.git",
+    "created_at": "2026-12-10T23:55:25Z",
+    "description": "Unofficial enhanced fork of r2modmanPlus 3.1.44 (MIT). Snapshots with diff restore, dependency graph, offline cache, share codes. Thunderstore client for Windows x64.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "MIT",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T00:38:19Z",
+    "size_mb": 0,
+    "stars": 470,
+    "stars_per_day": 470.0,
+    "topics": [
+      "dependency-graph",
+      "mod-manager",
+      "offline",
+      "snapshots",
+      "thunderstore",
+      "unity",
+      "windows"
+    ],
+    "url": "https://github.com/agentassistantrouter/r2modman-Enhanced"
+  },
   "aicodeking/leanrea": {
     "capabilities": [
       "reverse-engineering",
@@ -4133,16 +4502,16 @@
     "description": "Beyond Linux, CUDA, and the OS: bare-metal UEFI Ring-0 self-evolving AI OS running Qwen4-35B-A3B on a single RTX 3090 in pure x86-64 NASM & SM86 SASS (150 tok/s, 64K ctx in 22 GB VRAM, Tiny C + hot-reload).",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "Assembly",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-08T19:26:15Z",
+    "pushed_at": "2026-12-10T17:46:27Z",
     "size_mb": 6,
-    "stars": 6913,
-    "stars_per_day": 460.9,
+    "stars": 7017,
+    "stars_per_day": 438.6,
     "topics": [
       "assembly",
       "avx2",
@@ -4160,6 +4529,36 @@
       "x86-64"
     ],
     "url": "https://github.com/alesha-pro/llm.asm"
+  },
+  "ampdonortrolley/antimicrox-Enhanced": {
+    "capabilities": [],
+    "clone_url": "https://github.com/ampdonortrolley/antimicrox-Enhanced.git",
+    "created_at": "2026-12-10T23:55:23Z",
+    "description": "Unofficial enhanced fork of AntiMicroX 3.4.1 (GPL-3.0). Per-game auto profiles, gyro aiming, macro recorder, 1 000 Hz polling, latency monitor. Windows x64.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "GPL-3.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T00:27:56Z",
+    "size_mb": 0,
+    "stars": 477,
+    "stars_per_day": 477.0,
+    "topics": [
+      "controller",
+      "gamepad",
+      "gamepad-mapper",
+      "gyro",
+      "keybinds",
+      "macros",
+      "portable",
+      "windows",
+      "xinput"
+    ],
+    "url": "https://github.com/ampdonortrolley/antimicrox-Enhanced"
   },
   "angelevil-code/gx9-nova-menu": {
     "capabilities": [
@@ -4192,6 +4591,62 @@
       "reverse-engineering"
     ],
     "url": "https://github.com/angelevil-code/gx9-nova-menu"
+  },
+  "anomalyco/tear": {
+    "capabilities": [],
+    "clone_url": "https://github.com/anomalyco/tear.git",
+    "created_at": "2026-12-10T17:27:35Z",
+    "description": "Deterministic simulation and model-based testing. Verify your code.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "TypeScript",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "MIT",
+    "models": [],
+    "periods": [
+      "daily",
+      "weekly"
+    ],
+    "pushed_at": "2026-12-10T23:13:54Z",
+    "size_mb": 3,
+    "stars": 1062,
+    "stars_per_day": 1062.0,
+    "topics": [],
+    "url": "https://github.com/anomalyco/tear"
+  },
+  "anshpay/simbox": {
+    "capabilities": [
+      "devtool"
+    ],
+    "clone_url": "https://github.com/anshpay/simbox.git",
+    "created_at": "2026-12-08T11:49:20Z",
+    "description": "Run Apple's ecosystem at near-native speed on Linux \u2014 zero-VM iOS/iPadOS/watchOS/tvOS 27.2 simulators, Mac-free SwiftUI/XCTest dev, and 316ms instant-wake macOS KVM.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "NOASSERTION",
+    "models": [],
+    "periods": [
+      "weekly"
+    ],
+    "pushed_at": "2026-12-11T03:07:31Z",
+    "size_mb": 6,
+    "stars": 916,
+    "stars_per_day": 325.0,
+    "topics": [
+      "apple",
+      "devtools",
+      "ios-simulator",
+      "kvm",
+      "linux",
+      "macos",
+      "qemu",
+      "swift",
+      "swiftui",
+      "vulkan",
+      "x86sim",
+      "xcode"
+    ],
+    "url": "https://github.com/anshpay/simbox"
   },
   "antfu/img-auto-parallax": {
     "clone_url": "https://github.com/antfu/img-auto-parallax.git",
@@ -4293,7 +4748,7 @@
     "description": "Run full iOS as a windowed app on x86-64 Windows: an emulated virtual iPhone on QEMU, GPU-rendered through Vulkan.",
     "first_seen": "2026-12-07T07:27:33+00:00",
     "language": "Swift",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "NOASSERTION",
     "models": [],
     "periods": [
@@ -4301,10 +4756,10 @@
       "weekly",
       "monthly"
     ],
-    "pushed_at": "2026-12-10T06:48:16Z",
+    "pushed_at": "2026-12-11T07:13:52Z",
     "size_mb": 13,
-    "stars": 1651,
-    "stars_per_day": 392.8,
+    "stars": 1854,
+    "stars_per_day": 356.4,
     "topics": [
       "arm64",
       "emulator",
@@ -5065,16 +5520,16 @@
     "description": "\ud83d\udcda \u300a\u4ece\u96f6\u5f00\u59cb\u8bbe\u8ba1\u667a\u80fd\u4f53\u300b",
     "first_seen": "2026-12-08T07:23:18+00:00",
     "language": "Python",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "NOASSERTION",
     "models": [],
     "periods": [
       "weekly"
     ],
-    "pushed_at": "2026-12-10T05:24:23Z",
+    "pushed_at": "2026-12-10T12:25:52Z",
     "size_mb": 64,
-    "stars": 1418,
-    "stars_per_day": 242.3,
+    "stars": 1524,
+    "stars_per_day": 222.4,
     "topics": [],
     "url": "https://github.com/datawhalechina/how-agentic"
   },
@@ -5118,7 +5573,7 @@
     "description": "Chat Demo",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
@@ -5131,10 +5586,40 @@
       "test": ""
     },
     "size_mb": 0,
-    "stars": 5722,
-    "stars_per_day": 204.6,
+    "stars": 5740,
+    "stars_per_day": 198.1,
     "topics": [],
     "url": "https://github.com/deepseek-ai/chat-demo"
+  },
+  "degrootruben/lean-dutch-law": {
+    "capabilities": [],
+    "clone_url": "https://github.com/degrootruben/lean-dutch-law.git",
+    "created_at": "2026-12-10T07:14:43Z",
+    "description": "Every Dutch national regeling in force, as Lean 4 data: the Lean kernel checks 581k tagged cross-references and lists the 1,079 that point nowhere. Not an official version of the law.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "Lean",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "NOASSERTION",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-10T07:22:14Z",
+    "size_mb": 22,
+    "stars": 115,
+    "stars_per_day": 113.9,
+    "topics": [
+      "cross-references",
+      "dutch-law",
+      "formal-verification",
+      "law-as-code",
+      "lean4",
+      "legal-informatics",
+      "legislation",
+      "netherlands",
+      "open-data"
+    ],
+    "url": "https://github.com/degrootruben/lean-dutch-law"
   },
   "duwqijlk/browser-capture": {
     "capabilities": [
@@ -5305,6 +5790,47 @@
     "topics": [],
     "url": "https://github.com/eikkapine/jaxe"
   },
+  "eltirera1986/tumblewick-sim": {
+    "capabilities": [],
+    "clone_url": "https://github.com/eltirera1986/tumblewick-sim.git",
+    "created_at": "2026-12-10T06:29:33Z",
+    "description": "Simulation toolkit for Blender: one-click cloth and rigid body presets, wall and object destruction with connected chunks, a background bake queue and a cache manager that shows disk usage, finds stale caches and frees space.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "GPL-3.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T07:25:37Z",
+    "size_mb": 3,
+    "stars": 868,
+    "stars_per_day": 834.0,
+    "topics": [
+      "3d-simulation",
+      "bake-queue",
+      "blender",
+      "blender-addon",
+      "blender-cloth",
+      "blender-extension",
+      "blender-physics",
+      "blender-simulation",
+      "blender-tools",
+      "cache-manager",
+      "cell-fracture",
+      "cloth-simulation",
+      "destruction",
+      "fracture",
+      "physics-presets",
+      "physics-simulation",
+      "point-cache",
+      "rigid-body",
+      "rigid-body-simulation",
+      "vfx"
+    ],
+    "url": "https://github.com/eltirera1986/tumblewick-sim"
+  },
   "erkamyaman/rea-games": {
     "capabilities": [
       "reverse-engineering",
@@ -5364,21 +5890,21 @@
     "description": "Rewrite your app in Rust, piece by piece, checked against the original at every step. Works with TypeScript, JavaScript, Python, Go, Ruby, Java, C, PHP, C#, Kotlin, PowerShell and Swift.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-10T07:25:06Z",
+    "pushed_at": "2026-12-11T07:21:26Z",
     "recipe": {
       "build": "cargo build --release",
       "system": "cargo",
       "test": "cargo test"
     },
-    "size_mb": 311,
-    "stars": 15758,
-    "stars_per_day": 662.0,
+    "size_mb": 339,
+    "stars": 16011,
+    "stars_per_day": 645.5,
     "topics": [
       "agent-skills",
       "claude-code",
@@ -5490,16 +6016,17 @@
     "description": "Universal Brain Model: a single foundation model for EEG, MEG, iEEG, fMRI and fNIRS",
     "first_seen": "2026-12-09T23:37:14+00:00",
     "language": "Jupyter Notebook",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
-      "daily"
+      "daily",
+      "weekly"
     ],
     "pushed_at": "2026-12-09T14:21:23Z",
     "size_mb": 1,
-    "stars": 682,
-    "stars_per_day": 682.0,
+    "stars": 1182,
+    "stars_per_day": 614.4,
     "topics": [],
     "url": "https://github.com/facebookresearch/universal-brain"
   },
@@ -5699,21 +6226,21 @@
     "description": "f*ck_data_brokers.py is a free, open-source Python script that sends opt-out and deletion requests to data brokers on your behalf.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "Python",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-09T23:00:59Z",
+    "pushed_at": "2026-12-10T23:18:34Z",
     "recipe": {
       "build": "pip install -e .",
       "system": "python",
       "test": "pytest"
     },
-    "size_mb": 2,
-    "stars": 5146,
-    "stars_per_day": 379.3,
+    "size_mb": 1,
+    "stars": 5374,
+    "stars_per_day": 368.9,
     "topics": [
       "ccpa",
       "cli",
@@ -5841,6 +6368,47 @@
     ],
     "url": "https://github.com/glycanprenac1987/dota-2-lanecall-overlay"
   },
+  "gnomisunpu1979/dollyard-camera": {
+    "capabilities": [],
+    "clone_url": "https://github.com/gnomisunpu1979/dollyard-camera.git",
+    "created_at": "2026-12-10T06:29:33Z",
+    "description": "Camera toolkit for Blender: build dolly track and crane rigs, add handheld camera shake, manage numbered shots with camera switching, animate rack focus and calculate depth of field from one sidebar tab.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "GPL-3.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T07:23:55Z",
+    "size_mb": 9,
+    "stars": 849,
+    "stars_per_day": 815.8,
+    "topics": [
+      "blender",
+      "blender-addon",
+      "blender-camera",
+      "blender-extension",
+      "camera",
+      "camera-animation",
+      "camera-crane",
+      "camera-rig",
+      "camera-shake",
+      "camera-switching",
+      "camera-tools",
+      "cinematography",
+      "depth-of-field",
+      "dof",
+      "dolly",
+      "filmmaking",
+      "handheld-camera",
+      "previs",
+      "rack-focus",
+      "shot-manager"
+    ],
+    "url": "https://github.com/gnomisunpu1979/dollyard-camera"
+  },
   "gokayfem/glsl-studies": {
     "clone_url": "https://github.com/gokayfem/glsl-studies.git",
     "created_at": "2026-11-27T09:15:43Z",
@@ -5882,16 +6450,16 @@
     "description": "Open collection of machine-checked mathematical and computer science formalizations in Lean 4",
     "first_seen": "2026-12-07T07:27:33+00:00",
     "language": "Lean",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "Apache-2.0",
     "models": [],
     "periods": [
       "weekly"
     ],
-    "pushed_at": "2026-12-09T21:17:19Z",
+    "pushed_at": "2026-12-10T14:00:27Z",
     "size_mb": 1085,
-    "stars": 1489,
-    "stars_per_day": 266.2,
+    "stars": 1529,
+    "stars_per_day": 231.9,
     "topics": [],
     "url": "https://github.com/google-deepmind/formal-papers"
   },
@@ -6299,22 +6867,24 @@
     "description": "Show the battery level of wireless mice, headsets, keyboards and controllers on the Windows 10/11 taskbar. Lightweight tray app, no vendor software needed. Supports Logitech, Razer, SteelSeries, Corsair, HyperX, Glorious, PS4/PS5 DualSense, Xbox and Bluetooth devices.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "GPL-3.0",
     "models": [],
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-08T20:55:17Z",
+    "pushed_at": "2026-12-11T00:21:22Z",
     "recipe": {
       "build": "cmake -B build && cmake --build build",
       "system": "cmake",
       "test": "ctest --test-dir build"
     },
     "size_mb": 3,
-    "stars": 6878,
-    "stars_per_day": 292.7,
-    "topics": [],
+    "stars": 7033,
+    "stars_per_day": 287.1,
+    "topics": [
+      "krispy-tools"
+    ],
     "url": "https://github.com/krisgfx9/Wireless-Device-Battery-Monitor"
   },
   "l0K1ngg/how-to-train-your-gpt-zh": {
@@ -6349,20 +6919,20 @@
     "capabilities": [],
     "clone_url": "https://github.com/larpcity/larp.git",
     "created_at": "2026-12-05T11:09:19Z",
-    "description": "larp (CNF Build) - GPL-3.0-or-later Xbox Series to Windows D3D12 compatibility layer source (commit 1c2a608). No game files, code, or assets.",
+    "description": "LarpCity main repository. Read-only mirror: git.larpcity.xyz/larpcity/larp",
     "first_seen": "2026-12-07T07:27:33+00:00",
     "language": "HLSL",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "GPL-3.0",
     "models": [],
     "periods": [
       "weekly",
       "monthly"
     ],
-    "pushed_at": "2026-12-10T07:29:11Z",
-    "size_mb": 31,
-    "stars": 14695,
-    "stars_per_day": 3031.6,
+    "pushed_at": "2026-12-11T07:24:15Z",
+    "size_mb": 39,
+    "stars": 15755,
+    "stars_per_day": 2694.8,
     "topics": [],
     "url": "https://github.com/larpcity/larp"
   },
@@ -6395,17 +6965,17 @@
     "description": "AI assistant and MCP bridge for Blender: chat with a local or cloud model that builds objects, materials and lights in your scene, and let external AI clients connect.",
     "first_seen": "2026-12-08T07:23:18+00:00",
     "language": "",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "daily",
       "weekly"
     ],
-    "pushed_at": "2026-12-10T07:24:29Z",
+    "pushed_at": "2026-12-10T18:32:27Z",
     "size_mb": 5,
-    "stars": 1419,
-    "stars_per_day": 435.4,
+    "stars": 1429,
+    "stars_per_day": 335.6,
     "topics": [
       "3d-modeling",
       "ai-3d",
@@ -6428,6 +6998,47 @@
       "windows"
     ],
     "url": "https://github.com/liebridunin1973/meshmuse"
+  },
+  "lipszuperna1977/quadloom-retopo": {
+    "capabilities": [],
+    "clone_url": "https://github.com/lipszuperna1977/quadloom-retopo.git",
+    "created_at": "2026-12-10T06:29:43Z",
+    "description": "Quadloom Retopo is a Blender add-on for retopology: quad remeshing, poly strips, surface snapping, LOD generation and mesh cleanup in one 3D Viewport panel. Turn a heavy sculpt into a clean, game-ready quad mesh with good edge flow.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "MIT",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T07:23:47Z",
+    "size_mb": 4,
+    "stars": 859,
+    "stars_per_day": 825.5,
+    "topics": [
+      "3d-art",
+      "3d-modeling",
+      "blender",
+      "blender-4-2",
+      "blender-addon",
+      "blender-extension",
+      "edge-flow",
+      "game-assets",
+      "game-ready",
+      "lod",
+      "lod-generator",
+      "low-poly",
+      "mesh-cleanup",
+      "poly-strips",
+      "quad-mesh",
+      "quad-remesh",
+      "retopology",
+      "retopology-tools",
+      "surface-snap",
+      "topology"
+    ],
+    "url": "https://github.com/lipszuperna1977/quadloom-retopo"
   },
   "lobomfz/VIctory-xmem": {
     "clone_url": "https://github.com/lobomfz/VIctory-xmem.git",
@@ -6695,16 +7306,16 @@
     "description": "The bitter lesson, applied to agent harnesses: preset workflows help weaker models but hold frontier ones back. Freehand keeps only one bash tool, a ~200-word prompt, a context the model manages itself, and a meter for context, cost and time, and leaves the rest to the model.",
     "first_seen": "2026-12-08T07:23:18+00:00",
     "language": "Python",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-10T05:20:20Z",
-    "size_mb": 13,
-    "stars": 9441,
-    "stars_per_day": 411.7,
+    "pushed_at": "2026-12-11T05:02:05Z",
+    "size_mb": 12,
+    "stars": 9974,
+    "stars_per_day": 416.8,
     "topics": [
       "agent-harness",
       "agentopt",
@@ -6936,25 +7547,25 @@
     "capabilities": [],
     "clone_url": "https://github.com/mxhm11cr/WSM.git",
     "created_at": "2026-12-02T08:36:55Z",
-    "description": "Run macOS applications on your Windows desktop, with a background runtime and integrated app windows.",
+    "description": "Run macOS apps on Windows in their own windows. WSM manages the runtime, with Xcode, iOS Simulator, USB device forwarding and desktop integration. macOS 27 support is experimental.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "C++",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "Apache-2.0",
     "models": [],
     "periods": [
       "weekly",
       "monthly"
     ],
-    "pushed_at": "2026-12-06T18:15:46Z",
+    "pushed_at": "2026-12-10T15:17:21Z",
     "recipe": {
       "build": "cmake -B build && cmake --build build",
       "system": "cmake",
       "test": "ctest --test-dir build"
     },
     "size_mb": 38,
-    "stars": 6703,
-    "stars_per_day": 842.8,
+    "stars": 7004,
+    "stars_per_day": 782.4,
     "topics": [],
     "url": "https://github.com/mxhm11cr/WSM"
   },
@@ -7146,7 +7757,7 @@
     "description": "The Super Game Agent \u2014 ship your first $100K game with AI. Unity & Unreal for 20+ coding agents (Claude Code, Codex, DeepSeek) with 100+ viral games to remix. Publish 3D & mini-games to TapTap, WeChat, Douyin, Telegram & itch.io, and playable ads to 9 networks (AppLovin, Meta, TikTok & more).",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "Apache-2.0",
     "models": [
       "claude",
@@ -7156,15 +7767,15 @@
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-10T07:28:26Z",
+    "pushed_at": "2026-12-11T07:25:59Z",
     "recipe": {
       "build": "npm install",
       "system": "node",
       "test": "npm test"
     },
-    "size_mb": 1754,
-    "stars": 6521,
-    "stars_per_day": 438.5,
+    "size_mb": 1759,
+    "stars": 6653,
+    "stars_per_day": 419.2,
     "topics": [
       "agent-skills",
       "ai-agents",
@@ -7214,17 +7825,17 @@
     "description": "",
     "first_seen": "2026-12-04T07:24:28+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
       "weekly",
       "monthly"
     ],
-    "pushed_at": "2026-12-10T04:18:24Z",
-    "size_mb": 77,
-    "stars": 7859,
-    "stars_per_day": 631.3,
+    "pushed_at": "2026-12-11T01:19:50Z",
+    "size_mb": 78,
+    "stars": 7976,
+    "stars_per_day": 593.1,
     "topics": [],
     "url": "https://github.com/nvdriver/nvdriver"
   },
@@ -7374,6 +7985,67 @@
     "topics": [],
     "url": "https://github.com/openai/mcpfs"
   },
+  "orkeveli1976/thicketry-scatter": {
+    "capabilities": [],
+    "clone_url": "https://github.com/orkeveli1976/thicketry-scatter.git",
+    "created_at": "2026-12-10T06:29:27Z",
+    "description": "Scatter brush add-on for Blender: paint grass, flowers, rocks and trees across any surface with a Geometry Nodes powered brush, density masks by slope, height and trail, layer presets and one-click bake to real geometry.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "GPL-3.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T07:25:17Z",
+    "size_mb": 10,
+    "stars": 855,
+    "stars_per_day": 821.5,
+    "topics": [
+      "3d-environment",
+      "biome",
+      "blender",
+      "blender-addon",
+      "blender-extension",
+      "blender-scatter",
+      "blender-tools",
+      "environment-art",
+      "foliage",
+      "geometry-nodes",
+      "grass",
+      "instancing",
+      "landscape",
+      "nature",
+      "procedural-generation",
+      "rock-scatter",
+      "scatter",
+      "scatter-brush",
+      "terrain",
+      "vegetation"
+    ],
+    "url": "https://github.com/orkeveli1976/thicketry-scatter"
+  },
+  "oswarld/muse-korea": {
+    "capabilities": [],
+    "clone_url": "https://github.com/oswarld/muse-korea.git",
+    "created_at": "2026-12-10T07:33:53Z",
+    "description": "\ud55c\uad6d\uc778\uc744 \uc704\ud55c Muse \uc5d0\uc774\uc804\ud2b8 \uc138\ud305. \ub124\uc774\ubc84/\uce74\uce74\uc624/\ucfe0\ud321/\uce90\uce58\ud14c\uc774\ube14/\ub2f9\uadfc\ub3c4 \ubba4\uc988\uc5d0\uc11c!",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "Python",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "Apache-2.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T02:42:52Z",
+    "size_mb": 0,
+    "stars": 151,
+    "stars_per_day": 151.0,
+    "topics": [],
+    "url": "https://github.com/oswarld/muse-korea"
+  },
   "paipiange/uncensored-nsfw-ai-zh": {
     "clone_url": "https://github.com/paipiange/uncensored-nsfw-ai-zh.git",
     "created_at": "2026-12-01T11:45:03Z",
@@ -7456,21 +8128,21 @@
     "description": "A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.",
     "first_seen": "2026-12-04T00:59:57+00:00",
     "language": "TypeScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "GPL-2.0",
     "models": [],
     "periods": [
       "monthly"
     ],
-    "pushed_at": "2026-12-09T16:07:24Z",
+    "pushed_at": "2026-12-11T01:51:30Z",
     "recipe": {
       "build": "pnpm install && pnpm run build",
       "system": "node",
       "test": "pnpm test"
     },
-    "size_mb": 9,
-    "stars": 7084,
-    "stars_per_day": 258.6,
+    "size_mb": 10,
+    "stars": 7196,
+    "stars_per_day": 253.5,
     "topics": [],
     "url": "https://github.com/pithings/unkernel"
   },
@@ -7770,6 +8442,47 @@
     ],
     "url": "https://github.com/rehan-remade/universal-modder"
   },
+  "rehihyne1982/cowlick-hair": {
+    "capabilities": [],
+    "clone_url": "https://github.com/rehihyne1982/cowlick-hair.git",
+    "created_at": "2026-12-10T06:30:23Z",
+    "description": "Hair and fur grooming add-on for Blender: apply 48 hairstyle and fur presets, comb hair guides, add clumping and flyaways, and finish with a ready Principled Hair shader and color presets.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "GPL-3.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T07:25:58Z",
+    "size_mb": 8,
+    "stars": 866,
+    "stars_per_day": 832.6,
+    "topics": [
+      "3d-hair",
+      "blender",
+      "blender-addon",
+      "blender-extension",
+      "blender-fur",
+      "blender-hair",
+      "character-art",
+      "character-creation",
+      "clumping",
+      "cycles",
+      "eevee",
+      "fur",
+      "game-characters",
+      "groom",
+      "hair-curves",
+      "hair-grooming",
+      "hair-guides",
+      "hair-presets",
+      "hair-shader",
+      "hairstyles"
+    ],
+    "url": "https://github.com/rehihyne1982/cowlick-hair"
+  },
   "repeaterdroid/frontier-re-agent-bench": {
     "capabilities": [
       "reverse-engineering",
@@ -7801,6 +8514,47 @@
       "spir-v"
     ],
     "url": "https://github.com/repeaterdroid/frontier-re-agent-bench"
+  },
+  "reutalmodil1979/clayvane-sculpt": {
+    "capabilities": [],
+    "clone_url": "https://github.com/reutalmodil1979/clayvane-sculpt.git",
+    "created_at": "2026-12-10T06:29:40Z",
+    "description": "Sculpt toolkit for Blender: a 36-preset brush library, Mask Studio, sculpt layers, dyntopo detail presets and one-click voxel remesh in one sidebar tab for faster, cleaner digital sculpting.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "GPL-3.0",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T07:23:40Z",
+    "size_mb": 5,
+    "stars": 862,
+    "stars_per_day": 828.3,
+    "topics": [
+      "3d-modeling",
+      "3d-sculpting",
+      "blender",
+      "blender-addon",
+      "blender-brushes",
+      "blender-extension",
+      "blender-sculpting",
+      "brush-pack",
+      "character-sculpting",
+      "concept-art",
+      "digital-sculpting",
+      "dyntopo",
+      "game-assets",
+      "mask-tools",
+      "remesh",
+      "sculpt-brushes",
+      "sculpt-layers",
+      "sculpt-mode",
+      "sculpting",
+      "voxel-remesh"
+    ],
+    "url": "https://github.com/reutalmodil1979/clayvane-sculpt"
   },
   "richardsondx/lean-canadian-law": {
     "capabilities": [],
@@ -7987,17 +8741,17 @@
     "description": "The reverse engineering engine built for AI agents. Decompile whole binaries in seconds; every answer is backed by the original bytes.",
     "first_seen": "2026-12-08T07:23:18+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "Apache-2.0",
     "models": [],
     "periods": [
       "daily",
       "weekly"
     ],
-    "pushed_at": "2026-12-10T06:45:53Z",
-    "size_mb": 34,
-    "stars": 1937,
-    "stars_per_day": 641.0,
+    "pushed_at": "2026-12-10T19:39:23Z",
+    "size_mb": 33,
+    "stars": 2299,
+    "stars_per_day": 571.8,
     "topics": [],
     "url": "https://github.com/sai2fast/zword"
   },
@@ -8172,7 +8926,7 @@
     "description": "The open-source repository for Vidu S3: Real-Time Interaction, Editing, and Code-Driven Gaming.",
     "first_seen": "2026-12-08T07:23:18+00:00",
     "language": "Python",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "NOASSERTION",
     "models": [],
     "periods": [
@@ -8181,8 +8935,8 @@
     ],
     "pushed_at": "2026-12-10T06:09:27Z",
     "size_mb": 42,
-    "stars": 1158,
-    "stars_per_day": 416.1,
+    "stars": 1292,
+    "stars_per_day": 341.6,
     "topics": [],
     "url": "https://github.com/shengshu-ai/Vidu-S3"
   },
@@ -8267,6 +9021,26 @@
       "uv-unwrapping"
     ],
     "url": "https://github.com/skalolfira1981/unfoldry-uv"
+  },
+  "skuza-oss/vodka": {
+    "capabilities": [],
+    "clone_url": "https://github.com/skuza-oss/vodka.git",
+    "created_at": "2026-12-06T21:12:44Z",
+    "description": "VODKA \u2014 high-performance Windows D3D12 Xbox Series compatibility layer and desktop launcher by skuza. Community: https://fluxer.gg/KWtkSeP9",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "HLSL",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "GPL-3.0",
+    "models": [],
+    "periods": [
+      "weekly"
+    ],
+    "pushed_at": "2026-12-11T05:06:41Z",
+    "size_mb": 19,
+    "stars": 1789,
+    "stars_per_day": 404.1,
+    "topics": [],
+    "url": "https://github.com/skuza-oss/vodka"
   },
   "smokecrickettype/Ink-Game-Autofarm-Portable": {
     "clone_url": "https://github.com/smokecrickettype/Ink-Game-Autofarm-Portable.git",
@@ -8604,17 +9378,18 @@
     "description": "Open an app. You're in iOS.",
     "first_seen": "2026-12-09T23:37:14+00:00",
     "language": "C++",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "GPL-3.0",
     "models": [],
     "periods": [
       "daily",
-      "weekly"
+      "weekly",
+      "monthly"
     ],
-    "pushed_at": "2026-12-10T06:06:57Z",
-    "size_mb": 0,
-    "stars": 2510,
-    "stars_per_day": 2510.0,
+    "pushed_at": "2026-12-11T06:42:57Z",
+    "size_mb": 1,
+    "stars": 5800,
+    "stars_per_day": 3268.6,
     "topics": [
       "android",
       "ios",
@@ -8658,6 +9433,26 @@
       "unidbg"
     ],
     "url": "https://github.com/tiwe0/runidbg"
+  },
+  "todo-laterx/zalux-r": {
+    "capabilities": [],
+    "clone_url": "https://github.com/todo-laterx/zalux-r.git",
+    "created_at": "2026-12-10T03:59:20Z",
+    "description": "Zalux \u2014 Native GPU-accelerated Rust desktop client (GPUI) for Linux, Windows & macOS",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "Rust",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "NOASSERTION",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-11T06:52:27Z",
+    "size_mb": 9,
+    "stars": 157,
+    "stars_per_day": 137.1,
+    "topics": [],
+    "url": "https://github.com/todo-laterx/zalux-r"
   },
   "townpathdetect/Steal-An-Egg-Script-x64": {
     "clone_url": "https://github.com/townpathdetect/Steal-An-Egg-Script-x64.git",
@@ -9160,17 +9955,17 @@
     "description": "A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative to headless Blender: B-rep modeling, CLI, and MCP server",
     "first_seen": "2026-12-08T07:23:18+00:00",
     "language": "Rust",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "GPL-3.0",
     "models": [],
     "periods": [
       "weekly",
       "monthly"
     ],
-    "pushed_at": "2026-12-09T18:40:26Z",
-    "size_mb": 23,
-    "stars": 16341,
-    "stars_per_day": 2162.7,
+    "pushed_at": "2026-12-10T19:12:43Z",
+    "size_mb": 21,
+    "stars": 17764,
+    "stars_per_day": 2076.5,
     "topics": [
       "3d",
       "3mf",
@@ -9236,7 +10031,7 @@
     "description": "An Agent Skill for making pixel art games and animations",
     "first_seen": "2026-12-05T07:22:11+00:00",
     "language": "JavaScript",
-    "last_seen": "2026-12-10T07:29:17+00:00",
+    "last_seen": "2026-12-11T07:28:10+00:00",
     "license": "MIT",
     "models": [],
     "periods": [
@@ -9245,8 +10040,8 @@
     ],
     "pushed_at": "2026-12-05T21:00:14Z",
     "size_mb": 12,
-    "stars": 2311,
-    "stars_per_day": 368.3,
+    "stars": 2431,
+    "stars_per_day": 334.2,
     "topics": [],
     "url": "https://github.com/xikhar/pixelcore"
   },
@@ -9269,6 +10064,26 @@
     "stars_per_day": 159.7,
     "topics": [],
     "url": "https://github.com/xikhar/playbanana3"
+  },
+  "xikhar/terrabanana": {
+    "capabilities": [],
+    "clone_url": "https://github.com/xikhar/terrabanana.git",
+    "created_at": "2026-12-10T02:09:22Z",
+    "description": "Paint a layout, let Nano Banana 3 turn it into 3D terrain. Runs entirely in the browser.",
+    "first_seen": "2026-12-11T07:28:10+00:00",
+    "language": "JavaScript",
+    "last_seen": "2026-12-11T07:28:10+00:00",
+    "license": "",
+    "models": [],
+    "periods": [
+      "daily"
+    ],
+    "pushed_at": "2026-12-10T18:55:44Z",
+    "size_mb": 72,
+    "stars": 117,
+    "stars_per_day": 95.8,
+    "topics": [],
+    "url": "https://github.com/xikhar/terrabanana"
   },
   "xqe-bkflda/douyinopencli-reimplement": {
     "capabilities": [
