@@ -1,96 +1,95 @@
 # Software Factory catalog
 
-Updated 2026-12-17 · 479 repos in the registry · sorted by stars per day · build recipes are detected and run on demand with `factory build --run`
+Updated 2026-12-18 · 505 repos in the registry · sorted by stars per day · build recipes are detected and run on demand with `factory build --run`
 
 
 ## Daily
 
 | # | Repo | ★ | ★/day | Language | License | Caps | Models | Build | Description |
 |---:|---|---:|---:|---|---|---|---|---|---|
-| 1 | [SirilLM/siri-llm](https://github.com/SirilLM/siri-llm) | 745 | 745.0 | JavaScript | MIT |  |  | not cloned | Siri 大模型：把 Siri 的通用问答和画图改成你自己的大模型 |
-| 2 | [naklecha/caramel-2](https://github.com/naklecha/caramel-2) | 516 | 416.1 | Python | Apache-2.0 |  |  | not cloned | Caramel-2, a voice model that runs on your MacBook |
-| 3 | [TiElixir/blender-anything](https://github.com/TiElixir/blender-anything) | 340 | 340.0 | Python | MIT | ai-agent,skill-pack,model-provider |  | not cloned | Film a place on your phone, get it back in Blender at real size. An agent skill  |
-| 4 | [Send-from-my-Claude/AI-book](https://github.com/Send-from-my-Claude/AI-book) | 267 | 267.0 |  |  |  |  | not cloned |  |
-| 5 | [xzx34/PaperDraw](https://github.com/xzx34/PaperDraw) | 258 | 258.0 | Python | Apache-2.0 | ai-agent,model-provider | claude,codex | not cloned | PaperDraw is a harness for drawing the figures and tables of research papers, op |
-| 6 | [huizhi-ai/AI-IAM](https://github.com/huizhi-ai/AI-IAM) | 235 | 235.0 | Java | MIT | ai-agent,mcp |  | not cloned | Enterprise Identity, RBAC & Gateway Governance for Humans and AI Agents (OIDC/JW |
-| 7 | [wesbos/freshbos](https://github.com/wesbos/freshbos) | 184 | 184.0 | TypeScript | MIT |  |  | not cloned | Self-hosted invoicing and accounting software for Freshbooks refugees  |
-| 8 | [feralsharkprovide/Lossless-Scaling-Desktop](https://github.com/feralsharkprovide/Lossless-Scaling-Desktop) | 171 | 171.0 | HTML |  |  |  | not cloned | Lossless Scaling is a versatile application for resizing images and videos witho |
-| 9 | [DanielOu1208/stardive](https://github.com/DanielOu1208/stardive) | 158 | 158.0 | Swift | Apache-2.0 | ai-agent |  | not cloned | Voice-driven agent that operates an iPhone in real time, running on the phone. |
-| 10 | [fablinoo/kelvaroq](https://github.com/fablinoo/kelvaroq) | 149 | 149.0 | HLSL | GPL-3.0 |  |  | not cloned | Kelvaroq engine and launcher sources (0.3.1-test.46, GPL-3.0) |
-| 11 | [DeadInternetStudios/dead-internet-skills](https://github.com/DeadInternetStudios/dead-internet-skills) | 146 | 146.0 |  | MIT |  |  | not cloned |  |
-| 12 | [witnesstodark/broken-sky](https://github.com/witnesstodark/broken-sky) | 143 | 143.0 | C++ | MIT | ai-agent,model-provider |  | not cloned | World of Oldcraft: The Broken Sky. An online MMO in Unreal Engine 5.9, built wit |
-| 13 | [voyager-so/physika](https://github.com/voyager-so/physika) | 143 | 139.9 | Python | NOASSERTION | ai-agent |  | not cloned | Physics engine for AI agents. Rigid bodies, fracture and destruction for Blender |
-| 14 | [xuliang2024/lowb](https://github.com/xuliang2024/lowb) | 137 | 137.0 | TypeScript | NOASSERTION | ai-agent,model-provider,cli | chatgpt,claude,gemini,grok | not cloned | AI 订阅卡网比价、自助小店行情与 API 中转站监控雷达（lowb.cc）：聚合 1,400+ 卡网/发卡站 39,500+ 商品报价，对比 ChatGPT  |
-| 15 | [CurrentGlazierFigure/ea-dlc-tool-menu-private](https://github.com/CurrentGlazierFigure/ea-dlc-tool-menu-private) | 127 | 127.0 |  | MIT |  |  | not cloned | EA DLC Unlocker 2026 — Unlock all Sims 4 DLC: Expansion, Game, Stuff Packs and K |
-| 16 | [shapekaisersnatch/the-sims4-dlc-updater](https://github.com/shapekaisersnatch/the-sims4-dlc-updater) | 126 | 126.0 |  | MIT |  |  | not cloned | EA DLC Unlocker 2026 — Unlock all Sims 4 DLC: Expansion, Game, Stuff Packs and K |
-| 17 | [deonmenezes/hinge-skillAll](https://github.com/deonmenezes/hinge-skillAll) | 131 | 110.2 |  |  | ai-agent,model-provider | claude,codex | not cloned | A Hinge writing skill for Claude Code and Codex. Draft personalized comments and |
-| 18 | [TeamBitChord/BitChord-PC](https://github.com/TeamBitChord/BitChord-PC) | 109 | 109.0 | TypeScript | GPL-3.0 |  |  | not cloned | BitChord for PC - A modern YouTube music client with clean aesthetics inspired f |
-| 19 | [apekshik/anywater](https://github.com/apekshik/anywater) | 110 | 106.7 | Python |  |  |  | not cloned | Any Water — ocean rendering, buoyant cameras and synchronized wave studies in Th |
-| 20 | [CentralRaven50/Fortnite-ghost-private-tool](https://github.com/CentralRaven50/Fortnite-ghost-private-tool) | 105 | 105.0 |  | MIT |  |  | not cloned | Fortnite Pirate Shop Access 2026 — Chest Finder, Loot ESP and Map Scanning for t |
-| 21 | [MiG-NJU/MiniSkydive](https://github.com/MiG-NJU/MiniSkydive) | 100 | 96.6 | Python | Apache-2.0 | model-provider |  | not cloned | MiniSkydive: An Open-Source Exploration of OpenAI's Skydive |
-| 22 | [TKasperczyk/jarvis-arc](https://github.com/TKasperczyk/jarvis-arc) | 94 | 94.0 | C | MIT | model-provider |  | not cloned | ESP32-S3 voice & USB Windows overtake firmware + OpenAI Skydive protocol researc |
-| 23 | [howtomakeaname/dsh-skydive](https://github.com/howtomakeaname/dsh-skydive) | 99 | 90.0 | JavaScript |  |  | deepseek | not cloned | DSH plugin for faster computer use in DeepSeek Harness. Stream commands and batc |
-| 24 | [FuelGunsmithReveal/Lossless-Scaling](https://github.com/FuelGunsmithReveal/Lossless-Scaling) | 79 | 79.0 | HTML |  |  |  | not cloned | Lossless Scaling is a versatile application for resizing images and videos witho |
+| 1 | [arkanapatrick/AI-Waifu-Generator](https://github.com/arkanapatrick/AI-Waifu-Generator) | 502 | 502.0 | Python | MIT | app-building |  | not cloned | AI waifu generator: create an anime girlfriend (or husbando) who chats, remember |
+| 2 | [erlansandi76/AI-Futa-Manhwa-Generator](https://github.com/erlansandi76/AI-Futa-Manhwa-Generator) | 500 | 500.0 | Python | MIT |  |  | not cloned | Uncensored AI futa & manhwa character generator: trans and futa-style adult char |
+| 3 | [anbianpatrick/AI-Manga-Girl-Generator](https://github.com/anbianpatrick/AI-Manga-Girl-Generator) | 495 | 495.0 | Python | MIT |  |  | not cloned | AI manga girl generator: design your own manga or anime heroine and get new pict |
+| 4 | [51bodila/101-percent-of-astra-6.3](https://github.com/51bodila/101-percent-of-astra-6.3) | 418 | 418.0 | PowerShell | MIT | model-provider | gpt-6.3 | not cloned | unlock 101% of GPT-6.3 Astra, set up the way OpenAI's engineers recommend. full  |
+| 5 | [jd-opensource/AnyDive](https://github.com/jd-opensource/AnyDive) | 399 | 373.8 | JavaScript | Apache-2.0 | app-building |  | not cloned | A unified Anything-Use Agent (AUA) framework by Joy Future Academy for real-time |
+| 6 | [challmy/Sharkode](https://github.com/challmy/Sharkode) | 349 | 316.4 | Go | NOASSERTION | ai-agent | codex | not cloned | 用手机接手电脑上的 Codex 和 Cursor，查看进度、语音回复、远程操作。Control desktop AI coding sessions from  |
+| 7 | [web-casa/divemakeup](https://github.com/web-casa/divemakeup) | 241 | 214.7 | Go | NOASSERTION | ai-agent,mcp,model-provider | gemini,qwen | not cloned | Open-source ~30 MB Go alternative to OpenAI Skydive for macOS 14+, Windows & Lin |
+| 8 | [MindPrawnIgnite/Lossless-Scaling-Desktop](https://github.com/MindPrawnIgnite/Lossless-Scaling-Desktop) | 151 | 151.0 | HTML |  |  |  | not cloned | Lossless Scaling is a versatile application for resizing images and videos witho |
+| 9 | [ozgurdesign/irogasane](https://github.com/ozgurdesign/irogasane) | 177 | 150.3 |  | NOASSERTION |  |  | not cloned | A native Mac app for building colour palettes from one colour. |
+| 10 | [jonathanmuller/NoModem](https://github.com/jonathanmuller/NoModem) | 148 | 148.0 | C | AGPL-3.0 |  |  | not cloned | LTE on a $5 ESP32-S3: no modem chip, no SIM card. The Wi-Fi radio becomes a soft |
+| 11 | [nanomena/miai-riichi-viewer](https://github.com/nanomena/miai-riichi-viewer) | 142 | 133.4 | Python | NOASSERTION |  |  | not cloned | Miai Riichi Mahjong Viewer |
+| 12 | [wy51ai/weduboard](https://github.com/wy51ai/weduboard) | 158 | 132.2 | TypeScript | AGPL-3.0 |  |  | not cloned |  |
+| 13 | [bigai-nlco/Doppio](https://github.com/bigai-nlco/Doppio) | 117 | 108.4 | Python | MIT |  |  | not cloned | A full-duplex open-sourced SkyDive. Doppio listens while it speaks, and taking a |
+| 14 | [a3974892-cmd/Antigravity-ZH](https://github.com/a3974892-cmd/Antigravity-ZH) | 117 | 104.3 | PowerShell |  |  |  | not cloned | 把 Antigravity 桌面客户端（Windows）的界面切换成简体中文，使用客户端自带的官方中文语言包 |
+| 15 | [AlibabaResearch/SparkDiffusion](https://github.com/AlibabaResearch/SparkDiffusion) | 114 | 102.9 | Python | Apache-2.0 |  |  | not cloned |  |
+| 16 | [ycwdjb599-hub/anime-character-studio](https://github.com/ycwdjb599-hub/anime-character-studio) | 119 | 100.9 | Python |  | ai-agent | codex | not cloned | A Codex skill for building editable Blender characters from artwork and turnarou |
+| 17 | [liliMozi/pathfinder](https://github.com/liliMozi/pathfinder) | 95 | 95.0 |  | MIT |  |  | not cloned | Routes everyday questions into how a practitioner in that field actually thinks  |
+| 18 | [cayden970207/nb3-pixel-scene-craft](https://github.com/cayden970207/nb3-pixel-scene-craft) | 92 | 92.0 | Python | NOASSERTION | skill-pack |  | not cloned | 🏛️ Nano Banana 3 Pixel Scene Craft — Turn 3D orthographic greyboxes or 2D layout |
+| 19 | [AryaBandhu/jiwa](https://github.com/AryaBandhu/jiwa) | 87 | 87.0 | JavaScript | MIT | ai-agent,model-provider |  | not cloned | Jiwa: a hands-free voice assistant for Windows and Mac. Say "Hey Jiwa" in Hindi, |
+| 20 | [vbc-official/vn-tmdt-compliance](https://github.com/vbc-official/vn-tmdt-compliance) | 87 | 87.0 | HTML | MIT | skill-pack,model-provider |  | not cloned | Chuẩn hóa pháp lý website TMĐT Việt Nam theo Luật TMĐT 2025, NĐ 248/2026/NĐ-CP v |
+| 21 | [Jingran96/jr-agent](https://github.com/Jingran96/jr-agent) | 88 | 84.2 | JavaScript | AGPL-3.0 | ai-agent,model-provider | claude,codex | not cloned | 本地优先的多站工作台：总览订单/流量/搜索，随手记与待办交给 Codex / Claude Code 领活。A local-first dashboard &  |
+| 22 | [MuhammadShahzeb123/Unlimited-Astra](https://github.com/MuhammadShahzeb123/Unlimited-Astra) | 86 | 78.4 | Python |  | mcp |  | not cloned | Workspace Bridge MCP server: remote file access for one project folder |
+| 23 | [ZeeMaicee/project-blueprint](https://github.com/ZeeMaicee/project-blueprint) | 84 | 71.8 | Perl | MIT | ai-agent,skill-pack,model-provider | claude,codex | not cloned | Project Blueprint — portable Agent Skill (SKILL.md) for OpenCode, Claude Code, C |
 
 ## Weekly
 
 | # | Repo | ★ | ★/day | Language | License | Caps | Models | Build | Description |
 |---:|---|---:|---:|---|---|---|---|---|---|
-| 1 | [walidboulanouar/freefall](https://github.com/walidboulanouar/freefall) | 21220 | 9205.0 | Python | MIT | ai-agent,mcp,model-provider |  | not cloned | The #1 open-source alternative to OpenAI Skydive. Talk, it clicks. Voice + scree |
+| 1 | [walidboulanouar/freefall](https://github.com/walidboulanouar/freefall) | 27387 | 8284.2 | Python | MIT | ai-agent,mcp,model-provider |  | not cloned | The #1 open-source alternative to OpenAI Skydive. Talk, it clicks. Voice + scree |
 | 2 | [philschmidd/veyra-wallet](https://github.com/philschmidd/veyra-wallet) | 1611 | 1611.0 | TypeScript |  |  |  | not cloned | Veyra — A cryptocurrency wallet prototype featuring post-quantum ML-DSA-65 signa |
-| 3 | [saadkamal/opensky](https://github.com/saadkamal/opensky) | 3607 | 1518.7 | JavaScript | MIT | ai-agent,model-provider | chatgpt,gemini | not cloned | The best open-source alternative to OpenAI Skydive for macOS, Windows and Linux. |
+| 3 | [saadkamal/opensky](https://github.com/saadkamal/opensky) | 5104 | 1512.0 | JavaScript | MIT | ai-agent,model-provider | chatgpt,gemini | not cloned | The best open-source alternative to OpenAI Skydive for macOS, Windows and Linux. |
 | 4 | [MeshInfiltratorGuide/Lossless-Scaling-2026](https://github.com/MeshInfiltratorGuide/Lossless-Scaling-2026) | 1355 | 1355.0 | HTML |  |  |  | not cloned | Lossless Scaling is a versatile application for resizing images and videos witho |
-| 5 | [51bodila/all-uncensored-ai](https://github.com/51bodila/all-uncensored-ai) | 7196 | 1086.4 | Python | MIT | cli |  | not cloned | Your own uncensored AI on your computer or phone. One command checks your device |
+| 5 | [SirilLM/siri-llm](https://github.com/SirilLM/siri-llm) | 1785 | 1035.5 | JavaScript | MIT |  |  | not cloned | Siri 大模型：把 Siri 的通用问答和画图改成你自己的大模型 |
 | 6 | [MeshInfiltratorGuide/Lossless-Scaling-Desktop](https://github.com/MeshInfiltratorGuide/Lossless-Scaling-Desktop) | 961 | 961.0 | HTML |  |  |  | not cloned | Lossless Scaling is a versatile application for resizing images and videos witho |
-| 7 | [lymvista/DeskDive](https://github.com/lymvista/DeskDive) | 1533 | 806.4 | Rust | Apache-2.0 | ai-agent,mcp,model-provider | deepseek,gemini | not cloned | Open-source 16 MB Rust alternative to OpenAI Skydive for Linux, Windows & macOS. |
-| 8 | [azakhary/humanoit](https://github.com/azakhary/humanoit) | 1021 | 624.7 | JavaScript | MIT |  |  | not cloned | Open-source 3D character editor for body and face sculpting, strand-based hair g |
-| 9 | [ACE-Music/ACE-Music-V1-Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash) | 3484 | 568.7 | Python | Apache-2.0 | model-provider |  | not cloned | ACE Music V1 Flash: text to whole songs on your own computer, streamed faster th |
-| 10 | [RitOnchain/awesome-free-ai-apis](https://github.com/RitOnchain/awesome-free-ai-apis) | 3067 | 460.0 | Python | NOASSERTION | model-provider |  | not cloned | Curated factory of every free AI API : 89 verified providers, 458 free models &  |
-| 11 | [anomalyco/blood](https://github.com/anomalyco/blood) | 2292 | 436.8 |  | MIT | cli |  | not cloned | A safe systems programming language with zero unsafe, typed effects, value seman |
-| 12 | [lostfnm/hotd0g](https://github.com/lostfnm/hotd0g) | 2168 | 399.0 | Objective-C | GPL-3.0 |  |  | not cloned |  |
-| 13 | [petergpt/cpp-3d-styles](https://github.com/petergpt/cpp-3d-styles) | 2133 | 379.6 | C++ | MIT |  |  | not cloned | Explore 630 animation styles and 15 longer films. Find a look, study a shot and  |
-| 14 | [anomalyco/tear](https://github.com/anomalyco/tear) | 1971 | 299.5 | TypeScript | MIT |  |  | not cloned | Deterministic simulation and model-based testing. Verify your code. |
-| 15 | [huami1314/Facet](https://github.com/huami1314/Facet) | 1203 | 249.4 | Swift | GPL-3.0 |  |  | not cloned | iOS Wallet card face, status bar & system customization utility (iOS 16.0–27.3 R |
-| 16 | [cayden970207/nb3-pixel-character-craft](https://github.com/cayden970207/nb3-pixel-character-craft) | 983 | 235.0 | Python | NOASSERTION | skill-pack |  | not cloned | Open-source Nano Banana 3 Agent Skill for true-pixel 2D game character sprites:  |
-| 17 | [future-agi/omega](https://github.com/future-agi/omega) | 1574 | 224.9 | TypeScript | Apache-2.0 | app-building,ai-agent,mcp |  | not cloned | Next-generation open-source framework for long-running, self-improving autonomou |
-| 18 | [51bodila/awesome-chatgpt-trading](https://github.com/51bodila/awesome-chatgpt-trading) | 1153 | 213.1 | Python | NOASSERTION | app-building,ai-agent,model-provider | chatgpt,codex,gpt-6.3 | not cloned | Two paths in one repo: learn quant trading from zero, or trade now with a team o |
-| 19 | [zhenbai123/GPT-code-video-skills](https://github.com/zhenbai123/GPT-code-video-skills) | 1044 | 210.0 | Python | MIT | model-provider | claude,gemini,gpt,gpt代码生成视频技能包 | not cloned | GPT代码生成视频技能包（GPT、Claude、Gemini、Muse、豆包、千问、MiniMax 都适用）— 支持反推视频提示词与逆向拆解（融合 rea-vi |
-| 20 | [ShintoKosei/Opusetta](https://github.com/ShintoKosei/Opusetta) | 1038 | 193.9 | Kotlin | GPL-3.0 | model-provider |  | not cloned | LSPosed (API 102) Device Region & Environment Guard Module for Android |
-| 21 | [lovisdotio/cloud-lab](https://github.com/lovisdotio/cloud-lab) | 841 | 184.2 | JavaScript | MIT |  |  | not cloned | Volumetric clouds in WebGL 2. Seeded formations, animated airflow and a real-tim |
-| 22 | [11charts/11charts-app](https://github.com/11charts/11charts-app) | 834 | 181.0 |  | NOASSERTION |  |  | not cloned | Free order flow terminal for crypto. Footprints, delta clusters, CVD, TPO, DOM,  |
-| 23 | [hejingzhouai/geminidock](https://github.com/hejingzhouai/geminidock) | 868 | 168.6 | Python | MIT | ai-agent,mcp,model-provider | claude,codex,gemini | not cloned | GeminiDock：把 macOS 本机 Gemini.app（任务模式）变成纯后台、零弹窗的 CLI 与 MCP 子代理，供 Antigravity / C |
-| 24 | [Exploit-Garbage/Plumb](https://github.com/Exploit-Garbage/Plumb) | 781 | 162.6 | Python | Apache-2.0 | reverse-engineering,ai-agent |  | not cloned | Autonomous multi-agent 0-day vulnerability research system for closed-source, se |
-| 25 | [SamG-Coder/ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) | 854 | 156.7 | JavaScript | MIT |  |  | not cloned |  |
+| 7 | [lymvista/DeskDive](https://github.com/lymvista/DeskDive) | 2488 | 857.5 | Rust | Apache-2.0 | ai-agent,mcp,model-provider | deepseek,gemini | not cloned | Open-source ~17 MB Rust alternative to OpenAI Skydive for Linux, Windows & macOS |
+| 8 | [azakhary/humanoit](https://github.com/azakhary/humanoit) | 1791 | 679.7 | JavaScript | MIT |  |  | not cloned | Open-source 3D character editor for body and face sculpting, strand-based hair g |
+| 9 | [ACE-Music/ACE-Music-V1-Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash) | 4251 | 596.5 | Python | Apache-2.0 | model-provider |  | not cloned | ACE Music V1 Flash: text to whole songs on your own computer, streamed faster th |
+| 10 | [xzx34/PaperDraw](https://github.com/xzx34/PaperDraw) | 718 | 513.4 | Python | Apache-2.0 | ai-agent,model-provider | claude,codex | not cloned | PaperDraw is a harness for drawing the figures and tables of research papers, op |
+| 11 | [anomalyco/blood](https://github.com/anomalyco/blood) | 2413 | 386.2 |  | MIT | cli |  | not cloned | A safe systems programming language with zero unsafe, typed effects, value seman |
+| 12 | [yushu-ing/MacOverseas](https://github.com/yushu-ing/MacOverseas) | 728 | 366.0 | Swift | MIT |  |  | not cloned | 【Mac外区伴侣 / MacOverseas】原生 macOS 跨区 Apple 生态体检与解锁启动台（Liquid Glass · 简体中文 / 日本語） |
+| 13 | [lostfnm/hotd0g](https://github.com/lostfnm/hotd0g) | 2326 | 361.5 | Objective-C | GPL-3.0 |  |  | not cloned |  |
+| 14 | [nexu-io/opentv](https://github.com/nexu-io/opentv) | 1222 | 337.8 | TypeScript | Apache-2.0 | ai-agent,mcp,skill-pack,model-provider | claude,codex,deepseek | not cloned | 🎬 Open-source Higgsfield & LibTV alternative — 200+ viral short drama & motion c |
+| 15 | [petergpt/cpp-3d-styles](https://github.com/petergpt/cpp-3d-styles) | 2231 | 337.0 | C++ | MIT |  |  | not cloned | Explore 630 animation styles and 15 longer films. Find a look, study a shot and  |
+| 16 | [huami1314/Facet](https://github.com/huami1314/Facet) | 1290 | 221.5 | Swift | GPL-3.0 |  |  | not cloned | iOS Wallet card face, status bar & system customization utility (iOS 16.0–27.3 R |
+| 17 | [cayden970207/nb3-pixel-character-craft](https://github.com/cayden970207/nb3-pixel-character-craft) | 1106 | 213.4 | Python | NOASSERTION | skill-pack |  | not cloned | Open-source Nano Banana 3 Agent Skill for true-pixel 2D game character sprites:  |
+| 18 | [vanwayplus/open_solved_jepa](https://github.com/vanwayplus/open_solved_jepa) | 789 | 208.6 | Python | MIT |  |  | not cloned | Open 'Solved JEPA' |
+| 19 | [zhenbai123/GPT-code-video-skills](https://github.com/zhenbai123/GPT-code-video-skills) | 1097 | 183.7 | Python | MIT | model-provider | claude,gemini,gpt,gpt代码生成视频技能包 | not cloned | GPT代码生成视频技能包（GPT、Claude、Gemini、Muse、豆包、千问、MiniMax 都适用）— 支持反推视频提示词与逆向拆解（融合 rea-vi |
+| 20 | [51bodila/awesome-chatgpt-trading](https://github.com/51bodila/awesome-chatgpt-trading) | 1168 | 182.2 | Python | NOASSERTION | app-building,ai-agent,model-provider | chatgpt,codex,gpt-6.3 | not cloned | Two paths in one repo: learn quant trading from zero, or trade now with a team o |
+| 21 | [ShintoKosei/Opusetta](https://github.com/ShintoKosei/Opusetta) | 1059 | 166.7 | Kotlin | GPL-3.0 | model-provider |  | not cloned | LSPosed (API 102) Device Region & Environment Guard Module for Android |
+| 22 | [lovisdotio/cloud-lab](https://github.com/lovisdotio/cloud-lab) | 870 | 156.3 | JavaScript | MIT |  |  | not cloned | Volumetric clouds in WebGL 2. Seeded formations, animated airflow and a real-tim |
+| 23 | [11charts/11charts-app](https://github.com/11charts/11charts-app) | 832 | 148.3 |  | NOASSERTION |  |  | not cloned | Free order flow terminal for crypto. Footprints, delta clusters, CVD, TPO, DOM,  |
+| 24 | [hejingzhouai/geminidock](https://github.com/hejingzhouai/geminidock) | 897 | 145.9 | Python | MIT | ai-agent,mcp,model-provider | claude,codex,gemini | not cloned | GeminiDock：把 macOS 本机 Gemini.app（任务模式）变成纯后台、零弹窗的 CLI 与 MCP 子代理，供 Antigravity / C |
+| 25 | [Exploit-Garbage/Plumb](https://github.com/Exploit-Garbage/Plumb) | 828 | 142.7 | Python | Apache-2.0 | reverse-engineering,ai-agent |  | not cloned | Autonomous multi-agent 0-day vulnerability research system for closed-source, se |
 
 ## Monthly
 
 | # | Repo | ★ | ★/day | Language | License | Caps | Models | Build | Description |
 |---:|---|---:|---:|---|---|---|---|---|---|
-| 1 | [walidboulanouar/freefall](https://github.com/walidboulanouar/freefall) | 21220 | 9205.0 | Python | MIT | ai-agent,mcp,model-provider |  | not cloned | The #1 open-source alternative to OpenAI Skydive. Talk, it clicks. Voice + scree |
+| 1 | [walidboulanouar/freefall](https://github.com/walidboulanouar/freefall) | 27387 | 8284.2 | Python | MIT | ai-agent,mcp,model-provider |  | not cloned | The #1 open-source alternative to OpenAI Skydive. Talk, it clicks. Voice + scree |
 | 2 | [wrong-nebula/forma](https://github.com/wrong-nebula/forma) | 11735 | 2576.6 | Rust | GPL-3.0 |  |  | `cargo build --release` | A 1.2 MB pure-Rust rewrite of headless Blender built for AI agents — 3D B-rep mo |
-| 3 | [wrong-nebula/sculta](https://github.com/wrong-nebula/sculta) | 30413 | 2090.0 | Rust | GPL-3.0 | ai-agent,mcp |  | not cloned | A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative  |
-| 4 | [tiann/iDroid](https://github.com/tiann/iDroid) | 14921 | 1920.1 | C++ | GPL-3.0 |  |  | not cloned | Open an app. You're in iOS. |
+| 3 | [wrong-nebula/sculta](https://github.com/wrong-nebula/sculta) | 31616 | 2032.9 | Rust | GPL-3.0 | ai-agent,mcp |  | not cloned | A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative  |
+| 4 | [tiann/iDroid](https://github.com/tiann/iDroid) | 15785 | 1799.6 | C++ | GPL-3.0 |  |  | not cloned | Open an app. You're in iOS. |
 | 5 | [larpcity/larp](https://github.com/larpcity/larp) | 17039 | 1730.3 | HLSL | GPL-3.0 |  |  | not cloned | LarpCity main repository. |
-| 6 | [skuza-oss/vodka](https://github.com/skuza-oss/vodka) | 12667 | 1215.2 | HLSL | GPL-3.0 |  |  | not cloned | VODKA — high-performance Windows D3D12 Xbox Series compatibility layer and deskt |
-| 7 | [51bodila/all-uncensored-ai](https://github.com/51bodila/all-uncensored-ai) | 7196 | 1086.4 | Python | MIT | cli |  | not cloned | Your own uncensored AI on your computer or phone. One command checks your device |
+| 6 | [saadkamal/opensky](https://github.com/saadkamal/opensky) | 5104 | 1512.0 | JavaScript | MIT | ai-agent,model-provider | chatgpt,gemini | not cloned | The best open-source alternative to OpenAI Skydive for macOS, Windows and Linux. |
+| 7 | [skuza-oss/vodka](https://github.com/skuza-oss/vodka) | 13495 | 1181.2 | HLSL | GPL-3.0 |  |  | not cloned | VODKA — high-performance Windows D3D12 Xbox Series compatibility layer and deskt |
 | 8 | [QuixiAI/nvdriver](https://github.com/QuixiAI/nvdriver) | 6331 | 1023.0 | Rust | MIT |  |  | `cargo build --release` |  |
-| 9 | [HKUDS/Game-Anything](https://github.com/HKUDS/Game-Anything) | 8106 | 730.9 | JavaScript | MIT | ai-agent |  | not cloned | Game-Anything: Play Games. Learn Anything |
-| 10 | [LewisOrton/tailremote](https://github.com/LewisOrton/tailremote) | 9277 | 625.7 | C | AGPL-3.0 |  |  | not cloned | The fastest remote desktop. 0.5 MB native host (macOS · Windows · Omarchy), ultr |
-| 11 | [rokartur/rscode](https://github.com/rokartur/rscode) | 12090 | 552.4 | Rust | Apache-2.0 |  |  | not cloned | Visual Studio Code, rebuilt in Rust |
-| 12 | [RitOnchain/awesome-claude-trading](https://github.com/RitOnchain/awesome-claude-trading) | 4682 | 528.8 | Python | NOASSERTION | model-provider | claude | not cloned | Curated list of awesome Claude trading resources. |
-| 13 | [mxhm11cr/WSM](https://github.com/mxhm11cr/WSM) | 7608 | 508.9 | C++ | Apache-2.0 |  |  | `cmake -B build && cmake --build build` | Run Mac apps on Windows in their own windows, with Xcode, iOS Simulator and desk |
-| 14 | [gary23w/f-ck_data_brokers](https://github.com/gary23w/f-ck_data_brokers) | 10237 | 497.8 | Python | MIT | mcp,cli |  | `pip install -e .` | f*ck_data_brokers.py is a free, open-source Python script that sends opt-out and |
-| 15 | [nvdriver/nvdriver](https://github.com/nvdriver/nvdriver) | 9218 | 474.1 | Rust | MIT |  |  | not cloned | Clean-room Rust Linux kernel driver for NVIDIA GPUs (Maxwell through Blackwell)  |
+| 9 | [51bodila/all-uncensored-ai](https://github.com/51bodila/all-uncensored-ai) | 7634 | 1001.3 | Python | MIT | cli |  | not cloned | Your own uncensored AI on your computer or phone. One command checks your device |
+| 10 | [HKUDS/Game-Anything](https://github.com/HKUDS/Game-Anything) | 8272 | 684.1 | JavaScript | MIT | ai-agent |  | not cloned | Game-Anything: Play Games. Learn Anything |
+| 11 | [LewisOrton/tailremote](https://github.com/LewisOrton/tailremote) | 10592 | 669.2 | C | AGPL-3.0 |  |  | not cloned | The fastest remote desktop. 0.5 MB native host (macOS · Windows · Omarchy), ultr |
+| 12 | [rokartur/rscode](https://github.com/rokartur/rscode) | 12988 | 567.5 | Rust | Apache-2.0 |  |  | not cloned | Visual Studio Code, rebuilt in Rust |
+| 13 | [gary23w/f-ck_data_brokers](https://github.com/gary23w/f-ck_data_brokers) | 10522 | 488.0 | Python | MIT | mcp,cli |  | `pip install -e .` | f*ck_data_brokers.py is a free, open-source Python script that sends opt-out and |
+| 14 | [mxhm11cr/WSM](https://github.com/mxhm11cr/WSM) | 7775 | 487.5 | C++ | Apache-2.0 |  |  | `cmake -B build && cmake --build build` | Run Mac apps on Windows in their own windows, with Xcode, iOS Simulator and desk |
+| 15 | [RitOnchain/awesome-claude-trading](https://github.com/RitOnchain/awesome-claude-trading) | 4704 | 477.3 | Python | NOASSERTION | model-provider | claude | not cloned | Curated list of awesome Claude trading resources. |
 | 16 | [4lwayz/portwatch-vi](https://github.com/4lwayz/portwatch-vi) | 9136 | 472.4 | JavaScript |  |  |  | `npm install` | Does GTA VI run on PC yet? A live tracker of community recompilation and emulati |
-| 17 | [microsoft/FreeHand](https://github.com/microsoft/FreeHand) | 12682 | 423.8 | Python | MIT | ai-agent,cli |  | not cloned | The bitter lesson, applied to agent harnesses: preset workflows help weaker mode |
-| 18 | [alesha-pro/llm.asm](https://github.com/alesha-pro/llm.asm) | 8773 | 398.8 | Assembly | MIT |  |  | not cloned | Beyond Linux, CUDA, and the OS: bare-metal UEFI Ring-0 self-evolving AI OS runni |
-| 19 | [nexu-io/opengame](https://github.com/nexu-io/opengame) | 7074 | 323.5 | TypeScript | Apache-2.0 | ai-agent,mcp,skill-pack,model-provider | claude,codex,deepseek | `npm install` | The Super Game Agent — ship your first $100K game with AI. Unity & Unreal for 20 |
-| 20 | [DeadInternetStudios/100x-engineer-skill](https://github.com/DeadInternetStudios/100x-engineer-skill) | 7559 | 317.0 | JavaScript | MIT | ai-agent,skill-pack,model-provider |  | not cloned | 100x is a skill by a former Cursor engineer that turns prompts into formally ver |
-| 21 | [EL4CTEO/fast-anything](https://github.com/EL4CTEO/fast-anything) | 7687 | 299.1 | Rust | Apache-2.0 | ai-agent,mcp,skill-pack,devtool,model-provider |  | `cargo build --release` | Fix the 5% that's slow. Give it the command that feels slow: it profiles the run |
+| 17 | [nvdriver/nvdriver](https://github.com/nvdriver/nvdriver) | 9369 | 458.2 | Rust | MIT |  |  | not cloned | Clean-room Rust Linux kernel driver for NVIDIA GPUs (Maxwell through Blackwell)  |
+| 18 | [alesha-pro/llm.asm](https://github.com/alesha-pro/llm.asm) | 8878 | 386.1 | Assembly | MIT |  |  | not cloned | Beyond Linux, CUDA, and the OS: bare-metal UEFI Ring-0 self-evolving AI OS runni |
+| 19 | [nexu-io/opengame](https://github.com/nexu-io/opengame) | 7163 | 313.2 | TypeScript | Apache-2.0 | ai-agent,mcp,skill-pack,model-provider | claude,codex,deepseek | `npm install` | The Super Game Agent — ship your first $100K game with AI. Unity & Unreal for 20 |
+| 20 | [DeadInternetStudios/100x-engineer-skill](https://github.com/DeadInternetStudios/100x-engineer-skill) | 7720 | 310.7 | JavaScript | MIT | ai-agent,skill-pack,model-provider |  | not cloned | 100x is a skill by a former Cursor engineer that turns prompts into formally ver |
+| 21 | [EL4CTEO/fast-anything](https://github.com/EL4CTEO/fast-anything) | 7818 | 292.8 | Rust | Apache-2.0 | ai-agent,mcp,skill-pack,devtool,model-provider |  | `cargo build --release` | Fix the 5% that's slow. Give it the command that feels slow: it profiles the run |
 | 22 | [atomsprout/vphone-windows](https://github.com/atomsprout/vphone-windows) | 2093 | 290.7 | Swift | NOASSERTION | reverse-engineering |  | not cloned | Run full iOS as a windowed app on x86-64 Windows: an emulated virtual iPhone on  |
-| 23 | [Reukix/Reloc](https://github.com/Reukix/Reloc) | 5557 | 257.5 | Swift | AGPL-3.0 |  |  | none | iOS accessory-level location simulator(iAP2 / MFi-v3 / NMEA) |
-| 24 | [baidu/Unlimited-SVG](https://github.com/baidu/Unlimited-SVG) | 5514 | 248.8 | Python | MIT |  |  | not cloned | Unlimited SVG Works: Trace On — Projection of Visual Worlds into SVG-Anything |
-| 25 | [AFK-surf/xnulinux](https://github.com/AFK-surf/xnulinux) | 6625 | 246.5 | C | NOASSERTION |  |  | none | XNU as a loadable kernel module inside Linux (macOS personality for arm64 Linux) |
+| 23 | [Reukix/Reloc](https://github.com/Reukix/Reloc) | 5590 | 247.6 | Swift | AGPL-3.0 |  |  | none | iOS accessory-level location simulator(iAP2 / MFi-v3 / NMEA) |
+| 24 | [baidu/Unlimited-SVG](https://github.com/baidu/Unlimited-SVG) | 5646 | 243.8 | Python | MIT |  |  | not cloned | Unlimited SVG Works: Trace On — Projection of Visual Worlds into SVG-Anything |
+| 25 | [AFK-surf/xnulinux](https://github.com/AFK-surf/xnulinux) | 6669 | 239.2 | C | NOASSERTION |  |  | none | XNU as a loadable kernel module inside Linux (macOS personality for arm64 Linux) |
 
 ## Manual
 
@@ -125,8 +124,8 @@ Updated 2026-12-17 · 479 repos in the registry · sorted by stars per day · bu
 | 2 | [sai2fast/zword](https://github.com/sai2fast/zword) | 2857 | 406.5 | Rust | Apache-2.0 | reverse-engineering,ai-agent |  | not cloned | The reverse engineering engine built for AI agents. Decompile whole binaries in  |
 | 3 | [atomsprout/vphone-windows](https://github.com/atomsprout/vphone-windows) | 2093 | 290.7 | Swift | NOASSERTION | reverse-engineering |  | not cloned | Run full iOS as a windowed app on x86-64 Windows: an emulated virtual iPhone on  |
 | 4 | [zhaoxuya520/reverse-skill](https://github.com/zhaoxuya520/reverse-skill) | 46023 | 218.8 | PowerShell | MIT | reverse-engineering,ai-agent,skill-pack,model-provider | claude | not cloned | Reverse Engineering / Authorized Penetration Testing / Security Research Skill R |
-| 5 | [Exploit-Garbage/Plumb](https://github.com/Exploit-Garbage/Plumb) | 781 | 162.6 | Python | Apache-2.0 | reverse-engineering,ai-agent |  | not cloned | Autonomous multi-agent 0-day vulnerability research system for closed-source, se |
-| 6 | [rehan-remade/universal-modder](https://github.com/rehan-remade/universal-modder) | 10125 | 143.1 | Python | MIT | reverse-engineering,ai-agent,mcp,model-provider | claude | not cloned | Point Claude at any game. Skills, tools and the fal MCP that let Claude Code mod |
+| 5 | [rehan-remade/universal-modder](https://github.com/rehan-remade/universal-modder) | 10125 | 143.1 | Python | MIT | reverse-engineering,ai-agent,mcp,model-provider | claude | not cloned | Point Claude at any game. Skills, tools and the fal MCP that let Claude Code mod |
+| 6 | [Exploit-Garbage/Plumb](https://github.com/Exploit-Garbage/Plumb) | 828 | 142.7 | Python | Apache-2.0 | reverse-engineering,ai-agent |  | not cloned | Autonomous multi-agent 0-day vulnerability research system for closed-source, se |
 | 7 | [aicodeking/leanrea](https://github.com/aicodeking/leanrea) | 5449 | 101.2 | Python | MIT | reverse-engineering,mcp,cli |  | not cloned | One 8 KB skill that replaces REA (Reverse Engineer Anything): plain CLI tools, n |
 | 8 | [Ahmet-Dedeler/awesome-gta6-reverse-engineering](https://github.com/Ahmet-Dedeler/awesome-gta6-reverse-engineering) | 1134 | 62.1 | HTML | NOASSERTION | reverse-engineering |  | not cloned | Curated list of open-source GTA VI (GTA 6) reverse engineering tools, RAGE 9 / R |
 | 9 | [erkamyaman/rea-games](https://github.com/erkamyaman/rea-games) | 757 | 51.5 | JavaScript | MIT | reverse-engineering,ai-agent,skill-pack,model-provider |  | not cloned | Reverse-engineer any game, rebuild it in any engine (web, Rust, Godot) and prove |
@@ -153,14 +152,16 @@ Updated 2026-12-17 · 479 repos in the registry · sorted by stars per day · bu
 |---:|---|---:|---:|---|---|---|---|---|---|
 | 1 | [Covex-Code/covex-neuron](https://github.com/Covex-Code/covex-neuron) | 3443 | 512.2 | Python | Apache-2.0 | app-building |  | not cloned | Performance-engineered production LLM inference engine and NKI kernel stack for  |
 | 2 | [Misakago/langcore-live2d-studio](https://github.com/Misakago/langcore-live2d-studio) | 3478 | 511.8 | TypeScript | AGPL-3.0 | app-building,ai-agent,skill-pack,model-provider |  | not cloned | LangCore Live2D Studio · 语核酱公益站 · 开源 WebGL2 动画与本地面捕工作台 |
-| 3 | [AdmiralForum50/QuickLook-Enhanced](https://github.com/AdmiralForum50/QuickLook-Enhanced) | 471 | 471.0 |  | GPL-3.0 | app-building |  | not cloned | Unofficial enhanced fork of QuickLook 4.1.0 (GPL-3.0). Space-bar previews for 18 |
-| 4 | [FaceOnLive/Face-Liveness-Detection-SDK-Windows](https://github.com/FaceOnLive/Face-Liveness-Detection-SDK-Windows) | 259 | 259.0 | Python | NOASSERTION | app-building |  | not cloned | On-premise face liveness detection (face anti-spoofing) server for Windows. Pass |
-| 5 | [FaceOnLive/Face-Recognition-SDK-ReactNative](https://github.com/FaceOnLive/Face-Recognition-SDK-ReactNative) | 258 | 258.0 | TypeScript | MIT | app-building |  | not cloned | React Native module for on-device face recognition and passive liveness detectio |
-| 6 | [future-agi/omega](https://github.com/future-agi/omega) | 1574 | 224.9 | TypeScript | Apache-2.0 | app-building,ai-agent,mcp |  | not cloned | Next-generation open-source framework for long-running, self-improving autonomou |
-| 7 | [51bodila/awesome-chatgpt-trading](https://github.com/51bodila/awesome-chatgpt-trading) | 1153 | 213.1 | Python | NOASSERTION | app-building,ai-agent,model-provider | chatgpt,codex,gpt-6.3 | not cloned | Two paths in one repo: learn quant trading from zero, or trade now with a team o |
-| 8 | [xsser/agx](https://github.com/xsser/agx) | 191 | 191.0 | Python | MIT | app-building,ai-agent,mcp,model-provider,cli | gemini | not cloned | 2x your Antigravity & Gemini quota — Bridge Gemini Web Agent (4 Carbon Deep Thin |
-| 9 | [DeepNeuron/open-recursion](https://github.com/DeepNeuron/open-recursion) | 156 | 156.0 | Python | Apache-2.0 | app-building |  | not cloned | An open-source framework for recursive self-improvement, verifiable intelligence |
-| 10 | [sumjainceo/bitcode](https://github.com/sumjainceo/bitcode) | 122 | 122.0 | Rust | Apache-2.0 | app-building |  | not cloned | Solana tokens encrypted to Bitcoin keys. Bitcoin-signed issuance, ElGamal-on-sec |
-| 11 | [DrHazemAli/well-architected](https://github.com/DrHazemAli/well-architected) | 105 | 105.0 | Python | MIT | app-building,ai-agent,skill-pack,devtool |  | not cloned | Well Architected is a complete architectural framework for mission-critical soft |
-| 12 | [VoltAgent/awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents) | 27057 | 54.4 | Shell | MIT | app-building,ai-agent,model-provider | claude | not cloned | A collection of 100+ specialized Claude Code subagents covering a wide range of  |
-| 13 | [maam00/fujikit](https://github.com/maam00/fujikit) | 240 | 25.7 | Swift | MIT | reverse-engineering,app-building,cli |  | not cloned | Unofficial, open-source Swift SDK, macOS CLI, and wire protocol spec for Fujifil |
+| 3 | [arkanapatrick/AI-Waifu-Generator](https://github.com/arkanapatrick/AI-Waifu-Generator) | 502 | 502.0 | Python | MIT | app-building |  | not cloned | AI waifu generator: create an anime girlfriend (or husbando) who chats, remember |
+| 4 | [AdmiralForum50/QuickLook-Enhanced](https://github.com/AdmiralForum50/QuickLook-Enhanced) | 471 | 471.0 |  | GPL-3.0 | app-building |  | not cloned | Unofficial enhanced fork of QuickLook 4.1.0 (GPL-3.0). Space-bar previews for 18 |
+| 5 | [jd-opensource/AnyDive](https://github.com/jd-opensource/AnyDive) | 399 | 373.8 | JavaScript | Apache-2.0 | app-building |  | not cloned | A unified Anything-Use Agent (AUA) framework by Joy Future Academy for real-time |
+| 6 | [FaceOnLive/Face-Liveness-Detection-SDK-Windows](https://github.com/FaceOnLive/Face-Liveness-Detection-SDK-Windows) | 259 | 259.0 | Python | NOASSERTION | app-building |  | not cloned | On-premise face liveness detection (face anti-spoofing) server for Windows. Pass |
+| 7 | [FaceOnLive/Face-Recognition-SDK-ReactNative](https://github.com/FaceOnLive/Face-Recognition-SDK-ReactNative) | 258 | 258.0 | TypeScript | MIT | app-building |  | not cloned | React Native module for on-device face recognition and passive liveness detectio |
+| 8 | [future-agi/omega](https://github.com/future-agi/omega) | 1574 | 224.9 | TypeScript | Apache-2.0 | app-building,ai-agent,mcp |  | not cloned | Next-generation open-source framework for long-running, self-improving autonomou |
+| 9 | [51bodila/awesome-chatgpt-trading](https://github.com/51bodila/awesome-chatgpt-trading) | 1168 | 182.2 | Python | NOASSERTION | app-building,ai-agent,model-provider | chatgpt,codex,gpt-6.3 | not cloned | Two paths in one repo: learn quant trading from zero, or trade now with a team o |
+| 10 | [DeepNeuron/open-recursion](https://github.com/DeepNeuron/open-recursion) | 156 | 156.0 | Python | Apache-2.0 | app-building |  | not cloned | An open-source framework for recursive self-improvement, verifiable intelligence |
+| 11 | [xsser/agx](https://github.com/xsser/agx) | 742 | 125.2 | Python | MIT | app-building,ai-agent,mcp,model-provider,cli | gemini | not cloned | 2x your Antigravity & Gemini quota — Bridge Gemini Web Agent (4 Carbon Deep Thin |
+| 12 | [sumjainceo/bitcode](https://github.com/sumjainceo/bitcode) | 122 | 122.0 | Rust | Apache-2.0 | app-building |  | not cloned | Solana tokens encrypted to Bitcoin keys. Bitcoin-signed issuance, ElGamal-on-sec |
+| 13 | [DrHazemAli/well-architected](https://github.com/DrHazemAli/well-architected) | 105 | 105.0 | Python | MIT | app-building,ai-agent,skill-pack,devtool |  | not cloned | Well Architected is a complete architectural framework for mission-critical soft |
+| 14 | [VoltAgent/awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents) | 27057 | 54.4 | Shell | MIT | app-building,ai-agent,model-provider | claude | not cloned | A collection of 100+ specialized Claude Code subagents covering a wide range of  |
+| 15 | [maam00/fujikit](https://github.com/maam00/fujikit) | 240 | 25.7 | Swift | MIT | reverse-engineering,app-building,cli |  | not cloned | Unofficial, open-source Swift SDK, macOS CLI, and wire protocol spec for Fujifil |
