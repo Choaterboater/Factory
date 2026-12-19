@@ -6,6 +6,7 @@
 #include "cartdump.h"
 #include "cartsim.h"
 #include "cpu6502.h"
+#include "jukebox.h"
 #include "nsf.h"
 
 static int g_fail, g_pass;
@@ -616,6 +617,325 @@ static void test_s16_bank_writes_before_init_reach_init(void)
     }
 }
 
+/* ---------- SPEC Part C: jukebox.c state machine on fake ops (criteria 31-35) ---------- */
+typedef struct {
+    long dump_n;
+    uint32_t dump_crc;
+    int open_rc;
+    uint8_t fail_song[256];   /* start(song) fails when set */
+    char log[512];            /* "DUMP,OPEN,START 7,STOP,BEEP 1," ... */
+    int n_dump, n_open, n_start, n_stop, n_beep_unknown, n_beep_error;
+    int loaded_at_dump;       /* jb->loaded seen when dump was called */
+    const jb_t *jb;
+} fake_t;
+
+static void fk_log(fake_t *f, const char *item)
+{
+    size_t n = strlen(f->log);
+    snprintf(f->log + n, sizeof f->log - n, "%s,", item);
+}
+static long fk_dump(void *ctx, uint32_t *crc)
+{
+    fake_t *f = (fake_t *)ctx;
+    f->n_dump++;
+    f->loaded_at_dump = f->jb ? f->jb->loaded : -1;
+    fk_log(f, "DUMP");
+    *crc = f->dump_crc;
+    return f->dump_n;
+}
+static int fk_open(void *ctx, const jb_cart_t *c, size_t len)
+{
+    fake_t *f = (fake_t *)ctx;
+    (void)c; (void)len;
+    f->n_open++;
+    fk_log(f, "OPEN");
+    return f->open_rc;
+}
+static int fk_start(void *ctx, int song)
+{
+    fake_t *f = (fake_t *)ctx;
+    char item[32];
+    f->n_start++;
+    snprintf(item, sizeof item, "START %d %s", song, f->fail_song[song & 255] ? "err" : "ok");
+    fk_log(f, item);
+    return f->fail_song[song & 255] ? NSF_ERR_SONG : NSF_OK;
+}
+static void fk_stop(void *ctx) { fake_t *f = (fake_t *)ctx; f->n_stop++; fk_log(f, "STOP"); }
+static void fk_beep(void *ctx, int kind)
+{
+    fake_t *f = (fake_t *)ctx;
+    if (kind == JB_BEEP_UNKNOWN) { f->n_beep_unknown++; fk_log(f, "BEEP UNKNOWN"); }
+    else { f->n_beep_error++; fk_log(f, "BEEP ERROR"); }
+}
+static void fk_clear(fake_t *f)
+{
+    f->log[0] = 0;
+    f->n_dump = f->n_open = f->n_start = f->n_stop = f->n_beep_unknown = f->n_beep_error = 0;
+}
+
+static uint8_t g_jb_tracks[3] = {10, 11, 12};
+static jb_cart_t g_jb_db[2];
+
+/* Fresh box with a 3-track known cart (CRC 1234ABCD, 32 KiB) and a decoy entry. */
+static void jb_setup(jb_t *jb, fake_t *f, uint16_t max_seconds)
+{
+    jb_ops_t ops;
+    memset(f, 0, sizeof *f);
+    memset(g_jb_db, 0, sizeof g_jb_db);
+    g_jb_db[0].crc32 = 0x0BADF00Du; g_jb_db[0].prg_size = 0x4000; g_jb_db[0].tracks = g_jb_tracks;
+    g_jb_db[0].track_count = 1; g_jb_db[0].max_seconds = 150;
+    g_jb_db[1].crc32 = 0x1234ABCDu; g_jb_db[1].prg_size = 0x8000; g_jb_db[1].tracks = g_jb_tracks;
+    g_jb_db[1].track_count = 3; g_jb_db[1].max_seconds = max_seconds; g_jb_db[1].init = 0x8000; g_jb_db[1].play = 0x8003;
+    f->dump_n = 0x8000; f->dump_crc = 0x1234ABCDu; f->open_rc = NSF_OK;
+    ops.ctx = f; ops.dump = fk_dump; ops.open = fk_open; ops.start = fk_start; ops.stop = fk_stop; ops.beep = fk_beep;
+    jb_init(jb, &ops, g_jb_db, 2, 44100);
+    f->jb = jb;
+}
+
+/* Put the box into each state: INSERT, PLAYING, PAUSED, UNKNOWN, ERROR. */
+static void jb_reach(jb_t *jb, fake_t *f, int state)
+{
+    jb_setup(jb, f, 150);
+    if (state == JB_UNKNOWN) f->dump_crc = 0xDEADBEEFu;
+    if (state == JB_ERROR) f->open_rc = NSF_ERR_ADDR;
+    if (state != JB_INSERT) jb_cart_in(jb);
+    if (state == JB_PAUSED) jb_button(jb, JB_BTN_PLAY);
+    fk_clear(f);
+}
+
+static void test_c31_load_and_lookup(void)
+{
+    jb_t jb;
+    fake_t f;
+    static const int others[4] = {JB_PLAYING, JB_PAUSED, JB_UNKNOWN, JB_ERROR};
+    int i;
+    jb_setup(&jb, &f, 150);
+    jb_cart_in(&jb);
+    CHECK(!strcmp(f.log, "DUMP,OPEN,START 10 ok,") && jb.state == JB_PLAYING && jb.track == 0 && jb.loaded == 1,
+          "c31 known cart: log '%s' state %d track %d", f.log, jb.state, jb.track);
+    CHECK(jb_audio_running(&jb), "c31 audio running in PLAYING");
+
+    jb_setup(&jb, &f, 150);
+    f.dump_n = 0x4000; /* DB CRC, different size */
+    jb_cart_in(&jb);
+    CHECK(jb.state == JB_UNKNOWN && f.n_beep_unknown == 1 && f.n_open == 0 && !strcmp(f.log, "DUMP,BEEP UNKNOWN,"),
+          "c31 wrong size: state %d log '%s'", jb.state, f.log);
+    for (i = 0; i < 2; i++) {
+        jb_setup(&jb, &f, 150);
+        f.dump_n = i ? 0 : -2; /* n <= 0 never looks up, even with a matching CRC */
+        jb_cart_in(&jb);
+        CHECK(jb.state == JB_UNKNOWN && f.n_beep_unknown == 1 && f.n_open == 0, "c31 n=%ld: state %d log '%s'",
+              f.dump_n, jb.state, f.log);
+    }
+    jb_setup(&jb, &f, 150);
+    f.open_rc = NSF_ERR_ADDR;
+    jb_cart_in(&jb);
+    CHECK(jb.state == JB_ERROR && f.n_beep_error == 1 && f.n_start == 0 && f.n_stop == 0 && jb.loaded == 0 &&
+          !strcmp(f.log, "DUMP,OPEN,BEEP ERROR,"), "c31 open fails: state %d log '%s'", jb.state, f.log);
+    CHECK(!jb_audio_running(&jb), "c31 no audio in ERROR");
+
+    for (i = 0; i < 4; i++) {
+        int before;
+        jb_reach(&jb, &f, others[i]);
+        before = jb.state;
+        jb_cart_in(&jb);
+        CHECK(jb.state == before && f.log[0] == 0, "c31 cart_in in state %d: now %d, log '%s'", before, jb.state, f.log);
+    }
+}
+
+static void test_c32_buttons(void)
+{
+    jb_t jb;
+    fake_t f;
+    static const int idle[3] = {JB_INSERT, JB_UNKNOWN, JB_ERROR};
+    int i, b;
+    jb_reach(&jb, &f, JB_PLAYING);
+    jb_button(&jb, JB_BTN_NEXT); CHECK(jb.track == 1, "c32 NEXT 1: track %d", jb.track);
+    jb_button(&jb, JB_BTN_NEXT); CHECK(jb.track == 2, "c32 NEXT 2: track %d", jb.track);
+    jb_button(&jb, JB_BTN_NEXT); CHECK(jb.track == 0, "c32 NEXT 3: track %d (wrap)", jb.track);
+    CHECK(!strcmp(f.log, "START 11 ok,START 12 ok,START 10 ok,"), "c32 NEXT x3 log '%s'", f.log);
+    fk_clear(&f);
+    jb_button(&jb, JB_BTN_PREV);
+    CHECK(jb.track == 2 && jb.state == JB_PLAYING && !strcmp(f.log, "START 12 ok,"), "c32 PREV from 0: track %d log '%s'",
+          jb.track, f.log);
+    fk_clear(&f);
+    jb_button(&jb, JB_BTN_PLAY);
+    CHECK(jb.state == JB_PAUSED && f.log[0] == 0 && !jb_audio_running(&jb), "c32 PLAY -> PAUSED: state %d log '%s'",
+          jb.state, f.log);
+    jb_button(&jb, JB_BTN_PLAY);
+    CHECK(jb.state == JB_PLAYING && f.log[0] == 0, "c32 PLAY -> PLAYING: state %d", jb.state);
+    jb_button(&jb, JB_BTN_PLAY);
+    jb_button(&jb, JB_BTN_NEXT);
+    CHECK(jb.state == JB_PLAYING && jb.track == 0, "c32 NEXT from PAUSED: state %d track %d", jb.state, jb.track);
+    jb_button(&jb, JB_BTN_PLAY);
+    jb_button(&jb, JB_BTN_PREV);
+    CHECK(jb.state == JB_PLAYING && jb.track == 2, "c32 PREV from PAUSED: state %d track %d", jb.state, jb.track);
+    for (i = 0; i < 3; i++) {
+        for (b = JB_BTN_PREV; b <= JB_BTN_NEXT; b++) {
+            jb_reach(&jb, &f, idle[i]);
+            jb_button(&jb, b);
+            CHECK(jb.state == idle[i] && f.log[0] == 0, "c32 button %d in state %d: now %d, log '%s'", b, idle[i],
+                  jb.state, f.log);
+        }
+    }
+}
+
+static void test_c33_auto_advance(void)
+{
+    jb_t jb;
+    fake_t f;
+    int i;
+    jb_setup(&jb, &f, 1);
+    jb_cart_in(&jb);
+    for (i = 0; i < 172; i++) jb_rendered(&jb, 256, 0.0f);
+    CHECK(jb.track == 0 && jb.track_samples == 44032, "c33 max_seconds 1: after 172 chunks track %d samples %u",
+          jb.track, (unsigned)jb.track_samples);
+    jb_rendered(&jb, 256, 0.0f);
+    CHECK(jb.track == 1 && jb.track_samples == 0, "c33 max_seconds 1: 173rd chunk -> track %d samples %u", jb.track,
+          (unsigned)jb.track_samples);
+
+    jb_setup(&jb, &f, 60);
+    jb_cart_in(&jb);
+    for (i = 0; i < 861; i++) jb_rendered(&jb, 256, 3.01f);
+    CHECK(jb.track == 0 && jb.track_samples == 220416, "c33 silence: after 861 chunks track %d samples %u", jb.track,
+          (unsigned)jb.track_samples);
+    jb_rendered(&jb, 256, 3.01f);
+    CHECK(jb.track == 1 && jb.track_samples == 0, "c33 silence: 862nd chunk -> track %d", jb.track);
+
+    jb_setup(&jb, &f, 60);
+    jb_cart_in(&jb);
+    for (i = 0; i < 1000; i++) jb_rendered(&jb, 256, 3.0f);
+    CHECK(jb.track == 0 && jb.track_samples == 256000, "c33 silence exactly 3.0: track %d samples %u", jb.track,
+          (unsigned)jb.track_samples);
+
+    jb_reach(&jb, &f, JB_PAUSED);
+    jb_rendered(&jb, 256, 9.0f);
+    CHECK(jb.state == JB_PAUSED && jb.track_samples == 0 && f.log[0] == 0, "c33 rendered in PAUSED changed state");
+    jb_reach(&jb, &f, JB_INSERT);
+    jb_rendered(&jb, 100000000u, 9.0f);
+    CHECK(jb.state == JB_INSERT && jb.track_samples == 0 && f.log[0] == 0, "c33 rendered in INSERT changed state");
+}
+
+static void test_c34_skip_rule(void)
+{
+    jb_t jb;
+    fake_t f;
+    jb_setup(&jb, &f, 1);
+    f.fail_song[10] = 1;
+    jb_cart_in(&jb);
+    CHECK(jb.state == JB_PLAYING && jb.track == 1 && !strcmp(f.log, "DUMP,OPEN,START 10 err,START 11 ok,"),
+          "c34 a fails on load: track %d log '%s'", jb.track, f.log);
+
+    jb_setup(&jb, &f, 1);
+    jb_cart_in(&jb);
+    jb_button(&jb, JB_BTN_PREV); /* -> c */
+    f.fail_song[11] = 1;
+    fk_clear(&f);
+    jb_button(&jb, JB_BTN_PREV);
+    CHECK(jb.state == JB_PLAYING && jb.track == 0 && !strcmp(f.log, "START 11 err,START 10 ok,"),
+          "c34 PREV from c with b failing: track %d log '%s'", jb.track, f.log);
+
+    jb_setup(&jb, &f, 1);
+    jb_cart_in(&jb);
+    jb_button(&jb, JB_BTN_PREV); /* -> c */
+    f.fail_song[10] = 1;
+    fk_clear(&f);
+    while (jb.track == 2) jb_rendered(&jb, 256, 0.0f);
+    CHECK(jb.state == JB_PLAYING && jb.track == 1 && !strcmp(f.log, "START 10 err,START 11 ok,"),
+          "c34 auto-advance from c with a failing: track %d log '%s'", jb.track, f.log);
+
+    jb_setup(&jb, &f, 1);
+    f.fail_song[10] = f.fail_song[11] = f.fail_song[12] = 1;
+    jb_cart_in(&jb);
+    CHECK(f.n_start == 3 && jb.state == JB_ERROR && jb.loaded == 0 && jb.track == -1 &&
+          !strcmp(f.log, "DUMP,OPEN,START 10 err,START 11 err,START 12 err,STOP,BEEP ERROR,"),
+          "c34 all fail: state %d loaded %d log '%s'", jb.state, jb.loaded, f.log);
+}
+
+static void test_c35_cart_out(void)
+{
+    jb_t jb;
+    fake_t f;
+    static const int states[5] = {JB_PLAYING, JB_PAUSED, JB_UNKNOWN, JB_ERROR, JB_INSERT};
+    int i;
+    for (i = 0; i < 5; i++) {
+        int want_stop = states[i] == JB_PLAYING || states[i] == JB_PAUSED;
+        jb_reach(&jb, &f, states[i]);
+        jb_cart_out(&jb);
+        CHECK(f.n_stop == want_stop && jb.state == JB_INSERT && jb.track == -1 && jb.cart == NULL && jb.loaded == 0,
+              "c35 cart_out from %d: %d stop(s), state %d track %d", states[i], f.n_stop, jb.state, jb.track);
+        jb_cart_out(&jb);
+        CHECK(f.n_stop == want_stop, "c35 second cart_out from %d called stop again", states[i]);
+    }
+    jb_reach(&jb, &f, JB_PLAYING);
+    jb_cart_out(&jb);
+    fk_clear(&f);
+    jb_cart_in(&jb);
+    CHECK(f.n_dump == 1 && f.loaded_at_dump == 0 && jb.state == JB_PLAYING, "c35 re-insert: dumps %d loaded %d",
+          f.n_dump, f.loaded_at_dump);
+}
+
+/* ---------- SPEC Part C: the dumper under cart pulls (criterion 47) ---------- */
+static void test_c47_dumper_pulls(void)
+{
+    static uint8_t prg[0x80000], out[0x80000 + 64];
+    static const struct { int mapper; size_t size; } cases[] = {
+        {0, 0x4000}, {0, 0x8000}, {3, 0x8000}, {1, 0x20000}, {1, 0x40000}, {1, 0x80000}, {2, 0x20000},
+        {2, 0x40000}, {4, 0x40000}, {4, 0x80000}, {7, 0x20000}, {7, 0x40000}, {9, 0x20000}, {10, 0x20000},
+        {11, 0x20000}, {34, 0x20000}, {66, 0x10000},
+    };
+    static const char *const mode_name[3] = {"FF", "RAND", "LAST"};
+    static const size_t caps[2] = {0x80000, 0x4000};
+    size_t i;
+    uint32_t max_reads = 0;
+    int bad = 0;
+    for (i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        uint32_t size = (uint32_t)cases[i].size;
+        uint32_t pulls[7];
+        int p, m, c;
+        pulls[0] = 0; pulls[1] = 1; pulls[2] = 100; pulls[3] = 4096; pulls[4] = size / 2; pulls[5] = size - 1;
+        pulls[6] = CARTSIM_NEVER;
+        fill_random(prg, size, (uint32_t)(i * 7919 + 1));
+        for (p = 0; p < 7; p++) {
+            for (m = 0; m < 3; m++) {
+                for (c = 0; c < 2; c++) {
+                    cartsim_t sim;
+                    cart_bus_t bus;
+                    long got;
+                    int k, canary_ok = 1;
+                    size_t cap = caps[c];
+                    for (k = 0; k < 64; k++) out[cap + k] = (uint8_t)(0x5A ^ k);
+                    cartsim_init(&sim, prg, size, cases[i].mapper);
+                    cartsim_pull(&sim, pulls[p], m, 0x9E3779B9u ^ (uint32_t)(i * 31 + (size_t)p));
+                    bus = cartsim_bus(&sim);
+                    got = cart_dump_prg(&bus, cases[i].mapper, 0, out, cap);
+                    for (k = 0; k < 64; k++) if (out[cap + k] != (uint8_t)(0x5A ^ k)) canary_ok = 0;
+                    if (sim.reads > max_reads) max_reads = sim.reads;
+                    if (!(got <= (long)cap && canary_ok && sim.reads <= 4194304u) ||
+                        (pulls[p] == CARTSIM_NEVER && c == 0 && (got != (long)size || memcmp(out, prg, size)))) {
+                        if (bad++ < 5)
+                            printf("c47 mapper %d size %u pull %u mode %s cap %u: got %ld canary %s reads %u\n",
+                                   cases[i].mapper, (unsigned)size, (unsigned)pulls[p], mode_name[m], (unsigned)cap,
+                                   got, canary_ok ? "ok" : "CHANGED", (unsigned)sim.reads);
+                    }
+                    CHECK(got <= (long)cap && canary_ok,
+                          "c47 mapper %d size %u pull %u mode %s cap %u: got %ld, canary %s", cases[i].mapper,
+                          (unsigned)size, (unsigned)pulls[p], mode_name[m], (unsigned)cap, got,
+                          canary_ok ? "ok" : "CHANGED");
+                    CHECK(sim.reads <= 4194304u, "c47 mapper %d size %u pull %u mode %s cap %u: %u reads",
+                          cases[i].mapper, (unsigned)size, (unsigned)pulls[p], mode_name[m], (unsigned)cap,
+                          (unsigned)sim.reads);
+                    if (pulls[p] == CARTSIM_NEVER && c == 0)
+                        CHECK(got == (long)size && memcmp(out, prg, size) == 0,
+                              "c47 mapper %d size %u pull never mode %s cap %u: dump differs from the ROM (got %ld)",
+                              cases[i].mapper, (unsigned)size, mode_name[m], (unsigned)cap, got);
+                }
+            }
+        }
+    }
+    printf("c47 dumper under pulls: %d case(s) failed, at most %u bus reads per dump\n", bad, (unsigned)max_reads);
+}
+
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : "tests/data";
@@ -636,6 +956,12 @@ int main(int argc, char **argv)
     test_c17_cross_check_cartsim();
     test_s16_no_bank_writes_while_in_play();
     test_s16_bank_writes_before_init_reach_init();
+    test_c31_load_and_lookup();
+    test_c32_buttons();
+    test_c33_auto_advance();
+    test_c34_skip_rule();
+    test_c35_cart_out();
+    test_c47_dumper_pulls();
     printf("%d passed, %d failed\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

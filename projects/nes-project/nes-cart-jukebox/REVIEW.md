@@ -1,54 +1,41 @@
 PASS
 
-# REVIEW: SPEC Part B, mapper playback (MMC1, UxROM, MMC3)
+# REVIEW: SPEC Part C, model-based tests for the jukebox player and dumper (criteria 27-52), re-check 1
 
-Sentinel, 2026-12-18. Reviewed the working-tree diff against SPEC.md Part B (D1-D8, criteria 1-26).
+Sentinel, 2026-12-19. This re-check covers Patch's FIXES.md round 1 against my earlier FAIL.
+
+## Earlier findings
+
+1. **`nesjb_render jukebox-sim` crashed on an out-of-range ROM index instead of exiting 2.** **Fixed.**
+   `host/nesjb_render.c:327` is now `if (d > hi || v > (hi - d) / 10) return -1;`, the fix I asked for.
+   - The source (01:06:33) is newer than my REVIEW.md (01:06:16), and I rebuilt before testing.
+   - `tests/test_jukebox_sim.py::test_c38_rom_index_past_the_rom_list_exits_2` passes all 4 cases.
 
 ## What I ran
 
-- Clean rebuild (`build/` deleted), `pwsh -NoProfile -File build.ps1`: exit 0, no warnings in `core/` or `host/`, ctest 1/1.
-- `build/test_core.exe tests/data`: `nestest: 8991 lines match`, `177 passed, 0 failed` (baseline was 62).
-- `python -m pytest -q tests`: 42 passed (baseline 12).
-- `git diff --stat -- firmware/`: empty. `gen_cartdb.py carts.json` output equals `firmware/src/cartdb_gen.c`
-  apart from line endings ("4 cart(s) valid, 1 emitted").
-- TESTS.md already records a 15-mutant run (14 killed, 1 equivalent), so I did not repeat it.
+- `pwsh -NoProfile -File build.ps1`: exit 0, ctest 1/1.
+- `python -m pytest -q tests`: **96 passed in 11.45 s** (it was 4 failed, 92 passed). Criterion 28 holds.
+- Because the fix touched the shared parser, I probed the boundaries of every `parse_dec` caller in the sim
+  (`$TEMP/probe.py` on `jbsim.run_raw`). All 17 probes behaved correctly:
+  - **ROM index:** 3 and `03` accepted with four ROMs; 4, 10 and 4294967296 rejected. With one ROM, 0 and
+    `00` accepted and 1 rejected.
+  - **SEED:** 4294967295 accepted; 2³² and a 20-digit value rejected.
+  - **PULL:** 0 accepted; 2³² rejected.
+  - **RENDER:** 0 rejected, 100000 accepted, 100001 rejected.
+  - **No ROM arguments:** usage message and exit 2, so `nroms - 1` never wraps.
 
-## Blocking problems
-
-None.
-
-## Checked against the decisions
-
-- **D1** `core/src/mapper.c` + `mapper.h`, added to `nesjb_core` (`CMakeLists.txt:17`). It writes `p->bank[8]`,
-  and `rom_byte` is unchanged. `host/cartsim.h` is untouched, so the F5 cross-check stays independent.
-- **D2** `core/src/nsf.c:85`: writes at $8000+ go to the mapper only when `cart_mode && mapper != 0`. NSF mode
-  and NROM are unchanged.
-- **D3** MMC1 shift register with a sentinel bit (`mapper.c:74-85`), $80 reset ORs control with $0C, `outer`
-  only at 512 KiB, the mode 0/1/2/3 layouts match the spec formulas. UxROM stores the raw CPU value, with no
-  AND (`mapper.c:88`). MMC3 decodes only $8000-$9FFF, R6/R7 `& 0x3F % nb8`. Power-on state matches.
-  RMW: every memory RMW case in `cpu6502.c` (official and the unofficial DCP/ISC/SLO/RLA/SRE/RRA) uses
-  `RMW_WR`, which writes the old value, then sets `rmw_second` around the new one. MMC1 drops the second
-  write (`nsf.c:87`). nestest still passes.
-- **D4** `nsf_open_cart_ex` checks the mapper, the count, the size and the addresses in the spec's order and
-  with its return codes. It copies the bank writes into the player. `nsf_open_cart` is a thin wrapper.
-- **D5** `apply_bank_writes` runs after the reset in `map_initial_banks` (before INIT) and before each new
-  PLAY only when `!in_play` (`nsf.c:261-264`). It goes straight to `mapper_write`, so the RMW flag does not
-  apply.
-- **D6/D7/D8** `gen_cartdb.py` validates mappers {0,1,2,4}, the size rules and `bank_writes`, and emits
-  mapper 0 only. The CLI takes optional MAPPER/WRITES with strict parsing and exits 2 on bad input. The
-  demo carts and fixtures are present, and the NROM output is byte-identical (pytest).
+  Every rejection exits 2 with a message on stderr.
+- `git diff --stat -- firmware/` and `git status -- firmware/` are both empty, so criterion 29 still holds.
+- I didn't repeat the mutation run or the deep run. The fix is limited to the sim's line parser, which neither
+  run depends on.
 
 ## Later
 
-1. `host/nesjb_render.c:192`: with no MAPPER argument, an iNES file whose header names an unsupported
-   mapper (e.g. 3) silently runs as mapper 0, not "the iNES header's mapper" as D7 says. This is deliberate
-   so that 9 arguments behave as before, and the NROM size check still rejects most such files. Consider
-   a stderr note when the header mapper is not 0/1/2/4.
-2. `core/src/nsf.c:8`: the firmware build gets the mapper model through `#include "mapper.c"` because
-   `firmware/src/CMakeLists.txt` lists only `nsf.c`. It works and keeps `firmware/` untouched, as D6
-   requires. In the firmware follow-up, add `mapper.c` to the component's SRCS and define
-   `NESJB_HAVE_MAPPER_C` there, so the include trick can be removed.
-3. `nsf_player_t` grows by the `mapper_t` and 8 bank writes (about 50 bytes). This doesn't matter on the
-   host. Note it for the PSRAM/firmware follow-up.
-4. MMC1 consecutive-write rule only covers RMW double writes, as D3 specifies. Real MMC1 also ignores
-   writes on back-to-back cycles from other sources. No ordinary driver does this, and it is out of scope.
+- **Generator coverage** (carried over): at the default profile the generated event lists rarely reach PLAYING
+  and never press NEXT/PREV while PAUSED. Mutant M2 is caught only by pinned example (a) and the C test.
+  Weighting `session_st` toward `PLAY` followed by a button would let the generated examples find it.
+- **`jukebox.c` preconditions** (carried over): `start_from` and `jb_rendered` assume
+  `cart->track_count > 0` and `jb->cart != NULL` in PLAYING/PAUSED. `jb_cart_in` guarantees both today. An
+  assert would document them for the firmware port.
+- **Regression test:** add the boundary probes above (leading zeros, hi and hi+1, and 2³² for SEED and PULL)
+  to `test_c38_bad_input_exits_2`, so the next parser change is covered by pytest.

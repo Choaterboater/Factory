@@ -14,7 +14,8 @@ add_library(nesjb_core STATIC
   core/src/apu.c
   core/src/nsf.c
   core/src/cartdump.c
-  core/src/mapper.c)
+  core/src/mapper.c
+  core/src/jukebox.c)
 target_include_directories(nesjb_core PUBLIC core/include)
 # nsf.c compiles mapper.c into itself unless this is set (the firmware component lists only nsf.c).
 target_compile_definitions(nesjb_core PRIVATE NESJB_HAVE_MAPPER_C)
@@ -32,3 +33,4 @@ target_include_directories(test_core PRIVATE host)
 
 enable_testing()
 add_test(NAME core COMMAND test_core ${CMAKE_SOURCE_DIR}/tests/data)
+set_tests_properties(core PROPERTIES TIMEOUT 300)

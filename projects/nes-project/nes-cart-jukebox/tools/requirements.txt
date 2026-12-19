@@ -1,2 +1,4 @@
 # Host-side tools (tools/suggest_entry.py). Off-the-shelf 6502 core; pinned for reproducible traces.
 py65==1.2.0
+# Model-based tests (tests/test_model_jukebox.py, tests/test_cartdb_model.py). Plain Hypothesis, pinned.
+hypothesis==6.177.1

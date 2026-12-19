@@ -14,34 +14,48 @@ SUPPORTED_MAPPERS = {0, 1, 2, 4}  # what core/src/mapper.c plays. The dumper als
 FIRMWARE_MAPPERS = {0}            # the firmware table stays NROM-only until bring-up (ATLAS-CHECKIN 2026-12-11)
 MAX_BANK_WRITES = 8               # NSF_MAX_BANK_WRITES in core/include/nsf.h
 BANKED_PRG_SIZES = {1 << n for n in range(15, 20)}  # 32 KiB .. 512 KiB
+MAX_TRACK = 254                   # nsf.c rejects song 255 (total_songs = 255), so the DB does too
+MAX_SECONDS_RANGE = (10, 3600)    # per-track time limit; below 10 s a bad entry machine-guns tracks
+DEFAULT_MAX_SECONDS = 150
 
 
 class CartDbError(ValueError):
     pass
 
 
+def _is_int(v):
+    """A JSON integer: int but not bool (True == 1 in Python, and 1.0 == 1)."""
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _title(entry):
+    return str(entry.get("title", "?"))
+
+
 def _hex(entry, key, lo, hi):
     raw = entry.get(key)
     if not isinstance(raw, str):
-        raise CartDbError(f"{entry.get('title', '?')}: '{key}' must be a hex string")
+        raise CartDbError(f"{_title(entry)}: '{key}' must be a hex string")
     try:
         val = int(raw, 16)
     except ValueError:
-        raise CartDbError(f"{entry.get('title', '?')}: '{key}'={raw!r} is not hex") from None
+        raise CartDbError(f"{_title(entry)}: '{key}'={raw!r} is not hex") from None
     if not lo <= val <= hi:
-        raise CartDbError(f"{entry.get('title', '?')}: '{key}'=${val:04X} outside ${lo:04X}-${hi:04X}")
+        raise CartDbError(f"{_title(entry)}: '{key}'=${val:04X} outside ${lo:04X}-${hi:04X}")
     return val
 
 
 def _prg_size_ok(mapper, size):
+    if not _is_int(size):
+        return False
     if mapper == 0:
         return size in (0x4000, 0x8000)
-    return isinstance(size, int) and not isinstance(size, bool) and size in BANKED_PRG_SIZES
+    return size in BANKED_PRG_SIZES
 
 
 def _bank_writes(entry):
     """Optional `bank_writes`: [[addr_hex, value_hex], ...], addr $8000-$FFFF, value $00-$FF, at most 8."""
-    title = entry.get("title", "?")
+    title = _title(entry)
     raw = entry.get("bank_writes", [])
     if not isinstance(raw, list):
         raise CartDbError(f"{title}: 'bank_writes' must be a list of [addr_hex, value_hex] pairs")
@@ -56,30 +70,48 @@ def _bank_writes(entry):
     return out
 
 
+def _max_seconds(entry):
+    lo, hi = MAX_SECONDS_RANGE
+    raw = entry.get("max_seconds", DEFAULT_MAX_SECONDS)
+    if not _is_int(raw) or not lo <= raw <= hi:
+        raise CartDbError(f"{_title(entry)}: max_seconds must be an integer {lo}..{hi}, got {raw!r}")
+    return raw
+
+
 def validate(db):
+    """Check a parsed carts.json. Raises CartDbError (never another exception) for any bad JSON value."""
+    if not isinstance(db, dict):
+        raise CartDbError(f"carts.json must be an object with a 'carts' list, got {type(db).__name__}")
+    carts = db.get("carts", [])
+    if not isinstance(carts, list):
+        raise CartDbError(f"'carts' must be a list, got {type(carts).__name__}")
     out, seen = [], set()
-    for e in db.get("carts", []):
+    for i, e in enumerate(carts):
+        if not isinstance(e, dict):
+            raise CartDbError(f"carts[{i}] must be an object, got {type(e).__name__}")
         crc = _hex(e, "crc32", 0, 0xFFFFFFFF)
         if crc in seen:
             raise CartDbError(f"duplicate crc32 {crc:08X}")
         seen.add(crc)
         mapper = e.get("mapper")
-        if mapper not in SUPPORTED_MAPPERS:
-            raise CartDbError(f"{e.get('title')}: mapper {mapper} not supported by the player yet")
+        if not _is_int(mapper) or mapper not in SUPPORTED_MAPPERS:
+            raise CartDbError(f"{_title(e)}: mapper {mapper!r} not supported by the player yet")
         if not _prg_size_ok(mapper, e.get("prg_size")):
-            raise CartDbError(f"{e.get('title')}: prg_size {e.get('prg_size')} invalid for mapper {mapper} "
+            raise CartDbError(f"{_title(e)}: prg_size {e.get('prg_size')!r} invalid for mapper {mapper} "
                               "(NROM: 16384 or 32768; MMC1/UxROM/MMC3: a power of two from 32768 to 524288)")
         bank_writes = _bank_writes(e)
         reg = e.get("song_reg", "A")
-        if reg not in REGS:
-            raise CartDbError(f"{e.get('title')}: song_reg must be A, X or Y")
+        if not isinstance(reg, str) or reg not in REGS:
+            raise CartDbError(f"{_title(e)}: song_reg must be A, X or Y")
         tracks = e.get("tracks")
-        if not tracks or not all(isinstance(t, int) and 0 <= t <= 255 for t in tracks) or len(tracks) > 64:
-            raise CartDbError(f"{e.get('title')}: tracks must be 1-64 ints in 0..255")
+        if (not isinstance(tracks, list) or not 1 <= len(tracks) <= 64
+                or not all(_is_int(t) and 0 <= t <= MAX_TRACK for t in tracks)):
+            raise CartDbError(f"{_title(e)}: tracks must be 1-64 ints in 0..{MAX_TRACK} "
+                              "(the player rejects song 255)")
         out.append({
             "crc32": crc, "title": str(e.get("title", ""))[:47], "mapper": mapper, "prg_size": e["prg_size"],
             "init": _hex(e, "init", 0x8000, 0xFFFF), "play": _hex(e, "play", 0x8000, 0xFFFF),
-            "song_reg": REGS[reg], "tracks": tracks, "max_seconds": int(e.get("max_seconds", 150)),
+            "song_reg": REGS[reg], "tracks": tracks, "max_seconds": _max_seconds(e),
             "bank_writes": bank_writes,
         })
     return out
