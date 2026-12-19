@@ -101,6 +101,19 @@ class CollabTest(unittest.TestCase):
             collab.recover(self.conn)
         self.assertEqual(db.get_task(self.conn, tid)["status"], "failed")
 
+    def test_recover_puts_an_interrupted_build_back_on_the_line(self):
+        goal = taskq.add(self.conn, "build it", "build it", agent="atlas", kind="goal")
+        step = taskq.add(self.conn, "tester: build it", "x", agent="sentinel", kind="step", parent_id=goal)
+        for tid in (goal, step):
+            db.update_task(self.conn, tid, status="running")
+        bid = state.start_build(self.conn, "internal/app", "build it", task_id=goal)
+        got = collab.recover(self.conn)
+        self.assertEqual((got["requeued"], got["failed"]), ([goal], [step]))
+        self.assertEqual(db.get_task(self.conn, goal)["status"], "queued")
+        build = state.get_build(self.conn, bid)
+        self.assertEqual(build["status"], "error")
+        self.assertIn("interrupted", build["error"])
+
 
 class EffortTest(unittest.TestCase):
     def test_effort_flags(self):

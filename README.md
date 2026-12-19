@@ -197,7 +197,8 @@ Agents work together through two lines in any reply:
 
 A delegated task inherits the customer, folder and priority, and its result is sent back to the
 delegator's inbox. Chains stop at 3 levels. Unread inbox messages are added to the agent's next prompt.
-After a daemon restart, runs left "running" are closed and their tasks re-queued (at most twice).
+After a daemon restart, runs left "running" are closed and their tasks re-queued (at most twice). A build
+that was on the line goes back on it and picks up at its first unfinished step.
 
     factory chat forge "what are you working on?" --wait 300
     factory chat forge                    # show the conversation
