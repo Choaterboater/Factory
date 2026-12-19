@@ -1,0 +1,11 @@
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_FREERTOS_HZ=1000
+# The 10 ms loop builds MQTT payloads and calls the MQTT client; give it more than the 3.5 KB default.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
+
+# Wi-Fi and broker settings: set them with `pio run -t menuconfig` (menu "ha-mqtt-button"). They are
+# saved in sdkconfig.esp32s3, which git ignores. Keep these placeholders empty.
+CONFIG_HAMB_WIFI_SSID=""
+CONFIG_HAMB_WIFI_PASSWORD=""
+CONFIG_HAMB_BROKER_USERNAME=""
+CONFIG_HAMB_BROKER_PASSWORD=""

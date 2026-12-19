@@ -1,0 +1,38 @@
+menu "ha-mqtt-button"
+
+    config HAMB_WIFI_SSID
+        string "Wi-Fi SSID"
+        default ""
+        help
+            Name of the 2.4 GHz network to join. Set it in menuconfig; never commit it.
+
+    config HAMB_WIFI_PASSWORD
+        string "Wi-Fi password"
+        default ""
+        help
+            Leave empty for an open network.
+
+    config HAMB_BROKER_URI
+        string "MQTT broker URI"
+        default "mqtt://homeassistant.local:1883"
+        help
+            URI of the MQTT broker Home Assistant uses, e.g. mqtt://192.168.1.10:1883. TLS is not supported.
+
+    config HAMB_BROKER_USERNAME
+        string "MQTT username"
+        default ""
+        help
+            Leave empty if the broker allows anonymous clients.
+
+    config HAMB_BROKER_PASSWORD
+        string "MQTT password"
+        default ""
+
+    config HAMB_DISCOVERY_PREFIX
+        string "Home Assistant discovery prefix"
+        default "homeassistant"
+        help
+            1-32 characters of A-Z, a-z, 0-9, _ and -. Must match the MQTT integration's discovery
+            prefix in Home Assistant (homeassistant unless you changed it).
+
+endmenu

@@ -1,0 +1,28 @@
+{
+  "template": "firmware-esp32",
+  "kind": "firmware",
+  "vars": {
+    "project_name": "ha-mqtt-button",
+    "project_title": "ha-mqtt-button",
+    "project_module": "ha_mqtt_button",
+    "customer": "internal",
+    "description": "**Home Assistant button and temperature sensor over MQTT on an ESP32-S3.** The BOOT button publishes a press event and the chip's internal temperature sensor publishes a reading every 30 seconds. The",
+    "template": "firmware-esp32",
+    "project_path": "projects/internal/ha-mqtt-button",
+    "project_glob": "projects/internal/ha-mqtt-button/**",
+    "workflow_file": ".github/workflows/internal-ha-mqtt-button.yml",
+    "workflow_name": "internal/ha-mqtt-button"
+  },
+  "commands": {
+    "install": "pio pkg install",
+    "build": "pio run",
+    "test": "cmake -S host -B host/build && cmake --build host/build --config Release && ctest --test-dir host/build -C Release --output-on-failure",
+    "run": "pio run -t upload -t monitor"
+  },
+  "requires": [
+    "platformio",
+    "cmake>=3.16",
+    "a C compiler for the PC tests"
+  ],
+  "created": "2026-12-19T03:30:03Z"
+}
