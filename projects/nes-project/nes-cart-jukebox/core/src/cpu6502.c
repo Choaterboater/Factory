@@ -56,6 +56,9 @@ static int k_mode_ready;
 
 #define RD(a) c->read(c->ctx, (uint16_t)(a))
 #define WR(a, v) c->write(c->ctx, (uint16_t)(a), (uint8_t)(v))
+/* Memory read-modify-write: the 6502 writes the unmodified value back, then the new one.
+ * rmw_second flags the second write so a mapper (MMC1) can ignore it. */
+#define RMW_WR(a, old, v) do { WR(a, old); c->rmw_second = 1; WR(a, v); c->rmw_second = 0; } while (0)
 
 void cpu_init(cpu6502_t *c, void *ctx, cpu_read_fn rd, cpu_write_fn wr)
 {
@@ -65,7 +68,7 @@ void cpu_init(cpu6502_t *c, void *ctx, cpu_read_fn rd, cpu_write_fn wr)
         k_mode_ready = 1;
     }
     c->pc = 0; c->a = c->x = c->y = 0; c->s = 0xFD; c->p = 0x24;
-    c->cycles = 0; c->jammed = 0;
+    c->cycles = 0; c->jammed = 0; c->rmw_second = 0;
     c->ctx = ctx; c->read = rd; c->write = wr;
 }
 
@@ -150,7 +153,7 @@ static uint8_t ror(cpu6502_t *c, uint8_t v)
 
 int cpu_step(cpu6502_t *c)
 {
-    uint8_t op, v, t;
+    uint8_t op, v, t, o;
     uint16_t ea = 0, base;
     int mode, cyc, cross = 0;
 
@@ -231,8 +234,8 @@ int cpu_step(cpu6502_t *c)
         c->p = (uint8_t)((c->p & ~(CPU_FLAG_Z | CPU_FLAG_V | CPU_FLAG_N)) | (v & 0xC0) | ((v & c->a) ? 0 : CPU_FLAG_Z));
         break;
     /* --- inc/dec --- */
-    case 0xE6: case 0xF6: case 0xEE: case 0xFE: v = (uint8_t)(LOAD() + 1); WR(ea, v); setzn(c, v); break;
-    case 0xC6: case 0xD6: case 0xCE: case 0xDE: v = (uint8_t)(LOAD() - 1); WR(ea, v); setzn(c, v); break;
+    case 0xE6: case 0xF6: case 0xEE: case 0xFE: o = LOAD(); v = (uint8_t)(o + 1); RMW_WR(ea, o, v); setzn(c, v); break;
+    case 0xC6: case 0xD6: case 0xCE: case 0xDE: o = LOAD(); v = (uint8_t)(o - 1); RMW_WR(ea, o, v); setzn(c, v); break;
     case 0xE8: c->x++; setzn(c, c->x); break;
     case 0xC8: c->y++; setzn(c, c->y); break;
     case 0xCA: c->x--; setzn(c, c->x); break;
@@ -242,10 +245,10 @@ int cpu_step(cpu6502_t *c)
     case 0x4A: c->a = lsr(c, c->a); break;
     case 0x2A: c->a = rol(c, c->a); break;
     case 0x6A: c->a = ror(c, c->a); break;
-    case 0x06: case 0x16: case 0x0E: case 0x1E: WR(ea, asl(c, LOAD())); break;
-    case 0x46: case 0x56: case 0x4E: case 0x5E: WR(ea, lsr(c, LOAD())); break;
-    case 0x26: case 0x36: case 0x2E: case 0x3E: WR(ea, rol(c, LOAD())); break;
-    case 0x66: case 0x76: case 0x6E: case 0x7E: WR(ea, ror(c, LOAD())); break;
+    case 0x06: case 0x16: case 0x0E: case 0x1E: o = LOAD(); v = asl(c, o); RMW_WR(ea, o, v); break;
+    case 0x46: case 0x56: case 0x4E: case 0x5E: o = LOAD(); v = lsr(c, o); RMW_WR(ea, o, v); break;
+    case 0x26: case 0x36: case 0x2E: case 0x3E: o = LOAD(); v = rol(c, o); RMW_WR(ea, o, v); break;
+    case 0x66: case 0x76: case 0x6E: case 0x7E: o = LOAD(); v = ror(c, o); RMW_WR(ea, o, v); break;
     /* --- jumps --- */
     case 0x4C: case 0x6C: c->pc = ea; break;
     case 0x20: cpu_push16(c, (uint16_t)(c->pc - 1)); c->pc = ea; break;
@@ -286,17 +289,17 @@ int cpu_step(cpu6502_t *c)
         c->a = c->x = LOAD(); setzn(c, c->a); break;
     case 0x87: case 0x97: case 0x8F: case 0x83: WR(ea, c->a & c->x); break;
     case 0xC7: case 0xD7: case 0xCF: case 0xDF: case 0xDB: case 0xC3: case 0xD3:
-        v = (uint8_t)(LOAD() - 1); WR(ea, v); cmp(c, c->a, v); break;
+        o = LOAD(); v = (uint8_t)(o - 1); RMW_WR(ea, o, v); cmp(c, c->a, v); break;
     case 0xE7: case 0xF7: case 0xEF: case 0xFF: case 0xFB: case 0xE3: case 0xF3:
-        v = (uint8_t)(LOAD() + 1); WR(ea, v); adc(c, (uint8_t)~v); break;
+        o = LOAD(); v = (uint8_t)(o + 1); RMW_WR(ea, o, v); adc(c, (uint8_t)~v); break;
     case 0x07: case 0x17: case 0x0F: case 0x1F: case 0x1B: case 0x03: case 0x13:
-        v = asl(c, LOAD()); WR(ea, v); c->a |= v; setzn(c, c->a); break;
+        o = LOAD(); v = asl(c, o); RMW_WR(ea, o, v); c->a |= v; setzn(c, c->a); break;
     case 0x27: case 0x37: case 0x2F: case 0x3F: case 0x3B: case 0x23: case 0x33:
-        v = rol(c, LOAD()); WR(ea, v); c->a &= v; setzn(c, c->a); break;
+        o = LOAD(); v = rol(c, o); RMW_WR(ea, o, v); c->a &= v; setzn(c, c->a); break;
     case 0x47: case 0x57: case 0x4F: case 0x5F: case 0x5B: case 0x43: case 0x53:
-        v = lsr(c, LOAD()); WR(ea, v); c->a ^= v; setzn(c, c->a); break;
+        o = LOAD(); v = lsr(c, o); RMW_WR(ea, o, v); c->a ^= v; setzn(c, c->a); break;
     case 0x67: case 0x77: case 0x6F: case 0x7F: case 0x7B: case 0x63: case 0x73:
-        v = ror(c, LOAD()); WR(ea, v); adc(c, v); break;
+        o = LOAD(); v = ror(c, o); RMW_WR(ea, o, v); adc(c, v); break;
     case 0x0B: case 0x2B:
         c->a &= LOAD(); setzn(c, c->a);
         c->p = (uint8_t)((c->p & ~CPU_FLAG_C) | (c->a >> 7)); break;

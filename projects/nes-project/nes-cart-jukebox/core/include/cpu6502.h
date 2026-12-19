@@ -32,6 +32,7 @@ typedef struct cpu6502 {
     uint8_t a, x, y, s, p;
     uint64_t cycles;   /* total CPU cycles executed */
     int jammed;        /* set when a KIL/JAM opcode executes */
+    uint8_t rmw_second; /* 1 only during the second (modified-value) write of a memory RMW instruction */
     void *ctx;
     cpu_read_fn read;
     cpu_write_fn write;

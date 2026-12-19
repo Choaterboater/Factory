@@ -51,6 +51,52 @@ Listen to `out.wav`. If init times out, the driver probably waits on game state 
 only after a fade-out). Try the next routine up the call chain.
 
 ## 4. Add the entry
-Append it to `carts.json` (crc32, title, mapper 0, prg_size, init, play, song_reg, tracks, max_seconds,
-discovered_with), then run `python -m pytest tests -q`. The firmware build regenerates
-`firmware/src/cartdb_gen.c` automatically.
+Append it to `carts.json` (crc32, title, mapper (0, 1, 2 or 4), prg_size, init, play, song_reg, tracks,
+max_seconds, discovered_with, and `bank_writes` for a banked cart), then run `python -m pytest tests -q`.
+The firmware build regenerates `firmware/src/cartdb_gen.c` automatically. It still holds only the mapper-0
+entries: the host player handles mappers 1, 2 and 4, but the firmware stays NROM-only until the board
+bring-up is done.
+
+## Banked carts (MMC1, UxROM, MMC3)
+On a banked cart only part of the PRG is visible at a time, so the addresses in `carts.json` are CPU
+addresses **with the banks the game had mapped when it called the driver**. The steps above still apply,
+with these changes:
+
+1. **Open the fixed bank in REA**, not the whole dump. The reset/NMI vectors and (almost always) the NMI
+   handler live in the bank that never moves:
+   - MMC1 (mapper 1) and UxROM (mapper 2): the **last 16 KiB** of the PRG, at `$C000`. Cut it out
+     (`prg[-0x4000:]`) and `open_binary(..., entry_point="0xC000")` with base `$C000`.
+   - MMC3 (mapper 4): the **last 8 KiB**, at `$E000` (`prg[-0x2000:]`, base `$E000`).
+2. **Find the bank switch in the NMI handler before `JSR play`.** Read the NMI handler from the vector at
+   `$FFFA` and list the stores to `$8000-$FFFF` that run before the `JSR` to the sound routine. Those
+   are the mapper writes that bring the driver (or its data) into view. Record them in order as
+   `bank_writes`: `[["addr_hex", "value_hex"], ...]`, at most 8, each address `$8000-$FFFF`.
+   - UxROM: usually `LDA #n; STA table+n` (the game writes where the ROM already holds `n`, to avoid a
+     bus conflict). Record `[["<table+n>", "0n"]]`.
+   - MMC3: `LDA #6; STA $8000; LDA #b; STA $8001` (R6, the `$8000` window) or `#7` (R7, `$A000`).
+     Record both writes, select first: `[["8000", "06"], ["8001", "0b"]]`. Check bit 6 of the select
+     value: it swaps which window R6 controls.
+   - MMC1: five `STA $E000` (one bit each, LSB first, usually with `LSR A` between them) select a 16 KiB
+     bank. Record all five writes with values `0`/`1`. If a routine does it, read the bank number from
+     the caller's `LDA #n` and write out the five bits.
+   - If play itself is in a switchable bank, take the bank number from those writes and load that bank
+     in a second REA session at `$8000` (MMC1/UxROM: 16 KiB, MMC3: 8 KiB at `$8000` or `$A000`) to read it.
+   - No writes before `JSR play` (driver and data in the fixed bank, or INIT selects the bank itself, as
+     in the MMC1 demo): leave `bank_writes` out or `[]`.
+   The player applies `bank_writes` straight to the mapper after its power-on reset (before INIT) and
+   before every new PLAY call. It doesn't restore anything after the call. Bank switches that INIT or
+   PLAY do themselves run on the emulated mapper as normal, including the MMC1 "INC on a ROM $FF" reset.
+3. **Verify with the 11-argument form** of `nesjb_render cart`, which takes the mapper and the writes:
+   ```
+   build/nesjb_render cart game.prg <init> <play> A <song> 10 out.wav 4 8000=06,8001=05
+   build/nesjb_render cart game.prg <init> <play> A <song> 10 out.wav 1 -
+   ```
+   `MAPPER` is decimal (0, 1, 2 or 4) and `WRITES` is `ADDR=VAL,...` in hex, or `-` for none. Try the
+   same command with `-` as well: if the bank writes matter, the two renders should sound different.
+   Note that `tools/suggest_entry.py` is not mapper-aware, so its addresses are only a hint on banked carts.
+
+Worked examples: the repo's banked demo carts (`tests/fixtures/demo_mmc1.nes`, `demo_uxrom.nes`,
+`demo_mmc3.nes`, built by `tools/make_demo_rom.py`). Their drivers sit in the fixed bank and read song
+tables from the `$8000` window. A decoy table two octaves higher sits in the power-on bank, so a missing
+bank switch is easy to hear. Their `carts.json` entries show the three shapes of `bank_writes`: none
+(MMC1, INIT switches), one write to a bank table (UxROM `C071=02`), and select + data (MMC3).
