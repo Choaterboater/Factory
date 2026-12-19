@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .. import __version__, agents, collab, crm, db, learning, live, pipeline, scanner, state, taskq, usage
+from .. import __version__, agents, collab, crm, db, flash, learning, live, pipeline, scanner, state, taskq, usage
 from ..engines import engine_status
 
 HERE = Path(__file__).parent
@@ -532,7 +532,34 @@ def create_app() -> FastAPI:
             b = state.get_build(conn, bid)
             if not b:
                 raise KeyError(f"build #{bid}")
-            return page(request, "build.html", b=b, events=state.events(conn, task_id=b.get("task_id"), limit=200))
+            return page(request, "build.html", b=b, hw=flash.view(b),
+                        events=state.events(conn, task_id=b.get("task_id"), limit=200))
+
+    def board_panel(request, bid, error=""):
+        with _conn() as conn:
+            b = state.get_build(conn, bid)
+        if not b:
+            raise KeyError(f"build #{bid}")
+        return templates_env.TemplateResponse(request, "_flash.html", {"b": b, "hw": flash.view(b), "error": error})
+
+    @app.get("/builds/{bid}/board", response_class=HTMLResponse)
+    def build_board(request: Request, bid: int):
+        return board_panel(request, bid)
+
+    @app.post("/builds/{bid}/board/{action}", response_class=HTMLResponse)
+    async def build_board_action(request: Request, bid: int, action: str):
+        """flash: upload the firmware, then show the board's serial output. monitor: serial output only. stop."""
+        port = str((await request.form()).get("port") or "")
+        with _conn() as conn:
+            b = state.get_build(conn, bid)
+        if not b:
+            raise KeyError(f"build #{bid}")
+        error = ""
+        try:
+            flash.stop(bid) if action == "stop" else flash.start(b, action, port)
+        except flash.FlashError as ex:
+            error = str(ex)
+        return board_panel(request, bid, error)
 
     @app.post("/builds/{bid}/{action}")
     def build_action(request: Request, bid: int, action: str):

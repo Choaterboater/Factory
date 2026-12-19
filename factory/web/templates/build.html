@@ -28,6 +28,9 @@
 {% elif b.error %}<div class="flash err">{{ b.error }}</div>{% endif %}
 {% if b.status == 'pass-with-notes' %}<div class="flash warn">Shipped with open review items: gates and tests pass, and the pull request lists what the reviewer still wants.</div>{% endif %}
 
+{% if hw %}<h2>Board</h2>
+{% include "_flash.html" %}{% endif %}
+
 <h2>Timeline</h2>
 {% include "_build_lanes.html" %}
 
