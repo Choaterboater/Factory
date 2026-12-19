@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "carts": [
+    {
+      "crc32": "82775A7A",
+      "title": "NES Cart Jukebox demo cart (tests/fixtures/demo_nrom.nes)",
+      "mapper": 0,
+      "prg_size": 16384,
+      "init": "C017",
+      "play": "C034",
+      "song_reg": "A",
+      "tracks": [0, 1, 2],
+      "max_seconds": 120,
+      "discovered_with": "REA/Ghidra 12.1.4: NMI vector $C012 -> JSR $C034 (writes $4002/$4003/$400A/$400B); RESET calls $C017 at $C007 after LDA #0"
+    }
+  ]
+}

@@ -25,10 +25,19 @@ STOP = set("a an the app apps tool tools that which for with and or of to in on 
 
 
 def topic(key):
-    """Search words for a job key: the idea's main words, or the repo's name split into words."""
-    text = key.split("/", 1)[-1] if key.startswith("repo:") else key.split(":", 1)[-1]
-    words = [w for w in re.split(r"[\s_\-./()]+", text.lower()) if w and w not in STOP]
-    return " ".join(words[:6]) or text
+    """Search words for a job key: the idea's main words, or the repo's name split into words.
+
+    Only a leading one-word prefix ("repo:", "idea:") is stripped, never text up to a colon inside the body.
+    An idea with a **bold title** is searched by that title; markdown and backticks are removed."""
+    if key.startswith("repo:"):
+        text = key.split("/", 1)[-1]
+    else:
+        bold = re.search(r"\*\*(.+?)\*\*", key)
+        text = bold.group(1) if bold else re.sub(r"^[\w-]+:\s*", "", key.strip(), count=1)
+        text = re.sub(r"[*_`#>\[\]]+", " ", text)
+    words = [w.strip(".,;:!?\"'") for w in re.split(r"[\s_\-./()]+", text.lower())]
+    words = [w for w in words if w and w not in STOP]
+    return " ".join(words[:6]) or " ".join(text.split())
 
 
 def http(url, data=None, headers=None):

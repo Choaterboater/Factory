@@ -1,0 +1,7 @@
+---
+name: mcp-brief-answers-with-next-call
+description: When designing an MCP server's tools, keep each answer short by default: the result, a `status`, and what was `inferred` versus read from the source. Add a `"detail":"full"` option for the provenance (where each name came from and the evidence). When a result is too long, cut it to the client's size limit and include `next_call`, the exact tool call that fetches the next page, so the agent never guesses at pagination. This keeps context use per call low on large outputs such as `suggest_entry.py` traces or disk-report trees. The pattern comes from sai2fast/zword's tool design; use it without depending on zword. For Relay, and for Lens when wrapping our own scripts as MCP tools.
+tags: [scout]
+---
+
+When designing an MCP server's tools, keep each answer short by default: the result, a `status`, and what was `inferred` versus read from the source. Add a `"detail":"full"` option for the provenance (where each name came from and the evidence). When a result is too long, cut it to the client's size limit and include `next_call`, the exact tool call that fetches the next page, so the agent never guesses at pagination. This keeps context use per call low on large outputs such as `suggest_entry.py` traces or disk-report trees. The pattern comes from sai2fast/zword's tool design; use it without depending on zword. For Relay, and for Lens when wrapping our own scripts as MCP tools.

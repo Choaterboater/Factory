@@ -1,0 +1,2 @@
+# Host-side tools (tools/suggest_entry.py). Off-the-shelf 6502 core; pinned for reproducible traces.
+py65==1.2.0
