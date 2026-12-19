@@ -1,0 +1,26 @@
+{
+  "template": "cli-python",
+  "kind": "cli",
+  "vars": {
+    "project_name": "model-safety-check",
+    "project_title": "model-safety-check",
+    "project_module": "model_safety_check",
+    "customer": "internal",
+    "description": "**Local-model safety check as a CI action and CLI.** Before a customer deploys a local model, it scans GGUF/safetensors files and their chat templates for hidden code, poisoned templates and hash mism",
+    "template": "cli-python",
+    "project_path": "projects/internal/model-safety-check",
+    "project_glob": "projects/internal/model-safety-check/**",
+    "workflow_file": ".github/workflows/internal-model-safety-check.yml",
+    "workflow_name": "internal/model-safety-check"
+  },
+  "commands": {
+    "install": "python -m pip install -e \".[dev]\"",
+    "build": "python -m ruff check . && python -m compileall -q src",
+    "test": "python -m pytest -q",
+    "run": "model-safety-check --help"
+  },
+  "requires": [
+    "python>=3.11"
+  ],
+  "created": "2026-12-19T04:00:09Z"
+}
