@@ -351,7 +351,8 @@ def scout_job(conn, a, scan=None, research_get=None) -> str:
                 got += 1
     except Exception as ex:
         state.event(conn, f"Scout's scan failed: {ex}", kind="cron", agent="scout", level="warning")
-    new = state.list_ideas(conn, status="new")[:1]
+    # newest "new" idea that is not on hold and has not been researched yet (research runs once per idea)
+    new = [i for i in state.list_ideas(conn, status="new") if not _held(i) and not _meta(i).get("research")][:1]
     if new:
         try:
             out = config.home() / "research" / f"idea-{new[0]['id']}"
@@ -375,7 +376,7 @@ def atlas_job(conn, a) -> str:
         return "auto_ideas off"
     if any(t["status"] in ("queued", "running") for t in db.list_tasks(conn, limit=100)):
         return "queue busy"
-    ideas = state.list_ideas(conn, status="new")
+    ideas = [i for i in state.list_ideas(conn, status="new") if not _held(i)]
     if not ideas:
         return "no ideas"
     i = ideas[-1]  # oldest first
@@ -386,6 +387,12 @@ def atlas_job(conn, a) -> str:
 def _meta(row) -> dict:
     m = row.get("meta")
     return json.loads(m) if isinstance(m, str) else dict(m or {})
+
+
+def _held(row) -> bool:
+    """Atlas put this idea on hold (meta.atlas.hold): automation that picks up "new" ideas skips it."""
+    a = _meta(row).get("atlas")
+    return isinstance(a, dict) and bool(a.get("hold"))
 
 
 def idea_to_goal(conn, idea) -> int:

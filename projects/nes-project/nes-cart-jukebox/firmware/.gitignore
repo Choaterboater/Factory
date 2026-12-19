@@ -1,0 +1,3 @@
+sdkconfig.esp32s3
+sdkconfig.selftest
+.pio/

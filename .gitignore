@@ -1,8 +1,12 @@
 repos/
 factory.db
 factory.db-*
+factory.db.bak-*
 worktrees/
 logs/
+runs/
+research/
+.env
 .factory/
 __pycache__/
 *.egg-info/
