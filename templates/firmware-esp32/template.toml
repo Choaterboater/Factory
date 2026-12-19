@@ -1,0 +1,13 @@
+name = "Firmware (ESP32-S3)"
+kind = "firmware"
+description = "ESP32-S3 firmware (PlatformIO + ESP-IDF): logic in core/ tested on the PC, an onboard RGB LED driver and a wiring doc."
+language = "c"
+runtime = "platformio"
+requires = ["platformio", "cmake>=3.16", "a C compiler for the PC tests"]
+placeholders = ["project_name", "project_title", "project_module", "customer", "description"]
+
+[commands]
+install = "pio pkg install"
+build = "pio run"
+test = "cmake -S host -B host/build && cmake --build host/build --config Release && ctest --test-dir host/build -C Release --output-on-failure"
+run = "pio run -t upload -t monitor"

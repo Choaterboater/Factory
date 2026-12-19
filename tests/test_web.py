@@ -9,7 +9,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from factory import agents, crm, daemon, db, pipeline, state, taskq
+from factory import agents, config, crm, daemon, db, pipeline, state, taskq
 from factory.engines import FakeEngine
 from factory.web.app import create_app
 
@@ -191,6 +191,32 @@ class DashboardTest(unittest.TestCase):
         r = c.post(f"/ideas/{iid}/build", follow_redirects=False)
         self.assertTrue(r.headers["location"].startswith("/tasks/"))
         self.assertIn("Invoice reminder bot", self.ok("/ideas"))
+
+    def test_ideas_hold_auto_build_and_project(self):
+        c = self.client
+        (config.projects_dir() / "nes-project" / "nes-cart-jukebox").mkdir(parents=True)
+        self.assertIn('value="nes-project/nes-cart-jukebox"', self.ok("/ideas"))
+        c.post("/ideas", data={"text": "Play mapper 4 carts", "project": "nes-project/nes-cart-jukebox"})
+        with opendb() as conn:
+            idea = state.list_ideas(conn)[0]
+            self.assertEqual(daemon.idea_target(idea), ("nes-project", "nes-cart-jukebox"))
+            self.assertFalse(state.get(conn, "auto_ideas"))
+        self.assertIn("adds to nes-project/nes-cart-jukebox", self.ok("/ideas"))
+
+        c.post(f"/ideas/{idea['id']}/hold")
+        self.assertIn("on hold", self.ok("/ideas"))
+        with opendb() as conn:
+            self.assertTrue(daemon._held(state.list_ideas(conn)[0]))
+        c.post(f"/ideas/{idea['id']}/release")
+        with opendb() as conn:
+            self.assertFalse(daemon._held(state.list_ideas(conn)[0]))
+
+        c.post("/ideas/auto", data={"on": "1"})
+        with opendb() as conn:
+            self.assertTrue(state.get(conn, "auto_ideas"))
+        c.post("/ideas/auto", data={"on": "0"})
+        with opendb() as conn:
+            self.assertFalse(state.get(conn, "auto_ideas"))
 
     def test_event_stream(self):
         with opendb() as conn:

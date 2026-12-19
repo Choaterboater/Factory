@@ -1,0 +1,8 @@
+{
+  "name": "nes-cart-jukebox",
+  "customer": "nes-project",
+  "commands": {
+    "build": "pwsh -NoProfile -File build.ps1",
+    "test": "python -m pytest -q tests"
+  }
+}

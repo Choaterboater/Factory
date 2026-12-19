@@ -1,0 +1,14 @@
+name = "Volt"
+role = "Firmware and embedded engineer"
+engine = "claude"
+model = "opus"
+schedule = ""
+heartbeat_minutes = 60
+budget_usd_month = 150.0
+reports_to = "atlas"
+specialties = ["esp32", "esp32-s3", "esp-idf", "platformio", "firmware", "embedded", "microcontroller", "gpio", "freertos", "sensors", "wifi", "ble", "usb hid", "mqtt"]
+roles = ["builder"]
+customers = []
+
+[icon]
+emblem = "spark"

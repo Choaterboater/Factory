@@ -38,6 +38,7 @@ RECHECK = (
     "or a numbered acceptance criterion in SPEC.md that is not met. Put every other new finding under a "
     "'## Later' heading: it is kept for follow-up and must not fail this check.")
 KIND_HINTS = [  # first match wins
+    ("firmware-esp32", r"\besp32|\besp-?idf\b|\b(firmware|platformio|microcontroller|arduino)\b"),
     ("mcp-ts", r"\bmcp\b.*\b(typescript|node|ts)\b|\b(typescript|node)\b.*\bmcp\b"),
     ("mcp-python", r"\bmcp\b|model context protocol"),
     ("desktop-electron", r"\b(electron|desktop app|desktop application|tray app)\b"),
@@ -174,14 +175,29 @@ def wants(role: dict, jtype: str) -> bool:
                                           or (jobs == "repo" and jtype == "repo"))
 
 
+def known_projects() -> list:
+    """Every "customer/project" folder under projects/."""
+    root = config.projects_dir()
+    if not root.is_dir():
+        return []
+    return sorted(f"{c.name}/{p.name}" for c in root.iterdir() if c.is_dir()
+                  for p in c.iterdir() if p.is_dir() and not p.name.startswith("."))
+
+
+def project_json(projdir: Path) -> dict:
+    """The project's .factory/project.json ({} when it has none or it does not parse)."""
+    try:
+        data = json.loads((projdir / ".factory" / "project.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def commands(projdir: Path) -> dict:
     """install/build/test commands: the template's .factory/project.json, else the scanner's recipe."""
-    pj = projdir / ".factory" / "project.json"
-    if pj.exists():
-        try:
-            return dict(json.loads(pj.read_text(encoding="utf-8")).get("commands") or {})
-        except ValueError:
-            pass
+    cmds = project_json(projdir).get("commands")
+    if cmds:
+        return dict(cmds)
     r = scanner.recipe(projdir)
     return {k: v for k, v in (("build", r.get("build")), ("test", r.get("test"))) if v}
 
@@ -196,15 +212,15 @@ def _shell(cmd, cwd, env, timeout):
 
 
 def gate_env(projdir: Path) -> dict:
-    """Python templates get their own venv (projdir/.venv) so installs never touch the factory's."""
-    meta = {}
-    pj = projdir / ".factory" / "project.json"
-    if pj.exists():
-        try:
-            meta = templates.load_template(json.loads(pj.read_text(encoding="utf-8")).get("template", ""))
-        except (ValueError, templates.TemplateError, KeyError, OSError):
-            meta = {}
+    """Python templates get their own venv (projdir/.venv) so installs never touch the factory's;
+    PlatformIO projects get pio on PATH."""
+    try:
+        meta = templates.load_template(project_json(projdir).get("template") or "")
+    except (ValueError, templates.TemplateError, KeyError, OSError):
+        meta = {}
     env = os.environ.copy()
+    if meta.get("runtime") == "platformio" or any(projdir.glob("platformio.ini")) or any(projdir.glob("*/platformio.ini")):
+        env = templates.pio_env(env, projdir)
     if meta.get("runtime") == "python" or (projdir / "pyproject.toml").exists():
         venv = projdir / ".venv"
         if not venv.exists():
@@ -261,7 +277,7 @@ class Job:
                                          or project_slug(self.goal["title"]))[:40]
         self.kind = self.meta.get("template") or guess_kind(text)
         self.jtype = job_type(self.meta | {"source": self.goal.get("source")})
-        self.attempts, self.build_id = [], None
+        self.attempts, self.build_id, self.existing = [], None, False
         self.progress = list(self.meta.get("progress") or [])
         self.resumed = "builder" in self.progress  # a retry: the checks have looked at this work before
         self.result, self.notes = "pass", []
@@ -285,6 +301,9 @@ class Job:
         lines = ["# Job", self.goal["body"] or self.goal["title"], "",
                  f"Customer: {self.customer}", f"Project folder (your cwd): {self.rel}/ in the factory repo worktree {self.wt}",
                  f"Template: {self.kind or 'none (start from scratch)'}"]
+        if self.existing:
+            lines[-1] = (f"This project already exists{f' (built from the {self.kind} template)' if self.kind else ''}. "
+                         "Read its README, AGENTS.md and code first, then add to it; keep what works and its tests.")
         if self.meta.get("repo"):
             lines.append(f"Based on the GitHub repo: {self.meta['repo']}")
         return "\n".join(lines) + ("\n\n" + extra if extra else "")
@@ -366,6 +385,12 @@ class Job:
         self.wt, self.branch = github.worktree(f"{self.customer}-{self.project}", repo=self.repo, exec=self.exec)
         self.wt.mkdir(parents=True, exist_ok=True)
         self.projdir = self.wt / "projects" / self.customer / self.project
+        if self.projdir.is_dir() and any(self.projdir.iterdir()):
+            # the project is already there: it is what it is, whatever the goal's wording suggests
+            self.kind = project_json(self.projdir).get("template") or None
+            self.existing = "scaffold" not in self.progress or bool(self.meta.get("existing"))
+            if self.existing:
+                taskq.set_meta(conn, self.goal_id, existing=True)
         self.build_id = state.start_build(conn, f"{self.customer}/{self.project}", self.goal["title"], task_id=self.goal_id,
                                           customer=self.customer, project=self.project, kind=self.kind,
                                           dir=str(self.projdir), branch=self.branch)
