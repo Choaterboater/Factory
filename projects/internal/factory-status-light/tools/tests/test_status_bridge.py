@@ -110,7 +110,7 @@ def run(factory, fetch=lambda: status(), polls=5, sleep=None, interval=2.0):
 
 def test_c20_idle_status_exact_line_ignores_board_failed():
     payload = {"paused": False, "heartbeat": hb(10), "agents": [], "board": {"running": 0, "failed": 7}}
-    assert line(payload) == "S running=0 paused=0 failed=0 daemon=1\n"
+    assert line(payload) == "S running=0 paused=0 failed=0 daemon=1 blocked=0\n"
 
 
 def test_c20_paused_truthy_gives_paused_1():
@@ -230,7 +230,7 @@ def test_c25_port_opened_once_over_five_polls():
     assert code == 0
     assert factory.calls == 1
     assert factory.events.count(("open",)) == 1
-    assert factory.written() == [b"S running=0 paused=0 failed=0 daemon=1\n"] * 5
+    assert factory.written() == [b"S running=0 paused=0 failed=0 daemon=1 blocked=0\n"] * 5
     assert sleeps == [2.0] * 5
 
 
@@ -256,7 +256,7 @@ def test_c25_port_closed_when_loop_ends():
 
 # ---- criterion 26: write error closes, backoff 2,4,8,16,30,30, resets -------------------------------
 
-LINE = b"S running=0 paused=0 failed=0 daemon=1\n"
+LINE = b"S running=0 paused=0 failed=0 daemon=1 blocked=0\n"
 
 
 def test_c26_write_error_closes_backs_off_and_resets():
@@ -325,8 +325,8 @@ def test_once_writes_line_to_port_and_prints_it():
     code = sb.run("COM5", lambda: status(paused=True), once=True, serial_factory=factory, sleep=Sleeps(),
                   now=clock, out=out)
     assert code == 0
-    assert out.getvalue() == "S running=0 paused=1 failed=0 daemon=1\n"
-    assert factory.written() == [b"S running=0 paused=1 failed=0 daemon=1\n"]
+    assert out.getvalue() == "S running=0 paused=1 failed=0 daemon=1 blocked=0\n"
+    assert factory.written() == [b"S running=0 paused=1 failed=0 daemon=1 blocked=0\n"]
     assert factory.events[-1] == ("close",)
 
 

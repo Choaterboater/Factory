@@ -21,7 +21,7 @@ import status_bridge as sb  # noqa: E402
 NOW = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
 STATUS = {"paused": False, "heartbeat": (NOW - timedelta(seconds=5)).isoformat(),
           "agents": [], "board": {"running": 0}}
-LINE = b"S running=0 paused=0 failed=0 daemon=1\n"
+LINE = b"S running=0 paused=0 failed=0 daemon=1 blocked=0\n"
 
 
 class Port:

@@ -29,7 +29,7 @@ static int ref_line(const char *raw, size_t raw_len, app_status_t *out)
     memcpy(line, raw, len);
     line[len] = '\0';
     if (len < 2 || line[0] != 'S' || line[1] != ' ') return 0; /* rule 2 */
-    app_status_t s = {0, 0, 0, 1};                       /* rule 5 */
+    app_status_t s = {0, 0, 0, 1, 0};                    /* rule 5 (release 2: blocked defaults to 0) */
     char *p = line + 2;
     while (*p) {
         if (*p == ' ') { p++; continue; }
@@ -44,12 +44,24 @@ static int ref_line(const char *raw, size_t raw_len, app_status_t *out)
         else if (klen == 6 && !memcmp(tok, "paused", 6)) f = &s.paused;
         else if (klen == 6 && !memcmp(tok, "failed", 6)) f = &s.failed;
         else if (klen == 6 && !memcmp(tok, "daemon", 6)) f = &s.daemon;
+        else if (klen == 7 && !memcmp(tok, "blocked", 7)) f = &s.blocked;
         if (!f) continue;                                /* rule 4 */
         if (vlen != 1 || (eq[1] != '0' && eq[1] != '1')) return 0; /* rule 3 */
         *f = (uint8_t)(eq[1] - '0');
     }
     *out = s;
     return 1;
+}
+
+/* The priority table, rows 2-7 (row 1, STALE, is timing and is tested separately). */
+static app_mode_t ref_mode(app_status_t s)
+{
+    if (!s.daemon) return APP_MODE_DAEMON_DOWN;
+    if (s.blocked) return APP_MODE_BLOCKED;
+    if (s.failed) return APP_MODE_FAILED;
+    if (s.paused) return APP_MODE_PAUSED;
+    if (s.running) return APP_MODE_RUNNING;
+    return APP_MODE_IDLE;
 }
 
 static unsigned rng_state = 12345u;
@@ -59,8 +71,9 @@ static unsigned rnd(unsigned n)
     return (rng_state >> 8) % n;
 }
 
-static const char *PIECES[] = {"running=", "paused=", "failed=", "daemon=", "limited=", "foo=", "0", "1",
-                               "2", "", " ", " ", "x", "=", "bar", "running", "\r", "S", "11"};
+static const char *PIECES[] = {"running=", "paused=", "failed=", "daemon=", "blocked=", "limited=", "foo=",
+                               "0", "1", "2", "", " ", " ", "x", "=", "bar", "running", "blocked", "\r", "S",
+                               "11"};
 
 static size_t gen_line(char *buf)
 {
@@ -75,8 +88,8 @@ static size_t gen_line(char *buf)
             memcpy(buf + n, pc, l);
             n += l;
         } else {
-            static const char *KEYS[] = {"running=", "paused=", "failed=", "daemon=", "pad="};
-            const char *k = KEYS[rnd(5)];
+            static const char *KEYS[] = {"running=", "paused=", "failed=", "daemon=", "blocked=", "pad="};
+            const char *k = KEYS[rnd(6)];
             size_t l = strlen(k);
             memcpy(buf + n, k, l);
             n += l;
@@ -103,11 +116,11 @@ static void test_differential_fuzz(void)
 {
     app_line_t acc;
     app_line_init(&acc);
-    int accepted = 0, rejected = 0, mismatches = 0;
+    int accepted = 0, rejected = 0, mismatches = 0, blocked_seen = 0, blocked_mode = 0;
     for (int iter = 0; iter < 200000; iter++) {
         char raw[256];
         size_t len = gen_line(raw);
-        app_status_t want, got = {9, 9, 9, 9};
+        app_status_t want, got = {9, 9, 9, 9, 9};
         int want_ok = ref_line(raw, len, &want);
         app_line_result_t r = APP_LINE_NONE;
         for (size_t i = 0; i < len; i++) {
@@ -123,10 +136,25 @@ static void test_differential_fuzz(void)
                                        want_ok, got_ok, (int)len, raw);
             mismatches++;
         }
+        if (same && got_ok) {
+            app_state_t st;
+            app_state_init(&st);
+            app_status_feed(&st, 1000, got);
+            app_mode_t m = app_status_mode(&st, 1100);
+            if (m != ref_mode(want)) {
+                if (mismatches < 5) printf("FAIL mode %s, want %s: \"%.*s\"\n", app_mode_name(m),
+                                           app_mode_name(ref_mode(want)), (int)len, raw);
+                mismatches++;
+            }
+            blocked_seen += want.blocked;
+            blocked_mode += m == APP_MODE_BLOCKED;
+        }
         want_ok ? accepted++ : rejected++;
     }
-    printf("     fuzz: %d accepted, %d rejected, %d mismatches\n", accepted, rejected, mismatches);
+    printf("     fuzz: %d accepted, %d rejected, %d mismatches; %d accepted with blocked=1, %d in BLOCKED mode\n",
+           accepted, rejected, mismatches, blocked_seen, blocked_mode);
     CHECK(mismatches == 0);
+    CHECK(blocked_seen > 1000 && blocked_mode > 500); /* the generator exercised the new key and row */
     CHECK(accepted > 10000 && rejected > 10000); /* the generator hit both sides */
 }
 
@@ -153,7 +181,7 @@ static void test_rule6_overlong_does_not_feed(void)
 static void test_wrap_window(void)
 {
     app_state_t st;
-    app_status_t s = {0, 0, 0, 1};
+    app_status_t s = {0, 0, 0, 1, 0};
     app_state_init(&st);
     app_status_feed(&st, 0xFFFFF000u, s);
     CHECK(app_status_mode(&st, 0xFFFFF000u) == APP_MODE_IDLE);
@@ -174,11 +202,12 @@ static void test_pulse_formula(void)
     CHECK(app_pulse(0xFFFFFFFFu) == (uint8_t)(20 + 235 * (2000 - 0xFFFFFFFFu % 2000) / 1000));
 }
 
-/* Criterion 16, read across a full blink/pulse period: no lower-priority colour ever shows through. */
+/* Criterion 16, read across a full blink/pulse period: no lower-priority colour ever shows through
+ * (release 2: blocked=1 is set too, and daemon=0 still wins over it). */
 static void test_priority_over_time(void)
 {
     app_state_t st;
-    app_status_t s = {1, 1, 1, 0};
+    app_status_t s = {1, 1, 1, 0, 1};
     app_state_init(&st);
     app_status_feed(&st, 0, s);
     for (uint32_t t = 0; t < 4000; t++) {

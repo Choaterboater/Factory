@@ -1,4 +1,5 @@
-/* PC tests for core/. Each test is named after the SPEC.md acceptance criterion it covers.
+/* PC tests for core/. Each test is named after the SPEC.md acceptance criterion it covers: test_NN_ for
+ * the first release (git show 4856383:.../SPEC.md), test_r2_NN_ for release 2 (blocked=1, SPEC.md).
  * Each CHECK that fails prints its line; the exit code is the failure count. */
 #include <stdio.h>
 #include <string.h>
@@ -103,9 +104,9 @@ static void test_09_parse_rejects(void)
     static const char *bad[] = {"", "X running=1", "S running=2", "S running=", "S running",
                                 "s running=1", "Srunning=1", "S", "S running=11", "S paused=0 =1"};
     for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
-        app_status_t s = {9, 9, 9, 9};
+        app_status_t s = {9, 9, 9, 9, 9};
         CHECK(!parse(bad[i], &s));
-        CHECK(is_status(s, 9, 9, 9, 9)); /* untouched */
+        CHECK(is_status(s, 9, 9, 9, 9) && s.blocked == 9); /* untouched */
         if (parse(bad[i], &s)) printf("     accepted: \"%s\"\n", bad[i]);
     }
 }
@@ -198,7 +199,7 @@ static void test_13_stale_after_30s(void)
 static void test_14_rejected_line_keeps_timer(void)
 {
     app_state_t st = fed(1000, "S ");
-    app_status_t s = {0, 0, 0, 1};
+    app_status_t s = {0, 0, 0, 1, 0};
     if (app_parse_status("S running=2", &s)) app_status_feed(&st, 20000, s); /* the main.c pattern */
     CHECK(same(app_status_colour(&st, 31000), 12, 12, 12));
     CHECK(st.last_valid_ms == 1000);
@@ -258,6 +259,107 @@ static void test_18_running_pulse(void)
     }
 }
 
+/* ---- release 2: blocked=1 (SPEC.md criteria 6-12) ---- */
+
+static void test_r2_06_parse_blocked(void)
+{
+    app_status_t s;
+    memset(&s, 0x55, sizeof s);
+    CHECK(parse("S running=0 paused=0 failed=0 daemon=1 blocked=1", &s));
+    CHECK(is_status(s, 0, 0, 0, 1) && s.blocked == 1);
+    CHECK(parse("S running=1 paused=1 failed=1 daemon=0 blocked=1", &s));
+    CHECK(is_status(s, 1, 1, 1, 0) && s.blocked == 1);
+    CHECK(parse("S running=0 paused=0 failed=0 daemon=1 blocked=0", &s));
+    CHECK(is_status(s, 0, 0, 0, 1) && s.blocked == 0);
+    CHECK(parse("S blocked=1 running=1", &s)); /* order does not matter to the parser */
+    CHECK(is_status(s, 1, 0, 0, 1) && s.blocked == 1);
+}
+
+static void test_r2_07_blocked_defaults_to_0(void)
+{
+    app_status_t s;
+    memset(&s, 0x55, sizeof s);
+    CHECK(parse("S running=1", &s));
+    CHECK(is_status(s, 1, 0, 0, 1) && s.blocked == 0);
+    memset(&s, 0x55, sizeof s);
+    CHECK(parse("S running=0 paused=0 failed=0 daemon=1", &s)); /* an old bridge's 4-field line */
+    CHECK(is_status(s, 0, 0, 0, 1) && s.blocked == 0);
+}
+
+static void test_r2_08_blocked_bad_values_rejected(void)
+{
+    static const char *bad[] = {"S blocked=2", "S blocked=", "S blocked", "S blocked=10", "S blocked=x",
+                                "S running=1 blocked=2"};
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        app_status_t s = {7, 7, 7, 7, 7};
+        CHECK(!parse(bad[i], &s));
+        CHECK(is_status(s, 7, 7, 7, 7) && s.blocked == 7); /* untouched */
+        if (parse(bad[i], &s)) printf("     accepted: \"%s\"\n", bad[i]);
+    }
+}
+
+static void test_r2_09_unknown_keys_still_ignored(void)
+{
+    app_status_t s;
+    memset(&s, 0x55, sizeof s);
+    CHECK(parse("S running=1 limited=1 foo=bar", &s));
+    CHECK(is_status(s, 1, 0, 0, 1) && s.blocked == 0);
+    CHECK(parse("S blockedx=7 xblocked=1", &s)); /* keys that only look like blocked are unknown */
+    CHECK(is_status(s, 0, 0, 0, 1) && s.blocked == 0);
+}
+
+static void test_r2_10_blocked_priority(void)
+{
+    const uint32_t at = 1000, read = 1100;
+    app_state_t st;
+
+    st = fed(at, "S daemon=0 blocked=1 failed=1");
+    CHECK(app_status_mode(&st, read) == APP_MODE_DAEMON_DOWN);
+    st = fed(at, "S blocked=1 failed=1 paused=1 running=1");
+    CHECK(app_status_mode(&st, read) == APP_MODE_BLOCKED);
+    st = fed(at, "S blocked=1 running=1");
+    CHECK(app_status_mode(&st, read) == APP_MODE_BLOCKED);
+    CHECK(same(app_status_colour(&st, read), 120, 0, 120)); /* the running pulse is hidden */
+    st = fed(at, "S blocked=0 failed=1");
+    CHECK(app_status_mode(&st, read) == APP_MODE_FAILED);
+    st = fed(at, "S blocked=1");
+    CHECK(app_status_mode(&st, 30999) == APP_MODE_BLOCKED);
+    CHECK(app_status_mode(&st, 31000) == APP_MODE_STALE);
+    CHECK(same(app_status_colour(&st, 31000), 12, 12, 12));
+}
+
+static void test_r2_11_blocked_blink(void)
+{
+    static const struct { uint32_t t; int on; } at[] = {
+        {40000, 1}, {40001, 1}, {41999, 1}, {42000, 0}, {43999, 0}, {44000, 1}};
+    for (size_t i = 0; i < sizeof at / sizeof at[0]; i++) {
+        app_state_t st = fed(at[i].t - 100, "S blocked=1"); /* refreshed: never stale */
+        app_rgb_t c = app_status_colour(&st, at[i].t);
+        CHECK(at[i].on ? same(c, 120, 0, 120) : same(c, 0, 0, 0));
+        if (!(at[i].on ? same(c, 120, 0, 120) : same(c, 0, 0, 0)))
+            printf("     t=%u: got (%u,%u,%u)\n", (unsigned)at[i].t, c.r, c.g, c.b);
+    }
+    /* a full period, one ms at a time: 2000 ms magenta then 2000 ms off */
+    app_state_t st = fed(40000, "S blocked=1");
+    int on = 0;
+    for (uint32_t t = 40000; t < 44000; t++) on += same(app_status_colour(&st, t), 120, 0, 120);
+    CHECK(on == 2000);
+    /* wrap: 0xFFFFFFFF % 4000 == 3295, so off */
+    st = fed(0xFFFFF000u, "S blocked=1");
+    CHECK(app_status_mode(&st, 0xFFFFFFFFu) == APP_MODE_BLOCKED);
+    CHECK(same(app_status_colour(&st, 0xFFFFFFFFu), 0, 0, 0));
+}
+
+static void test_r2_12_mode_names_distinct(void)
+{
+    static const app_mode_t modes[] = {APP_MODE_STALE, APP_MODE_DAEMON_DOWN, APP_MODE_BLOCKED, APP_MODE_FAILED,
+                                       APP_MODE_PAUSED, APP_MODE_RUNNING, APP_MODE_IDLE};
+    const size_t n = sizeof modes / sizeof modes[0];
+    CHECK(strcmp(app_mode_name(APP_MODE_BLOCKED), "BLOCKED") == 0);
+    for (size_t i = 0; i < n; i++)
+        for (size_t j = i + 1; j < n; j++) CHECK(strcmp(app_mode_name(modes[i]), app_mode_name(modes[j])) != 0);
+}
+
 static void test_mode_names(void)
 {
     CHECK(strcmp(app_mode_name(APP_MODE_STALE), "STALE") == 0);
@@ -285,6 +387,13 @@ int main(void)
     RUN(test_17_daemon_down_blink);
     RUN(test_18_running_pulse);
     RUN(test_mode_names);
+    RUN(test_r2_06_parse_blocked);
+    RUN(test_r2_07_blocked_defaults_to_0);
+    RUN(test_r2_08_blocked_bad_values_rejected);
+    RUN(test_r2_09_unknown_keys_still_ignored);
+    RUN(test_r2_10_blocked_priority);
+    RUN(test_r2_11_blocked_blink);
+    RUN(test_r2_12_mode_names_distinct);
     printf("%s\n", failures ? "FAILED" : "ok");
     return failures;
 }

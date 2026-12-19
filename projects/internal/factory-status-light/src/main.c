@@ -28,7 +28,7 @@ void app_main(void)
     static app_state_t state;
     uint8_t bytes[64];
 
-    ESP_LOGI(TAG, "starting; send lines like \"S running=1 paused=0 failed=0 daemon=1\"");
+    ESP_LOGI(TAG, "starting; send lines like \"S running=1 paused=0 failed=0 daemon=1 blocked=0\"");
     ESP_ERROR_CHECK(led_init());
     ESP_ERROR_CHECK(console_in_init());
     app_line_init(&line);

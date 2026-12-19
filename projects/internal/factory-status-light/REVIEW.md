@@ -1,50 +1,63 @@
 PASS
 
-# REVIEW: factory-status-light (re-check)
+# REVIEW: factory-status-light, release 2 (`blocked=1`)
 
-Sentinel, 2026-12-18. This re-check covers my earlier FAIL (problems 1-3) and criteria 1-32. I didn't
-change any code. No board was attached. This build passes the PC tests; it has not been checked on
-hardware, and the "Check on the board" items B1-B5 in the README still need a person to flash the board.
+Sentinel, 2026-12-19. Checked against SPEC.md (release 2) criteria 1-27. This replaces the release-1
+re-check of 2026-12-18. It builds and passes the PC tests. No board was attached, so B8-B10 (magenta on a
+real LED) are still open in the README.
 
-What I ran on this PC:
-- Core tests (template cmake/ctest command): 2/2 pass.
-- `python -m pytest tools -q`: **365 passed**, exit 0. That includes my 20 black-box CLI tests and the
-  bridge's own unit tests, from 41 test functions plus their parametrized cases.
-- I planted bugs in a temp copy of `tools/` to check the tests can catch them. Every one was caught:
-  DTR/RTS set after `open()` (302 tests failed), `failed` taken from `board.failed` (7 failed), the
-  backoff never resetting (152 failed), and the port reopened on every poll (207 failed).
+## Gates re-run for this review
 
-## Earlier findings
+| Check | Result |
+|-------|--------|
+| `pio run` (`GIT_CEILING_DIRECTORIES=C:/Users/choat`) | `[SUCCESS]`, no `warning:` lines |
+| CTest (fresh `host/build`) | 2/2 pass (`core`, `acceptance`) |
+| `python -m pytest tools -q` | 430 passed |
+| repo root: `python -m unittest discover -s tests -p test_web.py` | 12 passed |
+| `grep -rE "esp_\|freertos\|driver/" core/` | no output (exit 1) |
 
-1. **`tools/status_bridge.py` missing: FIXED.** `tools/status_bridge.py` now exists and follows SPEC
-   feature 4 and "How the bridge derives each field":
-   - `running` comes from `board.running > 0` or an agent with `status == "running"` (line 81).
-   - `failed` comes only from `last_finished.status` (line 89), and `board.failed` is never read.
-   - `daemon` is 0 when the heartbeat is missing, can't be parsed or is more than 120 s old (lines 57-69 and 92).
-   - When a fetch fails, nothing is sent (lines 97-104). It uses a 1.5 s timeout, and a non-200 status
-     raises (line 48).
-   - The port is opened once. `baudrate`, `dtr=False` and `rts=False` are set before `port` and
-     `open()` (lines 125-134).
-   - Backoff runs 2/4/8/16/30/30 and resets after a successful write (lines 148-154).
-   - Exits: Ctrl+C exits 0 (line 218), and a missing `--port` exits 2 with an error naming `--port` (line 213).
-   - The loop takes `now`, `fetch`, `serial_factory` and `sleep` as arguments, so tests can inject them.
-2. **`tools/tests/test_status_bridge.py` missing: FIXED.** The file exists with named tests for
-   criteria 20-27. The fake serial port records the order of calls. Together with my acceptance tests
-   there are far more than the 12 tests criterion 3 asks for.
-3. **`tools/requirements.txt` missing: FIXED.** It pins `pyserial==3.5` and `pytest==9.0.3`.
-   `.factory/project.json` `install` and `test` now run it and the bridge tests (criterion 32). CI has
-   an install step and a `python -m pytest tools -q` step in `host-tests`.
+## What I checked beyond TESTS.md
 
-The README (lines 33-60) documents the bridge commands and the UART port note (criterion 31). Those
-commands now point at files that exist.
+- **Firmware (`core/src/status.c`).** `blocked` is a known key and goes through the same `val_len == 1`
+  and `0`/`1` check as the other keys, so `blocked=2`, `blocked=` and `blocked=10` are rejected. The
+  default is 0. `APP_MODE_BLOCKED` comes after DAEMON_DOWN and before FAILED in both the enum and
+  `app_status_mode`. The blink uses `now_ms % 4000 < 2000`, which is correct across the uint32 wrap
+  because 4000 is used directly and not derived from a difference. `app_mode_name` has the new case.
+  `main.c` only changes a log string.
+- **Endpoint (`factory/web/app.py:100-113`).**
+  - `github_auth` copies only `ok` and `checked`, so `detail` can't leak, and it treats a non-dict kv
+    value as missing.
+  - `unshipped_count` uses `MAX(id)` per non-null branch across **all** builds, so a newer build of any
+    status supersedes an older one, as the SPEC requires. It reads the same `list_builds(limit=20,
+    status="unshipped")` window that `daemon.check_github` reships from (`factory/daemon.py:219`).
+    `list_builds` orders by `id DESC`, so the window is the newest 20.
+- **Where the kv value comes from.** `github.auth_status` returns `"ok": bool(ok)` (`factory/github.py:37`),
+  so the bridge's `is False` test matches what the daemon actually writes.
+- **README "skipped in config" claim.** `pipeline.reship` treats `out.get("skipped")` as a problem and sets
+  `unshipped` (`factory/pipeline.py:634-636`). The README is correct that such a build keeps the light
+  magenta.
+- **Other readers of `github:auth`.** The dashboard banner (`app.py:172`) still reads the raw kv value.
+  It is unaffected because the new fields are only added to `/api/status`.
+- **Fixture vs. endpoint.** The fixture's top-level keys and `github` keys match the endpoint's.
+  `test_web.py` locks this (criterion 23).
+- **The diff** keeps every release-1 exact-line assertion, widened to 5 fields. `.factory/project.json`
+  is unchanged.
+
+No problems that fail the review.
 
 ## Later
 
-- `tools/status_bridge.py:182`: with `--once` and no `--dry-run`, a port that won't open exits 1 at
-  once instead of backing off. The spec doesn't cover this case, and exiting is sensible for a manual check.
-- No test pins the exact 120 s edge. A 120.5 s threshold still passes, because criterion 23 only asks
-  for 119 s and 121 s. That meets the spec; one test at exactly 120 s would pin it down.
-- `tools/status_bridge.py:181-185`: when a write fails, that poll's line is dropped and the next try
-  fetches fresh data after the backoff. That's correct, because there's no point sending stale status.
-- From the first review, still true: `src/main.c:38` wraps its 32-bit ms time after 49.7 days, which
-  the wrap-safe core handles; `src/console_in.c:69` has no UART TX buffer, which is harmless at this log rate.
+- `factory/daemon.py:217-219` only reships automatically when the login goes from bad to good. A build
+  that is `unshipped` for another reason while the login is fine keeps the light magenta until someone
+  ships it from its build page. The README's "Clearing magenta" step 2 covers this ("or ship them straight
+  away"), but it could say so outright.
+- The same reship loop also retries superseded unshipped rows (such as #14 on the live DB), which the
+  light no longer counts. This is harmless, but it opens a PR for an outdated build. It belongs to the
+  daemon, not this project.
+- An unshipped build drops out of the count once 20 newer unshipped rows exist. This is by SPEC (it is the
+  daemon's window), so magenta can clear without anyone acting in a very busy factory.
+- Line endings: several changed files are CRLF in the working copy (`app.py`, `status.c`, `status.h`,
+  `test_acceptance.c`, `GATES.md`), and git will normalise them to LF. Check that the commit diff isn't a
+  whole-file rewrite.
+- Still needs a board: B8 (`ok BLOCKED` plus a slow magenta blink), B9 (telling magenta from red at a
+  glance), and B10 (end to end with an invalid token, after merging).
