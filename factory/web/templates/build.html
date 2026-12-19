@@ -9,6 +9,11 @@
   <div class="row">
     {% if b.task_id %}<a class="link" href="/tasks/{{ b.task_id }}">Task #{{ b.task_id }}</a>{% endif %}
     {% if b.pr_url %}<a class="link" href="{{ b.pr_url }}" target="_blank" rel="noopener">Pull request ↗</a>{% endif %}
+    {% if b.status in ('fail', 'error') %}
+    <form method="post" action="/builds/{{ b.id }}/retry"><button class="primary" title="Skips the finished steps, gives it a fresh set of fix rounds">Retry build</button></form>
+    {% elif b.status in ('unshipped', 'pass', 'pass-with-notes') and not b.pr_url and b.branch %}
+    <form method="post" action="/builds/{{ b.id }}/ship"><button class="primary" title="Pushes the branch and opens the pull request. No agent runs.">Open pull request</button></form>
+    {% endif %}
   </div>
 </div>
 
@@ -19,7 +24,9 @@
   <dt>Fix rounds</dt><dd>{{ b.rounds }}</dd>
   <dt>Started</dt><dd>{{ b.started_at|ago }}{% if b.finished_at %} · finished {{ b.finished_at|ago }}{% endif %}</dd>
 </dl>
-{% if b.error %}<div class="flash err">{{ b.error }}</div>{% endif %}
+{% if b.status == 'unshipped' %}<div class="flash warn">Built and checked, but not on GitHub yet: {{ b.error or 'no pull request was opened' }}</div>
+{% elif b.error %}<div class="flash err">{{ b.error }}</div>{% endif %}
+{% if b.status == 'pass-with-notes' %}<div class="flash warn">Shipped with open review items: gates and tests pass, and the pull request lists what the reviewer still wants.</div>{% endif %}
 
 <h2>Timeline</h2>
 {% include "_build_lanes.html" %}

@@ -29,6 +29,14 @@ CHECKS = ("tester", "reviewer", "security")
 PRE = ("researcher", "reverse-engineer", "planner", "builder")
 THINKING = {"researcher", "reverse-engineer", "planner", "tester", "reviewer", "security"}
 REPORTS = ("GATES.md", "TESTS.md", "REVIEW.md", "SECURITY.md")
+SHIPPED = ("pass", "pass-with-notes")  # built and handed to GitHub; with notes: review items still open
+BUILT = SHIPPED + ("unshipped",)       # unshipped: built, but the push or the pull request failed
+RECHECK = (
+    "This is a re-check, not a first look: the work was changed to answer your earlier report, quoted below. "
+    "Go through your earlier findings one by one and say whether each is fixed. FAIL only when an earlier "
+    "finding is still open, or the fix broke something, or you find a crash or data loss on ordinary input, "
+    "or a numbered acceptance criterion in SPEC.md that is not met. Put every other new finding under a "
+    "'## Later' heading: it is kept for follow-up and must not fail this check.")
 KIND_HINTS = [  # first match wins
     ("mcp-ts", r"\bmcp\b.*\b(typescript|node|ts)\b|\b(typescript|node)\b.*\bmcp\b"),
     ("mcp-python", r"\bmcp\b|model context protocol"),
@@ -255,6 +263,8 @@ class Job:
         self.jtype = job_type(self.meta | {"source": self.goal.get("source")})
         self.attempts, self.build_id = [], None
         self.progress = list(self.meta.get("progress") or [])
+        self.resumed = "builder" in self.progress  # a retry: the checks have looked at this work before
+        self.result, self.notes = "pass", []
         self.seconds: dict = {}
 
     def _request(self):
@@ -341,6 +351,15 @@ class Job:
             self.progress.append(role)
             taskq.set_meta(self.conn, self.goal_id, progress=self.progress)
 
+    def recheck(self, role, rc, rnd) -> str:
+        """From its second look on, a reviewer checks its own earlier findings instead of hunting for new
+        ones, so the fix loop ends. The tester always re-runs everything."""
+        out = rc.get("output") or ""
+        if role == "tester" or not out or not (rnd or self.resumed) or not (self.projdir / out).is_file():
+            return ""
+        old = (self.projdir / out).read_text(encoding="utf-8", errors="replace").strip()
+        return f"{RECHECK}\n\n## Your earlier {out}\n{old[:4000]}" if old else ""
+
     # -- the line
     def run(self) -> dict:
         conn = self.conn
@@ -401,7 +420,7 @@ class Job:
             for role in CHECKS:
                 rc = role_cfg(self.cfg, role)
                 if wants(rc, self.jtype):
-                    agent, run, res, att = self.step(role)
+                    agent, run, res, att = self.step(role, self.recheck(role, rc, rnd))
                     self.learn(agent, run, res, role)
                     verdicts[role] = att["verdict"] == "PASS"
             if all(verdicts.values()):
@@ -419,12 +438,22 @@ class Job:
             self.learn(agent, run, res, "fixer", fix_rounds=fix_rounds)
 
         if not passed:
-            return self.finish("fail", f"checks still failing after {fix_rounds} fix round(s)", fix_rounds)
+            failing = [k for k, v in verdicts.items() if not v]
+            if failing != ["reviewer"] or not fix_rounds:
+                return self.finish("fail", f"checks still failing after {fix_rounds} fix round(s): "
+                                           f"{', '.join(failing)}", fix_rounds)
+            # it builds and meets every acceptance criterion; only review items are left: ship it with them listed
+            review = self.projdir / (role_cfg(self.cfg, "reviewer").get("output") or "REVIEW.md")
+            text = review.read_text(encoding="utf-8", errors="replace") if review.is_file() else ""
+            self.result, self.notes = "pass-with-notes", github.findings(text.split("\n## Later")[0])[:20]
+            state.event(conn, f"Review still has {len(self.notes)} open item(s) after {fix_rounds} fix round(s); "
+                              "gates and tests pass, so it ships with the items listed in the pull request",
+                        kind="job", task_id=self.goal_id, level="warning")
         if role_cfg(self.cfg, "shipper").get("enabled", True):
             agent, run, res, _ = self.step("shipper")
             self.learn(agent, run, res, "shipper")
         shipped = self.ship()
-        return self.finish("pass", "", fix_rounds, shipped)
+        return self.finish(self.result, "", fix_rounds, shipped)
 
     def ship(self) -> dict:
         herald = next((a for a in self.roster if "shipper" in a.roles), None)
@@ -435,8 +464,8 @@ class Job:
         title = f"{self.customer}/{self.project}: {self.goal['title']}"[:120]
         out = github.ship(self.wt, self.branch, title, body, self.cfg.get("ship"), paths=paths, exec=self.exec)
         (self.projdir / ".factory").mkdir(parents=True, exist_ok=True)
-        (self.projdir / ".factory" / "pr.json").write_text(json.dumps({"title": title, "body": body, **out}, indent=2),
-                                                         encoding="utf-8")
+        (self.projdir / ".factory" / "pr.json").write_text(
+            json.dumps({"title": title, "body": body, "result": self.result, **out}, indent=2), encoding="utf-8")
         if self.cfg.get("publish", {}).get("enabled"):
             out["publish"] = github.publish({"key": f"{self.customer}-{self.project}", "dir": str(self.projdir),
                                              "attempts": self.attempts}, self.cfg["publish"], exec=self.exec)
@@ -455,6 +484,10 @@ class Job:
         lines += ["", "| Step | Agent | Result | Seconds |", "|---|---|---|---|"]
         for a in self.attempts:
             lines.append(f"| {a['role']} | {a.get('agent') or '-'} | {a.get('verdict') or a.get('exit')} | {a.get('seconds', '')} |")
+        if self.notes:
+            lines += ["", "## Open review items", "",
+                      "Gates and tests pass. The reviewer still lists these after the last fix round:", ""]
+            lines += [f"- {' '.join(n.split())[:400]}" for n in self.notes]
         return "\n".join(lines) + "\n"
 
     # -- CRM (Ledger)
@@ -492,10 +525,12 @@ class Job:
                 crm.log_time(conn, f"{self.customer}/{self.project}", minutes, actor=slug, actor_kind="agent",
                              description=f"{self.goal['title'][:80]}", request=self.request["id"] if self.request else None)
             pr = (shipped or {}).get("pr_url")
-            if self.request and status == "pass":
+            if self.request and status in SHIPPED:
                 crm.update_request(conn, self.request["id"], status="delivered", author="ledger")
-            note = (f"Delivered {self.rel}" + (f": {pr}" if pr else "") if status == "pass"
-                    else f"Build of {self.rel} failed; Patch and Sentinel will retry. See the build timeline.")
+            note = (f"Delivered {self.rel}" + (f": {pr}" if pr else "") if status in SHIPPED
+                    else f"Built {self.rel}, but the pull request could not be opened. Ship it from the build page."
+                    if status == "unshipped"
+                    else f"Build of {self.rel} failed. Retry it from the build page; see the build timeline.")
             crm.add_note(conn, self.customer, note, author="ledger", project=f"{self.customer}/{self.project}",
                          request=self.request["id"] if self.request else None, kind="note")
             if ledger:
@@ -508,17 +543,17 @@ class Job:
 
     def finish(self, status, error="", fix_rounds=0, shipped=None) -> dict:
         shipped = shipped or {}
-        if status == "pass" and shipped.get("error"):
-            error = shipped["error"]
+        if status in SHIPPED and shipped.get("error"):  # the work is good; only GitHub said no
+            status, error = "unshipped", shipped["error"]
         self.crm_finish(status, shipped)
         state.update_build(self.conn, self.build_id, status=status, error=error, rounds=fix_rounds,
                            pr_url=shipped.get("pr_url"), attempts=self.attempts, finished_at=state.now())
-        db.update_task(self.conn, self.goal_id, status="done" if status == "pass" else "failed")
+        db.update_task(self.conn, self.goal_id, status="done" if status in BUILT else "failed")
         taskq.set_meta(self.conn, self.goal_id, pr_url=shipped.get("pr_url"), result=status)
         if self.meta.get("idea"):
-            state.update_idea(self.conn, self.meta["idea"], status="built" if status == "pass" else "queued")
+            state.update_idea(self.conn, self.meta["idea"], status="built" if status in BUILT else "queued")
         state.event(self.conn, f"Job {status.upper()}: {self.goal['title']}" + (f" ({error})" if error else ""),
-                    kind="job", task_id=self.goal_id, level="info" if status == "pass" else "warning")
+                    kind="job", task_id=self.goal_id, level="info" if status in SHIPPED else "warning")
         return state.get_build(self.conn, self.build_id)
 
 
@@ -541,3 +576,69 @@ def run_job(conn, goal_id, *, cfg=None, engine=None, engine_factory=None, exec=g
         db.update_task(conn, goal_id, status="failed")
         state.event(conn, f"Job crashed: {type(ex).__name__}: {ex}", kind="job", task_id=goal_id, level="error")
         raise
+
+
+def reship(conn, build_id, *, cfg=None, exec=github.run) -> dict:
+    """Run only the ship step again for a build that is finished but has no pull request (GitHub was signed
+    out, the push was refused). No agent runs. Returns the builds row."""
+    b = state.get_build(conn, build_id)
+    if not b:
+        raise PipelineError(f"no build #{build_id}")
+    if b["status"] not in BUILT:
+        raise PipelineError(f"build #{build_id} is {b['status']}: only a finished build can be shipped; retry it instead")
+    if b.get("pr_url"):
+        return b
+    projdir = Path(b["dir"] or "")
+    if not b["dir"] or not projdir.is_dir():
+        raise PipelineError(f"build #{build_id}: its folder {projdir} is gone")
+    if not b.get("branch"):
+        raise PipelineError(f"build #{build_id} was not built in a git worktree, so there is nothing to push")
+    wt, rel = projdir.parents[2], f"projects/{b['customer']}/{b['project']}"
+    saved = projdir / ".factory" / "pr.json"
+    try:
+        old = json.loads(saved.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        old = {}
+    title = old.get("title") or f"{b['customer']}/{b['project']}: {b['goal']}"[:120]
+    body = old.get("body") or f"Built by the software factory for **{b['customer']}**.\n\nGoal: {b['goal']}\n"
+    result = old.get("result") if old.get("result") in SHIPPED else "pass"
+    paths = [p for p in (rel, f".github/workflows/{b['customer']}-{b['project']}.yml") if (wt / p).exists()]
+    out = github.ship(wt, b["branch"], title, body, (cfg or load()).get("ship"), paths=paths, exec=exec)
+    saved.parent.mkdir(parents=True, exist_ok=True)
+    saved.write_text(json.dumps({"title": title, "body": body, "result": result, **out}, indent=2), encoding="utf-8")
+    tid, problem = b.get("task_id"), out.get("error") or out.get("skipped")
+    if problem:
+        state.update_build(conn, build_id, status="unshipped", error=problem)
+        state.event(conn, f"Could not ship {rel}: {problem}", kind="ship", task_id=tid, level="warning")
+        return state.get_build(conn, build_id)
+    state.update_build(conn, build_id, status=result, error="", pr_url=out.get("pr_url"))
+    if tid:
+        taskq.set_meta(conn, tid, pr_url=out.get("pr_url"), result=result)
+        ref = taskq.meta(db.get_task(conn, tid)).get("request")
+        if ref:
+            try:
+                crm.update_request(conn, ref, status="delivered", author="ledger")
+                crm.add_note(conn, b["customer"], f"Delivered {rel}: {out.get('pr_url')}", author="ledger",
+                             project=f"{b['customer']}/{b['project']}", request=ref, kind="note")
+            except crm.CRMError as ex:
+                state.event(conn, f"CRM update failed: {ex}", kind="crm", agent="ledger", level="warning")
+    state.event(conn, f"Shipped {rel}: {out.get('pr_url')}", kind="ship", task_id=tid)
+    return state.get_build(conn, build_id)
+
+
+def retry(conn, build_id) -> int:
+    """Put a failed build's goal back on the line. Finished steps are skipped (meta.progress), the fix
+    rounds start again, and the reviewer re-checks its last report. Returns the task id."""
+    b = state.get_build(conn, build_id)
+    if not b:
+        raise PipelineError(f"no build #{build_id}")
+    if b["status"] in BUILT:
+        raise PipelineError(f"build #{build_id} is {b['status']}: there is nothing to retry"
+                            + ("; ship it instead" if not b.get("pr_url") else ""))
+    task = db.get_task(conn, b["task_id"]) if b.get("task_id") else None
+    if not task:
+        raise PipelineError(f"build #{build_id} has no task to run again")
+    if task["status"] in ("queued", "running"):
+        raise PipelineError(f"task #{task['id']} is already {task['status']}")
+    taskq.requeue(conn, task["id"], reason=f"retrying build #{build_id}")
+    return task["id"]

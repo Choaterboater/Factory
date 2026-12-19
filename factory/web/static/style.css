@@ -127,9 +127,9 @@ img.av.big { border-radius: 14px; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px 
 .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 4px; line-height: 18px;
          background: var(--panel-2); color: var(--muted); border: 1px solid var(--line-2); }
 .b-goal { color: var(--amber); border-color: rgba(242, 169, 59, .4); }
-.b-pass, .b-done, .b-delivered, .b-paid, .b-ok, .b-shipped, .b-merged, .b-active { color: var(--ok); border-color: rgba(95, 207, 138, .35); }
+.b-pass, .b-pass-with-notes, .b-done, .b-delivered, .b-paid, .b-ok, .b-shipped, .b-merged, .b-active { color: var(--ok); border-color: rgba(95, 207, 138, .35); }
 .b-fail, .b-failed, .b-error, .b-overdue, .b-cancelled, .b-lost { color: var(--bad); border-color: rgba(240, 106, 95, .35); }
-.b-running, .b-in_progress, .b-sent, .b-review { color: var(--working); border-color: rgba(242, 169, 59, .35); }
+.b-running, .b-in_progress, .b-sent, .b-review, .b-unshipped { color: var(--working); border-color: rgba(242, 169, 59, .35); }
 .b-queued, .b-new, .b-planned, .b-lead, .b-draft { color: var(--waiting); border-color: rgba(76, 195, 217, .35); }
 
 /* kanban */
@@ -220,6 +220,9 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
 .flash { padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--line-2); background: var(--panel-2); margin-bottom: 12px; }
 .flash.err { border-color: var(--bad); color: var(--bad); }
 .flash.ok { border-color: var(--ok); color: var(--ok); }
+.flash.warn { border-color: rgba(242, 169, 59, .55); }
+.flash.warn b { color: var(--amber); }
+.flash code { padding: 1px 5px; border-radius: 4px; background: var(--bg); }
 
 /* priority levels */
 .prio { font: 600 11px var(--mono); color: var(--dim); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line-2); }

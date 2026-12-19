@@ -21,9 +21,11 @@ import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
-from . import agents as agents_mod, collab, config, crm, cron, db, learning, pipeline, research, runner, scanner, state, taskq, usage
+from . import (agents as agents_mod, collab, config, crm, cron, db, github, learning, pipeline, research, runner,
+               scanner, state, taskq, usage)
 
 TICK = 15
+GITHUB_CHECK_SECS = 600
 BUILTIN = {"scout", "atlas", "ledger"}
 
 
@@ -201,6 +203,27 @@ class Daemon:
             if state.get(self.conn, "daemon:wake") != seen:
                 return
 
+    def check_github(self) -> dict:
+        """Can Herald open pull requests? Kept in kv github:auth for the dashboard's banner. When the login
+        comes back, builds that were waiting for it are shipped."""
+        conn = self.conn
+        self.github_checked = time.monotonic()
+        was = state.get(conn, "github:auth") or {}
+        now = {**github.auth_status(self.job_opts.get("exec") or github.run), "checked": state.now()}
+        state.put(conn, "github:auth", now)
+        if not now["ok"] and was.get("ok", True):
+            state.event(conn, f"GitHub is signed out, so builds cannot open pull requests: {now['detail']}",
+                        kind="ship", level="warning")
+        if now["ok"] and not was.get("ok", True):
+            state.event(conn, "GitHub is signed in again", kind="ship")
+            for b in state.list_builds(conn, limit=20, status="unshipped"):
+                try:
+                    pipeline.reship(conn, b["id"], cfg=self.job_opts.get("cfg"),
+                                    exec=self.job_opts.get("exec") or github.run)
+                except Exception as ex:
+                    state.event(conn, f"Could not ship build #{b['id']}: {ex}", kind="ship", level="warning")
+        return now
+
     def run_forever(self, once=False):
         state.setup_logging("daemon")
         log = logging.getLogger("factory.daemon")
@@ -213,6 +236,8 @@ class Daemon:
         try:
             while not self.stop.is_set():
                 try:
+                    if time.monotonic() - getattr(self, "github_checked", -GITHUB_CHECK_SECS) >= GITHUB_CHECK_SECS:
+                        self.check_github()
                     self.tick()
                 except Exception as ex:
                     state.event(self.conn, f"tick failed: {ex}\n{traceback.format_exc()[-1500:]}", kind="daemon",

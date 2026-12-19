@@ -291,6 +291,32 @@ def cmd_agents_set(a):
     print(f"{ag.name}: engine {ag.engine}, model {ag.model or '-'}, effort {ag.effort or 'default'}")
 
 
+def cmd_ship(a):
+    """Open the pull request for a build that finished without one (uses this shell's GitHub login)."""
+    from . import pipeline, state
+    with closing(state.open_db()) as conn:
+        try:
+            b = pipeline.reship(conn, a.build)
+        except pipeline.PipelineError as ex:
+            print(ex, file=sys.stderr)
+            return 1
+    print(f"build #{b['id']}: {b['status']} {b.get('pr_url') or b.get('error') or ''}")
+    return 0 if b.get("pr_url") else 1
+
+
+def cmd_retry(a):
+    """Put a failed build back on the line: finished steps are skipped, the fix rounds start over."""
+    from . import collab, pipeline, state
+    with closing(state.open_db()) as conn:
+        try:
+            tid = pipeline.retry(conn, a.build)
+        except pipeline.PipelineError as ex:
+            print(ex, file=sys.stderr)
+            return 1
+        collab.wake(conn)
+    print(f"build #{a.build} is back on the queue as task #{tid}")
+
+
 def build_parser():
     ap = argparse.ArgumentParser(prog="factory", description="Software factory: named AI specialist agents plus a "
                                  "trending-repo scout. Data lives under FACTORY_HOME.")
@@ -306,6 +332,10 @@ def build_parser():
     s.add_argument("goal"); s.add_argument("--customer"); s.add_argument("--project", help="project name")
     s.add_argument("--template", help="template kind, e.g. mcp-python (default: guessed)")
     s.add_argument("--priority", type=int, default=5); s.set_defaults(fn=cmd_goal)
+    s = sub.add_parser("ship", help="open the pull request for a build that finished without one")
+    s.add_argument("build", type=int); s.set_defaults(fn=cmd_ship)
+    s = sub.add_parser("retry", help="put a failed build back on the line")
+    s.add_argument("build", type=int); s.set_defaults(fn=cmd_retry)
     s = sub.add_parser("task", help="queue a single task for one agent")
     s.add_argument("title"); s.add_argument("--body"); s.add_argument("--agent")
     s.add_argument("--customer", help="CRM customer: routes to that customer's own agent when there is one")

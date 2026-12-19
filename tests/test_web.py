@@ -66,6 +66,32 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(icon.headers["content-type"], "image/svg+xml")
         self.assertEqual(self.client.get("/agents/nobody").status_code, 404)
 
+    def test_signed_out_banner_and_build_buttons(self):
+        gid, build, _ = self.build_one()
+        bid = build["id"]
+        self.assertNotIn("GitHub is signed out", self.ok("/"))
+        with opendb() as conn:
+            state.put(conn, "github:auth", {"ok": False, "detail": "The token in keyring is invalid."})
+            state.update_build(conn, bid, status="unshipped", pr_url=None, error="pr create failed: HTTP 401")
+        self.assertIn("GitHub is signed out", self.ok("/"))
+        page = self.ok(f"/builds/{bid}")
+        self.assertIn(f"/builds/{bid}/ship", page)
+        self.assertNotIn(f"/builds/{bid}/retry", page)
+        self.assertEqual(self.client.post(f"/builds/{bid}/retry").status_code, 400)  # built: ship it, don't redo it
+        with mock.patch.object(pipeline.github, "ship", return_value={"branch": "b", "pr_url": "https://x/pull/7"}):
+            r = self.client.post(f"/builds/{bid}/ship", follow_redirects=False)
+        self.assertEqual(r.headers["location"], f"/builds/{bid}")
+        with opendb() as conn:
+            self.assertEqual(state.get_build(conn, bid)["pr_url"], "https://x/pull/7")
+            state.update_build(conn, bid, status="fail", pr_url=None)
+            db.update_task(conn, gid, status="failed")
+        self.assertIn(f"/builds/{bid}/retry", self.ok(f"/builds/{bid}"))
+        self.client.post(f"/builds/{bid}/retry")
+        with opendb() as conn:
+            self.assertEqual(db.get_task(conn, gid)["status"], "queued")
+            self.assertTrue(state.get(conn, "daemon:wake"))
+        self.assertEqual(self.client.post("/builds/999/ship").status_code, 404)
+
     def test_crm_flow_and_build_now(self):
         c = self.client
         r = c.post("/customers", data={"name": "Bolt Bikes", "email": "a@b.co", "rate": "120"}, follow_redirects=False)
