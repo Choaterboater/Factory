@@ -2,6 +2,83 @@ PASS
 
 # TESTS: factory-status-light
 
+## Release 2 (`blocked=1`): Sentinel, 2026-12-19
+
+Checked against SPEC.md criteria 1-27 on this PC (Windows 11, MSVC, PlatformIO with ESP-IDF 6.1.1,
+Python 3.14, pytest 9.0.3). No board attached. **Verdict: PASS.** It builds and passes the PC tests.
+Nobody has seen magenta on a board; B8-B10 stay open in the README.
+
+### Suites
+
+| Check | Command | Result |
+|-------|---------|--------|
+| Firmware, clean build | `pio run -t clean; pio run` (`GIT_CEILING_DIRECTORIES=C:/Users/choat`) | `[SUCCESS]`, exit 0, **0** `warning:` lines in the whole log |
+| Core tests | AGENTS.md CTest command (fresh `host/build`) | 2/2 pass; `test_core` 22 named tests; fuzz 200,000 lines (45,212 accepted, 154,788 rejected), **0 mismatches**, 4,673 accepted with `blocked=1`, 4,015 in BLOCKED mode |
+| Bridge tests | `python -m pytest tools -q` | **430 passed** (425 from the builder + 5 new in `test_r2_docs.py`) |
+| Endpoint | repo root: `python -m unittest discover -s tests -p test_web.py` | **12 passed** (7 before; 4 from the builder, 1 new from Sentinel) |
+| Repo root suite (system Python) | repo root: `python -m unittest discover -s tests` | 151 passed, 1 skipped |
+
+### Criteria
+
+| # | Criterion | Result | Evidence |
+|---|-----------|--------|----------|
+| 1 | `pio run` SUCCESS, no `core/`/`src/` warnings | PASS | clean build above |
+| 2 | Core tests pass | PASS | CTest 2/2 |
+| 3 | Bridge tests pass, ≥380 | PASS | 430 |
+| 4 | `test_web.py` passes, ≥8 | PASS | 12 |
+| 5 | No ESP/FreeRTOS/driver in `core/` | PASS | `grep -rE "esp_\|freertos\|driver/" core/` prints nothing (exit 1) |
+| 6 | Parse `blocked=1` / `blocked=0` | PASS | `test_r2_06_parse_blocked` |
+| 7 | Missing `blocked` → 0, other defaults hold | PASS | `test_r2_07_blocked_defaults_to_0` (also the old 4-field line) |
+| 8 | Bad `blocked` values rejected, `*out` untouched | PASS | `test_r2_08_blocked_bad_values_rejected` (all 5 SPEC strings + one) |
+| 9 | Unknown keys still ignored, blocked=0 | PASS | `test_r2_09_unknown_keys_still_ignored` |
+| 10 | Priority cases at t=1000/1100, STALE at 31000 | PASS | `test_r2_10_blocked_priority` (all 5 cases) |
+| 11 | Blink at 40000…43999 and at 0xFFFFFFFF | PASS | `test_r2_11_blocked_blink` (+ 2000/4000 ms sweep) |
+| 12 | `"BLOCKED"`, 7 distinct names | PASS | `test_r2_12_mode_names_distinct` |
+| 13 | Release-1 tests 12-18 unchanged values | PASS | still run in `test_core`; diff only widens struct initialisers to 5 fields |
+| 14 | Fuzz model + generator know `blocked`, ≥200k lines, 0 mismatches | PASS | `ref_line`/`ref_mode`, `PIECES`/`KEYS` include `blocked`; output above; fuzz now also compares the mode |
+| 15 | Fixture shape and exact blocked line | PASS | `test_r2_c15_*` |
+| 16 | Each half alone → blocked=1 | PASS | `test_r2_c16_*` (5 cases) |
+| 17 | Every listed non-blocking value → blocked=0 | PASS | `test_r2_c17_not_blocked` (all 13 SPEC cases + 2) |
+| 18 | Idle payload 5-field line; no exact-line assertion deleted | PASS | `test_r2_c18_*`; test-function counts unchanged in all three files (25, 12, 4); the 5 removed lines in `git diff` are each replaced by their 5-field version |
+| 19 | Every built line ≤64, ends `blocked=[01]\n`, keys in order | PASS | `conftest.py` autouse wrapper on every `build_line` call + `assert_protocol_line` on CLI stdout; all 32 combinations; longest line is 48 |
+| 20 | CLI `--once --dry-run` vs fake server serving fixture | PASS | `test_r2_c20_cli_once_dry_run_prints_blocked_line` |
+| 21 | `github` copied from kv, no `detail`; missing → nulls | PASS | `test_api_status_github_auth` |
+| 22 | `unshipped` counting = 3 on the SPEC sequence; 0 when empty | PASS | `test_api_status_unshipped_count`; plus Sentinel's `test_api_status_unshipped_matches_spec_reference_model` (300 random histories vs. a model written from the SPEC text) |
+| 23 | Shape lock: endpoint keys = fixture keys | PASS | `test_api_status_shape_matches_status_light_fixture` |
+| 24 | README colour table row 3 + 5-field protocol + default | PASS | `test_r2_c24_*` (Sentinel) |
+| 25 | "Clearing magenta" note | PASS | `test_r2_c25_clearing_magenta_note` (Sentinel) |
+| 26 | `failed=1` gap and "not seen on a board" stated | PASS | `test_r2_c26_*` (Sentinel) |
+| 27 | `commands.test` unchanged; README endpoint row | PASS | `test_r2_c27_*` (Sentinel) compares to commit 4856383; `git diff HEAD -- .factory/` is empty |
+| B8-B10 | On-board checks | SKIPPED | need a flashed devkit and a person; listed in the README |
+
+### Extra checks (not in the SPEC's list)
+
+- **Live data, read-only.** On a temp copy of `D:\factory\factory.db`: `unshipped_count` = **8** (9 unshipped rows,
+  #14 replaced by #16 on `factory/internal-spam-filter-into-scanner`), and `github_auth` = `{"ok": false,
+  "checked": "2026-12-19T14:30:56+00:00"}`. Both match the SPEC, so after merging, the bridge would send `blocked=1` today.
+- **Planted bugs** (each file backed up with `cp` and restored; restored files compared byte-for-byte):
+
+  | Mutation | Caught by |
+  |----------|-----------|
+  | endpoint: null-branch rows not counted | 2 web tests fail |
+  | endpoint: window `limit=20` → 50 | 1 web test fails |
+  | endpoint: "newest per branch" looks only at unshipped rows | 2 web tests fail |
+  | endpoint: leaks `detail` | 2 web tests fail |
+  | bridge: `bool(unshipped)` instead of `_is_positive_number` | 1 pytest fails |
+  | bridge: `not ok` (treats null as signed out) | 1 pytest fails |
+  | core: blink on-half one ms too long | `core` fails |
+  | core: parser key `"blocke"` | `core` and `acceptance` fail |
+  | endpoint: `== id` → `<= id` | not caught; **equivalent** (`latest` is `MAX(id)`, so the two always agree) |
+
+### Notes for review (not failures)
+
+- `unshipped_count` builds its `latest` map over every build, not only the 20-row window. That is
+  what the SPEC says ("no build with a higher `id`"), and the reference-model test agrees.
+- `failed=1` still can't fire on live data (no `last_finished` in `/api/status`). The README says so
+  and the SPEC puts the fix out of scope.
+
+## Release 1
+
 Sentinel, 2026-12-18, round 2. Checked against SPEC.md criteria 1-32 on this PC (Windows 11, MSVC,
 PlatformIO, Python 3.14, pyserial 3.5, pytest 9.0.3). No board attached.
 

@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0a1",
+  "paused": false,
+  "heartbeat": "2026-12-19T14:30:50+00:00",
+  "agents": [
+    {"slug": "volt", "name": "Volt", "role": "Firmware and embedded engineer", "status": "running"},
+    {"slug": "herald", "name": "Herald", "role": "Shipper", "status": "idle"}
+  ],
+  "board": {"queued": 2, "running": 1, "review": 0, "done": 14, "failed": 3},
+  "limited": {},
+  "github": {"ok": false, "checked": "2026-12-19T14:30:56+00:00"},
+  "unshipped": 9
+}

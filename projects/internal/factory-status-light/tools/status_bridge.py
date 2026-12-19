@@ -3,7 +3,10 @@ board's serial port.
 
 Line format (see SPEC.md "The line protocol"):
 
-    S running=<0|1> paused=<0|1> failed=<0|1> daemon=<0|1>\\n
+    S running=<0|1> paused=<0|1> failed=<0|1> daemon=<0|1> blocked=<0|1>\\n
+
+blocked=1 means "finished, but waiting on you": the dashboard's stored GitHub login check failed
+(`github.ok` is exactly false) or a build is waiting to be shipped (`unshipped` > 0).
 
 Usage:
     python tools/status_bridge.py --port COM5
@@ -69,6 +72,12 @@ def _parse_heartbeat(value: Any) -> Optional[datetime]:
     return stamp
 
 
+def github_signed_out(github: Any) -> bool:
+    """True only for {"ok": false}. A missing check, null, or any other value is not treated as signed out,
+    as the daemon does (`was.get("ok", True)`), so a fresh install does not start out blocked."""
+    return isinstance(github, dict) and github.get("ok") is False
+
+
 def build_line(status: Any, now: datetime) -> Optional[str]:
     """Turn an /api/status response into a protocol line (with "\\n"), or None if it is not a JSON object."""
     if not isinstance(status, dict):
@@ -91,7 +100,10 @@ def build_line(status: Any, now: datetime) -> Optional[str]:
     stamp = _parse_heartbeat(status.get("heartbeat"))
     daemon = stamp is not None and (now - stamp).total_seconds() <= HEARTBEAT_MAX_AGE_S
 
-    return f"S running={int(running)} paused={int(paused)} failed={int(failed)} daemon={int(daemon)}\n"
+    blocked = github_signed_out(status.get("github")) or _is_positive_number(status.get("unshipped"))
+
+    return (f"S running={int(running)} paused={int(paused)} failed={int(failed)} daemon={int(daemon)}"
+            f" blocked={int(blocked)}\n")
 
 
 def poll_once(fetch: Callable[[], Any], now: Callable[[], datetime]) -> Optional[str]:

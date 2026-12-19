@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
+from conftest import assert_protocol_line
 
 BRIDGE = Path(__file__).resolve().parents[1] / "status_bridge.py"
 
@@ -69,9 +70,12 @@ def line_for(payload, code: int = 200) -> subprocess.CompletedProcess:
     body = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
     dash = FakeDashboard(body, code)
     try:
-        return run_bridge("--once", "--dry-run", "--url", dash.url)
+        r = run_bridge("--once", "--dry-run", "--url", dash.url)
     finally:
         dash.close()
+    if r.stdout:  # release 2, criterion 19: every printed line is a 5-field protocol line
+        assert_protocol_line(r.stdout)  # text mode has already turned "\r\n" into "\n"
+    return r
 
 
 def fields(stdout: str) -> dict:
@@ -97,7 +101,7 @@ def test_requirements_pin_pyserial_and_pytest():  # criterion 32
 def test_c20_board_failed_ignored_exact_line():
     r = line_for(status(board={"running": 0, "failed": 7}))
     assert r.returncode == 0, r.stderr
-    assert r.stdout == "S running=0 paused=0 failed=0 daemon=1\n"
+    assert r.stdout == "S running=0 paused=0 failed=0 daemon=1 blocked=0\n"
 
 
 def test_c21_running_from_board_or_agent():

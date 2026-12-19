@@ -2,8 +2,13 @@ PASS
 
 # Gates
 
-## install: `pio pkg install && python -m pip install -r tools/requirements.txt` -> exit 0 (5.5s)
+## install: `pio pkg install && python -m pip install -r tools/requirements.txt` -> exit 0 (5.4s)
 ```
+********************************************************************************
+Obsolete PIO Core v6.2.0 is used (previous was 6.2.1)
+Please remove multiple PIO Cores from a system:
+https://docs.platformio.org/en/latest/core/installation/troubleshooting.html
+********************************************************************************
 Resolving esp32s3 dependencies...
 Already up-to-date.
 Defaulting to user installation because normal site-packages is not writeable
@@ -19,8 +24,13 @@ Requirement already satisfied: pygments>=2.7.2 in C:\Python314\Lib\site-packages
 [notice] To update, run: python.exe -m pip install --upgrade pip
 ```
 
-## build: `pio run` -> exit 0 (13.3s)
+## build: `pio run` -> exit 0 (8.4s)
 ```
+********************************************************************************
+Obsolete PIO Core v6.2.0 is used (previous was 6.2.1)
+Please remove multiple PIO Cores from a system:
+https://docs.platformio.org/en/latest/core/installation/troubleshooting.html
+********************************************************************************
 Processing esp32s3 (platform: espressif32; board: esp32-s3-devkitc-1; framework: espidf)
 --------------------------------------------------------------------------------
 Verbose mode can be enabled via `-v, --verbose` option
@@ -52,11 +62,11 @@ Retrieving maximum program size .pio\build\esp32s3\firmware.elf
 Checking size .pio\build\esp32s3\firmware.elf
 Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
 RAM:   [          ]   4.9% (used 16108 bytes from 327680 bytes)
-Flash: [          ]   2.7% (used 223841 bytes from 8388608 bytes)
-========================= [SUCCESS] Took 12.14 seconds =========================
+Flash: [          ]   2.7% (used 224009 bytes from 8388608 bytes)
+========================= [SUCCESS] Took 7.71 seconds =========================
 ```
 
-## test: `cmake -S host -B host/build && cmake --build host/build --config Release && ctest --test-dir host/build -C Release --output-on-failure && python -m pytest tools -q` -> exit 0 (16.5s)
+## test: `cmake -S host -B host/build && cmake --build host/build --config Release && ctest --test-dir host/build -C Release --output-on-failure && python -m pytest tools -q` -> exit 0 (17.8s)
 ```
 -- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26300.
 -- Configuring done (0.0s)
@@ -68,14 +78,19 @@ MSBuild version 17.14.23+b0019275e for .NET Framework
   test_core.vcxproj -> D:\factory\worktrees\internal-factory-status-light\projects\internal\factory-status-light\host\build\Release\test_core.exe
 Test project D:/factory/worktrees/internal-factory-status-light/projects/internal/factory-status-light/host/build
     Start 1: core
-1/2 Test #1: core .............................   Passed    0.02 sec
+1/2 Test #1: core .............................   Passed    0.01 sec
     Start 2: acceptance
 2/2 Test #2: acceptance .......................   Passed    0.08 sec
 
 100% tests passed out of 2
 
-Total Test time (real) =   0.11 sec
-..............................................................           [100%]
-62 passed in 14.74s
+Total Test time (real) =   0.10 sec
+........................................................................ [ 16%]
+........................................................................ [ 33%]
+........................................................................ [ 50%]
+........................................................................ [ 67%]
+........................................................................ [ 84%]
+.................................................................        [100%]
+425 passed in 16.28s
 ```
 

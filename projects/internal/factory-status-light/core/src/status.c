@@ -37,7 +37,7 @@ static bool key_is(const char *key, size_t key_len, const char *name)
 bool app_parse_status(const char *line, app_status_t *out)
 {
     if (line[0] != 'S' || line[1] != ' ') return false;
-    app_status_t s = {.running = 0, .paused = 0, .failed = 0, .daemon = 1};
+    app_status_t s = {.running = 0, .paused = 0, .failed = 0, .daemon = 1, .blocked = 0};
     const char *p = line + 2;
     while (*p) {
         if (*p == ' ') {
@@ -54,6 +54,7 @@ bool app_parse_status(const char *line, app_status_t *out)
         else if (key_is(tok, key_len, "paused")) field = &s.paused;
         else if (key_is(tok, key_len, "failed")) field = &s.failed;
         else if (key_is(tok, key_len, "daemon")) field = &s.daemon;
+        else if (key_is(tok, key_len, "blocked")) field = &s.blocked;
         if (field == NULL) continue; /* unknown key: ignored, any value */
         if (val_len != 1 || (eq[1] != '0' && eq[1] != '1')) return false;
         *field = (uint8_t)(eq[1] - '0');
@@ -78,6 +79,7 @@ app_mode_t app_status_mode(const app_state_t *state, uint32_t now_ms)
 {
     if (!state->ever_received || (uint32_t)(now_ms - state->last_valid_ms) >= APP_STALE_MS) return APP_MODE_STALE;
     if (!state->status.daemon) return APP_MODE_DAEMON_DOWN;
+    if (state->status.blocked) return APP_MODE_BLOCKED;
     if (state->status.failed) return APP_MODE_FAILED;
     if (state->status.paused) return APP_MODE_PAUSED;
     if (state->status.running) return APP_MODE_RUNNING;
@@ -96,6 +98,8 @@ app_rgb_t app_status_colour(const app_state_t *state, uint32_t now_ms)
     switch (app_status_mode(state, now_ms)) {
     case APP_MODE_DAEMON_DOWN:
         return now_ms % APP_BLINK_PERIOD_MS < 1000u ? APP_COLOUR_RED : APP_COLOUR_OFF;
+    case APP_MODE_BLOCKED:
+        return now_ms % APP_BLOCKED_PERIOD_MS < APP_BLOCKED_PERIOD_MS / 2u ? APP_COLOUR_MAGENTA : APP_COLOUR_OFF;
     case APP_MODE_FAILED: return APP_COLOUR_RED;
     case APP_MODE_PAUSED: return APP_COLOUR_AMBER;
     case APP_MODE_RUNNING: return app_scale(APP_COLOUR_BLUE, app_pulse(now_ms));
@@ -110,6 +114,7 @@ const char *app_mode_name(app_mode_t mode)
     switch (mode) {
     case APP_MODE_STALE: return "STALE";
     case APP_MODE_DAEMON_DOWN: return "DAEMON_DOWN";
+    case APP_MODE_BLOCKED: return "BLOCKED";
     case APP_MODE_FAILED: return "FAILED";
     case APP_MODE_PAUSED: return "PAUSED";
     case APP_MODE_RUNNING: return "RUNNING";
