@@ -327,6 +327,8 @@ def customer_context(conn, slugs) -> str:
 
 
 IDEA_RE = re.compile(r"^\s*[-*]?\s*IDEA:\s*(.+)$", re.M)
+PROJECT_REF = r"[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*"
+IDEA_TAG_RE = re.compile(rf"^\[({PROJECT_REF})\]\s*(\S.*)$", re.I)
 SKILL_RE = re.compile(r"^\s*[-*]?\s*SKILL:\s*([^:\n]{3,60}):\s*(.+)$", re.M)
 NOTE_RE = re.compile(r"^\s*[-*]?\s*NOTE:\s*(?:([A-Za-z0-9][A-Za-z0-9-]*):\s+)?(.+)$", re.M)
 
@@ -334,7 +336,13 @@ NOTE_RE = re.compile(r"^\s*[-*]?\s*NOTE:\s*(?:([A-Za-z0-9][A-Za-z0-9-]*):\s+)?(.
 def harvest(conn, output, agent_slug, customers=()) -> dict:
     """IDEA: lines become ideas; 'SKILL: name: what it does' lines become shared skills; for agents
     dedicated to customers, 'NOTE: <customer>: text' lines go into that customer's CRM activity."""
-    ideas = [i for i in (state.add_idea(conn, m.strip(), source=agent_slug) for m in IDEA_RE.findall(output or "")) if i]
+    ideas = []
+    for line in IDEA_RE.findall(output or ""):
+        tag = IDEA_TAG_RE.match(line.strip())  # "IDEA: [customer/project] ..." is work on that project
+        iid = (state.add_idea(conn, tag.group(2), source=agent_slug, project=tag.group(1).lower()) if tag
+               else state.add_idea(conn, line.strip(), source=agent_slug))
+        if iid:
+            ideas.append(iid)
     notes = []
     for raw, text in NOTE_RE.findall(output or "") if customers else ():
         slug = raw.lower()
@@ -388,8 +396,11 @@ def scout_job(conn, a, scan=None, research_get=None) -> str:
             state.event(conn, f"Scout's research failed: {ex}", kind="cron", agent="scout", level="warning")
     tid = taskq.add(conn, "Scout: review trending repos and research", (
         "Read the factory's trending registry (factory scan list) and any research/ folders under FACTORY_HOME. "
-        "Propose up to 5 concrete things worth building for the user's customers as lines starting with IDEA:, "
-        "and any reusable technique worth teaching the team as lines 'SKILL: <name>: <what it does>'. "
+        "Propose up to 5 concrete things worth building as lines starting with IDEA:. The user is the customer for "
+        "internal builds, so an idea needs no outside buyer: small tools, apps and ESP32-S3 firmware projects the "
+        "user would use themselves all count. Each idea must be buildable and testable on this PC in one job. "
+        "For more work on a project that already exists under projects/, write 'IDEA: [customer/project] ...'. "
+        "Also propose any reusable technique worth teaching the team as lines 'SKILL: <name>: <what it does>'. "
         "End with your ## Reflection."), agent=a.slug, priority=-1, source="cron", kind="cron")
     state.event(conn, f"Scout filed {got} trending idea(s) and queued task #{tid}", kind="cron", agent=a.slug, task_id=tid)
     return f"{got} ideas, task #{tid}"
@@ -401,10 +412,13 @@ def atlas_job(conn, a) -> str:
         return "auto_ideas off"
     if any(t["status"] in ("queued", "running") for t in db.list_tasks(conn, limit=100)):
         return "queue busy"
-    ideas = [i for i in state.list_ideas(conn, status="new") if not _held(i)]
+    # raw "trending" leads are for Scout to read, not to build as they stand
+    ideas = [i for i in state.list_ideas(conn, status="new")
+             if not _held(i) and (i["source"] != "trending" or idea_rank(i) is not None)]
     if not ideas:
         return "no ideas"
-    i = ideas[-1]  # oldest first
+    # Atlas's best-ranked idea first, then the oldest unranked one
+    i = min(ideas, key=lambda i: (idea_rank(i) is None, idea_rank(i) or 0, i["id"]))
     gid = idea_to_goal(conn, i)
     return f"idea {i['id']} -> goal #{gid}"
 
@@ -420,9 +434,42 @@ def _held(row) -> bool:
     return isinstance(a, dict) and bool(a.get("hold"))
 
 
+def idea_rank(row):
+    """Atlas's ranking of this idea (meta.atlas.rank, 1 is best), or None."""
+    a = _meta(row).get("atlas")
+    r = a.get("rank") if isinstance(a, dict) else None
+    return r if isinstance(r, (int, float)) and not isinstance(r, bool) else None
+
+
+def set_hold(conn, idea, hold: bool, why="") -> None:
+    """Put an idea on hold (automation skips it) or release it."""
+    meta = _meta(idea)
+    atlas = dict(meta["atlas"]) if isinstance(meta.get("atlas"), dict) else {}
+    atlas["hold"] = bool(hold)
+    if why:
+        atlas["why"] = why
+    state.update_idea(conn, idea["id"], meta={**meta, "atlas": atlas})
+
+
+def idea_target(idea) -> tuple:
+    """(customer, project) an idea is about: its meta "project", else an existing project its text names
+    in full ("customer/project" or the project's hyphenated folder name). Default: a new internal project."""
+    want = str(_meta(idea).get("project") or "").strip().lower()
+    if re.fullmatch(PROJECT_REF, want):
+        return tuple(want.split("/"))
+    text = idea["text"].lower()
+    for ref in sorted(pipeline.known_projects(), key=len, reverse=True):
+        proj = ref.split("/")[1]
+        if ref in text or ("-" in proj and re.search(rf"(?<![a-z0-9-]){re.escape(proj)}(?![a-z0-9-])", text)):
+            return tuple(ref.split("/"))
+    return "internal", None
+
+
 def idea_to_goal(conn, idea) -> int:
     meta = _meta(idea)
-    gid = taskq.add_goal(conn, idea["text"][:200], body=idea["text"], customer="internal", source="idea")
+    customer, project = idea_target(idea)
+    gid = taskq.add_goal(conn, idea["text"][:200], body=idea["text"], customer=customer, project=project,
+                         template=meta.get("template"), source="idea")
     taskq.set_meta(conn, gid, idea=idea["id"], **({"repo": meta["repo"]} if meta.get("repo") else {}))
     state.update_idea(conn, idea["id"], status="queued", task_id=gid)
     state.event(conn, f"Atlas turned idea #{idea['id']} into goal #{gid}", kind="intake", agent="atlas", task_id=gid)

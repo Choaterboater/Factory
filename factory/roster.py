@@ -57,7 +57,7 @@ ROSTER = [
                     "1. Restate the goal and the customer/project it belongs to.\n"
                     "2. List deliverables, then the tasks that produce them, smallest shippable first.\n"
                     "3. Assign each task to the specialist whose specialties match (Forge web, Bolt APIs, Relay MCP, "
-                    "Shell scripts, Lens reverse engineering, Scout research, Ledger customers, Sentinel review, "
+                    "Shell scripts, Volt firmware, Lens reverse engineering, Scout research, Ledger customers, Sentinel review, "
                     "Patch fixes, Herald shipping).\n"
                     "4. Every task ends with a check Sentinel can verify (tests, a URL that loads, a command that exits 0)."),
                    SK_SPEC],
@@ -114,6 +114,29 @@ ROSTER = [
                     "1. `[CmdletBinding(SupportsShouldProcess)]` + `param()` block with types and defaults.\n"
                     "2. Comment-based help (.SYNOPSIS/.EXAMPLE); `$ErrorActionPreference = 'Stop'`.\n"
                     "3. Test with Pester when logic is non-trivial; Python CLIs use argparse and a __main__ guard.")],
+        "pipeline_roles": ["builder"],
+    },
+    {
+        "slug": "volt", "name": "Volt", "role": "Firmware and embedded engineer", "emblem": "spark",
+        "reports_to": "atlas", "schedule": "", "budget_usd_month": 150.0,
+        "specialties": ["esp32", "esp32-s3", "esp-idf", "platformio", "firmware", "embedded", "microcontroller",
+                        "gpio", "freertos", "sensors", "wifi", "ble", "usb hid", "mqtt"],
+        "job": "Build ESP32 firmware (ESP-IDF through PlatformIO) from a brief to an image that builds on this PC, "
+               "with the logic in plain C that is tested on the PC, under projects/<customer>/<project>/.",
+        "style": "Logic in core/ with no ESP headers and a host test for each rule; drivers thin. Says plainly "
+                 "what was only compiled and what was seen working on a board.",
+        "skills": [("esp32-firmware", "Build and test ESP32-S3 firmware with PlatformIO and ESP-IDF.",
+                    "1. Start from the firmware-esp32 template: core/ is plain C (no ESP headers), src/ is the "
+                    "ESP-IDF app, host/ holds the PC tests for core/.\n"
+                    "2. Put every decision (state machines, parsing, timing maths, colour and level maths) in core/ "
+                    "and cover it in host/test_core.c; src/ only reads pins and radios and calls core/.\n"
+                    "3. `pio run` must build with no warnings you added; the host tests must pass with cmake + ctest.\n"
+                    "4. Pins and peripherals go in src/board.h and hardware/WIRING.md together. Use the ESP-IDF 5+ "
+                    "driver APIs (esp_driver_gpio, esp_driver_rmt, esp_driver_i2c...), declared in "
+                    "src/CMakeLists.txt REQUIRES.\n"
+                    "5. Wi-Fi names, passwords and hosts come from menuconfig or NVS, never from committed source.\n"
+                    "6. No board is wired to this PC by default: never claim it works on hardware. README says how to "
+                    "flash (`pio run -t upload -t monitor`) and what the user should see when it works.")],
         "pipeline_roles": ["builder"],
     },
     {

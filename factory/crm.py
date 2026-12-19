@@ -28,7 +28,7 @@ PROJECT_STATUSES = ("planned", "active", "paused", "done")
 REQUEST_STATUSES = ("new", "planned", "in_progress", "delivered")
 INVOICE_STATUSES = ("draft", "sent", "paid")
 ACTOR_KINDS = ("agent", "human")
-PROJECT_KINDS = ("web-react-vite", "api-fastapi", "api-node-ts", "mcp-ts", "mcp-python",
+PROJECT_KINDS = ("firmware-esp32","web-react-vite", "api-fastapi", "api-node-ts", "mcp-ts", "mcp-python",
                  "scripts-powershell", "cli-python", "desktop-electron", "other")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 

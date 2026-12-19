@@ -29,4 +29,6 @@ Report back to Atlas when item 2 passes.
 2. **Lens (NESMusic reviews) — driver entry-point suggester (idea #13), priority 2.** `tools/suggest_entry.py`,
    host only, no C core changes. Done when criteria D1-D5 in the task are met.
 
-Don't start anything else on this project until #12 passes on a real board.
+Don't start more **firmware** work on this project until #12 passes on a real board. PC-side work is open:
+the player in `core/` and `host/`, the tools in `tools/`, and their tests build and run on this PC
+(`pwsh -File build.ps1`, then `python -m pytest -q tests`) and need no board.

@@ -240,8 +240,37 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(pipeline.guess_kind("REST api for invoices"), "api-fastapi")
         self.assertEqual(pipeline.guess_kind("PowerShell script to clean temp"), "scripts-powershell")
         self.assertEqual(pipeline.guess_kind("landing page for a bakery"), "web-react-vite")
+        self.assertEqual(pipeline.guess_kind("ESP32-S3 status light that polls a web api"), "firmware-esp32")
+        self.assertEqual(pipeline.guess_kind("firmware for an MCP server button"), "firmware-esp32")
         self.assertIsNone(pipeline.guess_kind("think about pricing"))
         self.assertEqual(pipeline.project_slug("MCP server that returns the weather"), "mcp-weather")
+
+    def test_firmware_job_is_scaffolded_and_built_by_volt(self):
+        gid = taskq.add_goal(self.conn, "ESP32 firmware: status light on the onboard LED")
+        build = self.run_goal(gid, worker())
+        self.assertEqual(build["status"], "pass", build.get("error"))
+        self.assertEqual(build["kind"], "firmware-esp32")
+        self.assertTrue((Path(build["dir"]) / "platformio.ini").is_file())
+        self.assertEqual({a["role"]: a["agent"] for a in build["attempts"]}["builder"], "volt")
+        self.assertIn("pio run", self.gates)
+
+    def test_work_on_an_existing_project_is_not_rescaffolded(self):
+        proj = Path(self.home, "worktrees", "nes-project-nes-cart-jukebox", "projects", "nes-project", "nes-cart-jukebox")
+        (proj / ".factory").mkdir(parents=True)
+        (proj / ".factory" / "project.json").write_text(json.dumps({"commands": {"build": "make it", "test": "try it"}}))
+        (proj / "README.md").write_text("# NES cart jukebox\n", encoding="utf-8")
+        # the wording says "api"; the project decides, not the wording
+        gid = taskq.add_goal(self.conn, "Add a REST api for mapper playback", customer="nes-project",
+                             project="nes-cart-jukebox")
+        build = self.run_goal(gid, worker())
+        self.assertEqual(build["status"], "pass", build.get("error"))
+        self.assertIsNone(build["kind"])
+        self.assertEqual(Path(build["dir"]), proj)
+        self.assertFalse((proj / "pyproject.toml").exists())
+        self.assertFalse(Path(self.home, "worktrees", "nes-project-nes-cart-jukebox", ".github").exists())
+        self.assertEqual(self.gates, ["make it", "try it"])
+        self.assertIn("This project already exists", self.prompts("Build what SPEC.md describes")[0])
+        self.assertEqual((proj / "README.md").read_text(encoding="utf-8").splitlines()[0], "# Weather MCP")
 
     def test_verdict(self):
         self.assertEqual(pipeline.verdict("## PASS\nall good"), "PASS")
@@ -393,6 +422,49 @@ class DaemonTest(unittest.TestCase):
         self.assertIn("goal", out)
         self.assertEqual(state.list_ideas(self.conn)[0]["status"], "queued")
         self.assertTrue(iid)
+
+    def test_atlas_builds_ideas_in_rank_order(self):
+        state.put(self.conn, "auto_ideas", True)
+        atlas = agents.find_agent("atlas")
+        first = state.add_idea(self.conn, "Disk usage report", source="scout")
+        held = state.add_idea(self.conn, "Windows admin MCP server", source="scout", atlas={"rank": 1, "hold": True})
+        lead = state.add_idea(self.conn, "Learn from trending repo a/b: a thing", source="trending")
+        best = state.add_idea(self.conn, "Invoice reminder bot", source="scout", atlas={"rank": 2})
+        state.add_idea(self.conn, "Shortlinks api", source="manual", atlas={"rank": 5})
+
+        def status(iid):
+            return next(i["status"] for i in state.list_ideas(self.conn) if i["id"] == iid)
+
+        self.assertIn(f"idea {best} ->", daemon.atlas_job(self.conn, atlas))  # rank 2 beats rank 5 and unranked
+        self.assertEqual(daemon.atlas_job(self.conn, atlas), "queue busy")
+        self.conn.execute("UPDATE tasks SET status='done'")
+        self.conn.commit()
+        daemon.atlas_job(self.conn, atlas)
+        self.conn.execute("UPDATE tasks SET status='done'")
+        self.conn.commit()
+        self.assertIn(f"idea {first} ->", daemon.atlas_job(self.conn, atlas))  # then the oldest unranked one
+        self.conn.execute("UPDATE tasks SET status='done'")
+        self.conn.commit()
+        self.assertEqual(daemon.atlas_job(self.conn, atlas), "no ideas")
+        self.assertEqual((status(held), status(lead)), ("new", "new"))  # held and raw trending leads wait
+
+        daemon.set_hold(self.conn, next(i for i in state.list_ideas(self.conn) if i["id"] == held), False)
+        self.assertIn(f"idea {held} ->", daemon.atlas_job(self.conn, atlas))
+
+    def test_ideas_about_an_existing_project_go_to_it(self):
+        (Path(self.home) / "projects" / "nes-project" / "nes-cart-jukebox").mkdir(parents=True)
+        (Path(self.home) / "projects" / "internal" / "notes").mkdir(parents=True)
+        got = daemon.harvest(self.conn, "IDEA: [NES-Project/nes-cart-jukebox] play mapper 4 carts\n"
+                                        "IDEA: add a seek bar to nes-cart-jukebox\n"
+                                        "IDEA: an app that takes notes\n", "scout")
+        tagged, named, fresh = [next(i for i in state.list_ideas(self.conn) if i["id"] == n) for n in got["ideas"]]
+        self.assertEqual(tagged["text"], "play mapper 4 carts")
+        self.assertEqual(daemon.idea_target(tagged), ("nes-project", "nes-cart-jukebox"))
+        self.assertEqual(daemon.idea_target(named), ("nes-project", "nes-cart-jukebox"))
+        self.assertEqual(daemon.idea_target(fresh), ("internal", None))  # "notes" alone is just a word
+        goal = db.get_task(self.conn, daemon.idea_to_goal(self.conn, tagged))
+        self.assertEqual((taskq.meta(goal)["customer"], taskq.meta(goal)["project_name"]),
+                         ("nes-project", "nes-cart-jukebox"))
 
 
 if __name__ == "__main__":

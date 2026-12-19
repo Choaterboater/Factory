@@ -56,7 +56,7 @@ PLACEHOLDERS = (
     "workflow_name", "template",
 )
 _PLACEHOLDER_RE = re.compile(r"\{\{\s*(" + "|".join(PLACEHOLDERS) + r")\s*\}\}")
-_SKIP_NAMES = {MANIFEST, "node_modules", "__pycache__", ".venv", "dist", ".pytest_cache"}
+_SKIP_NAMES = {MANIFEST, "node_modules", "__pycache__", ".venv", "dist", ".pytest_cache", ".pio"}
 
 
 class TemplateError(Exception):
@@ -238,6 +238,27 @@ def _venv_env(project: Path) -> dict:
     return env
 
 
+def pio_env(env: dict, project: Path) -> dict:
+    """Environment for a PlatformIO build of ``project``: pio on PATH (a ``pip install --user`` puts it
+    where a service's PATH does not look), and git fenced into the project and into the ESP-IDF package.
+    ESP-IDF asks git to describe both folders and the build fails when a folder above either one is a
+    repository git cannot describe (an empty ``git init`` in the home folder is enough)."""
+    env = dict(env)
+    exe = "pio.exe" if os.name == "nt" else "pio"
+    home = Path.home()
+    core = Path(env.get("PLATFORMIO_CORE_DIR") or home / ".platformio")
+    if not shutil.which("pio", path=env.get("PATH")):
+        spots = [core / "penv" / ("Scripts" if os.name == "nt" else "bin"), home / ".local" / "bin"]
+        if env.get("APPDATA"):
+            spots += sorted((Path(env["APPDATA"]) / "Python").glob("Python*/Scripts"), reverse=True)
+        found = next((d for d in spots if (d / exe).is_file()), None)
+        if found:
+            env["PATH"] = str(found) + os.pathsep + env.get("PATH", "")
+    fences = [str(Path(project).resolve().parent), str(core / "packages"), env.get("GIT_CEILING_DIRECTORIES", "")]
+    env["GIT_CEILING_DIRECTORIES"] = os.pathsep.join(f for f in fences if f)
+    return env
+
+
 def verify(kind: str, keep: bool = False, workdir=None, steps=VERIFY_STEPS) -> dict:
     """Scaffold ``kind`` into a temp dir and run its install/build/test commands."""
     meta = load_template(kind)
@@ -246,6 +267,8 @@ def verify(kind: str, keep: bool = False, workdir=None, steps=VERIFY_STEPS) -> d
     scaffold(kind, project, {"name": f"demo-{kind}", "customer": "acme",
                              "description": f"Verification build of {kind}"}, standalone=True)
     env = _venv_env(project) if meta.get("runtime") == "python" else os.environ.copy()
+    if meta.get("runtime") == "platformio":
+        env = pio_env(env, project)
     env.setdefault("CI", "1")
     results = {"kind": kind, "project": str(project), "steps": []}
     for step in steps:

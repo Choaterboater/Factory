@@ -613,24 +613,48 @@ def create_app() -> FastAPI:
 
     @app.get("/ideas", response_class=HTMLResponse)
     def ideas_page(request: Request):
+        from .. import daemon
         with _conn() as conn:
-            return page(request, "ideas.html", ideas=state.list_ideas(conn))
+            ideas = state.list_ideas(conn)
+            for i in ideas:
+                atlas = daemon._meta(i).get("atlas")
+                atlas = atlas if isinstance(atlas, dict) else {}
+                target = daemon.idea_target(i)
+                i.update(held=bool(atlas.get("hold")), why=atlas.get("why") or "", rank=daemon.idea_rank(i),
+                         target="/".join(target) if target[1] else "")
+            # the order Atlas builds in: ranked first, then the oldest; everything already handled goes below
+            ideas.sort(key=lambda i: (i["status"] != "new", i["held"], i["rank"] is None, i["rank"] or 0,
+                                      i["id"] if i["status"] == "new" else -i["id"]))
+            return page(request, "ideas.html", ideas=ideas, auto=bool(state.get(conn, "auto_ideas")),
+                        projects=pipeline.known_projects())
 
     @app.post("/ideas")
     async def idea_create(request: Request):
         f = await form(request)
         with _conn() as conn:
-            state.add_idea(conn, f["text"], source="manual")
+            state.add_idea(conn, f["text"], source="manual", **({"project": f["project"]} if f.get("project") else {}))
+        return RedirectResponse("/ideas", status_code=303)
+
+    @app.post("/ideas/auto")
+    async def ideas_auto(request: Request):
+        f = await form(request)
+        with _conn() as conn:
+            on = f.get("on") == "1"
+            state.put(conn, "auto_ideas", on)
+            state.event(conn, f"Auto-build ideas turned {'on' if on else 'off'}", kind="intake", agent="atlas")
         return RedirectResponse("/ideas", status_code=303)
 
     @app.post("/ideas/{iid}/{action}")
     def idea_action(request: Request, iid: int, action: str):
         from .. import daemon
         with _conn() as conn:
-            if action == "build":
+            if action in ("build", "hold", "release"):
                 idea = next((i for i in state.list_ideas(conn) if i["id"] == iid), None)
                 if not idea:
                     raise KeyError(f"idea #{iid}")
+                if action != "build":
+                    daemon.set_hold(conn, idea, action == "hold", "held from the dashboard" if action == "hold" else "")
+                    return back(request, "/ideas")
                 tid = daemon.idea_to_goal(conn, idea)
                 return RedirectResponse(f"/tasks/{tid}", status_code=303)
             if action not in ("dismiss", "new"):

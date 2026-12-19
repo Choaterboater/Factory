@@ -7,7 +7,8 @@ logs/
 runs/
 research/
 .env
-.factory/
+**/.factory/*
+!**/.factory/project.json
 __pycache__/
 *.egg-info/
 build/

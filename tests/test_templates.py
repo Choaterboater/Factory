@@ -10,7 +10,7 @@ from factory import templates as ft
 
 EXPECTED_KINDS = {
     "web-react-vite", "api-fastapi", "api-node-ts", "mcp-ts",
-    "mcp-python", "scripts-powershell", "cli-python", "desktop-electron",
+    "mcp-python", "scripts-powershell", "cli-python", "desktop-electron", "firmware-esp32",
 }
 LEFTOVER = re.compile(r"\{\{\s*(" + "|".join(ft.PLACEHOLDERS) + r")\s*\}\}")
 
@@ -66,6 +66,19 @@ class ListAndRenderTests(TemplateTestCase):
     def test_module_name_must_start_with_a_letter(self):
         v = ft.build_vars("cli-python", {"name": "3d tools"}, self.tmp / "x", None)
         self.assertEqual(v["project_module"], "app_3d_tools")
+
+    def test_pio_env_fences_git_and_finds_pio(self):
+        project = self.tmp / "work" / "blinky"
+        scripts = self.tmp / "appdata" / "Python" / "Python314" / "Scripts"
+        scripts.mkdir(parents=True)
+        (scripts / ("pio.exe" if ft.os.name == "nt" else "pio")).write_text("")
+        core = self.tmp / "pio-core"
+        env = ft.pio_env({"PATH": str(self.tmp / "empty"), "APPDATA": str(self.tmp / "appdata"),
+                          "PLATFORMIO_CORE_DIR": str(core), "GIT_CEILING_DIRECTORIES": "kept"}, project)
+        fences = env["GIT_CEILING_DIRECTORIES"].split(ft.os.pathsep)
+        self.assertEqual(fences, [str(project.resolve().parent), str(core / "packages"), "kept"])
+        if ft.os.name == "nt":  # a per-user pip install is found even though PATH does not have it
+            self.assertEqual(env["PATH"].split(ft.os.pathsep)[0], str(scripts))
 
     def test_unknown_template(self):
         with self.assertRaises(ft.TemplateError):

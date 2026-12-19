@@ -6,19 +6,38 @@
     <h1>Ideas</h1>
     <p>Scout files ideas from trending repos and the last 30 days of discussion. Build one and Atlas turns it into a goal.</p>
   </div>
+  <form method="post" action="/ideas/auto">
+    <input type="hidden" name="on" value="{{ '0' if auto else '1' }}">
+    <button class="switch {{ '' if auto else 'paused' }}" title="When on, Atlas builds the top idea whenever the line is idle">
+      <span class="knob"></span>{{ 'Auto-build is on' if auto else 'Auto-build is off' }}
+    </button>
+  </form>
 </div>
+<p class="muted small" style="margin:-6px 0 12px">
+  {% if auto %}Atlas builds the top idea in this list whenever nothing else is running. Ideas on hold are skipped.
+  {% else %}Nothing is built until you press Build. Turn on auto-build and Atlas works down this list by itself.{% endif %}
+</p>
 <div class="split">
   <div class="table-wrap"><table>
     <tr><th>Idea</th><th>Source</th><th>Status</th><th>Filed</th><th></th></tr>
     {% for i in ideas %}
     <tr>
-      <td>{{ i.text }}</td>
+      <td>{% set head = i.text.split('\n')[0]|replace('**', '')|replace('`', '') %}
+        {% if i.text|length > 220 %}<details class="idea"><summary>{{ head[:150] }}{% if head|length > 150 %}…{% endif %}</summary><p>{{ i.text }}</p></details>
+        {% else %}{{ i.text }}{% endif %}
+        {% if i.target or (i.status == 'new' and (i.held or i.rank)) %}<div class="row small" style="flex-wrap:wrap;margin-top:4px">
+          {% if i.status == 'new' and i.held %}<span class="badge b-unshipped">on hold</span>{% elif i.status == 'new' and i.rank %}<span class="badge b-new">rank {{ i.rank }}</span>{% endif %}
+          {% if i.target %}<span class="badge">adds to {{ i.target }}</span>{% endif %}
+          {% if i.status == 'new' and i.why %}<span class="muted">{{ i.why }}</span>{% endif %}
+        </div>{% endif %}
+      </td>
       <td>{% if i.source == 'scout' %}<span class="row">{{ m.av('scout', 20) }}scout</span>{% else %}<span class="muted">{{ i.source }}</span>{% endif %}</td>
       <td>{{ m.badge(i.status) }}{% if i.task_id %} <a class="link" href="/tasks/{{ i.task_id }}">#{{ i.task_id }}</a>{% endif %}</td>
       <td class="muted">{{ i.created_at|ago }}</td>
       <td><div class="row">
         {% if i.status == 'new' %}
         <form class="inline" method="post" action="/ideas/{{ i.id }}/build"><button class="small primary">Build</button></form>
+        <form class="inline" method="post" action="/ideas/{{ i.id }}/{{ 'release' if i.held else 'hold' }}"><button class="small">{{ 'Release' if i.held else 'Hold' }}</button></form>
         <form class="inline" method="post" action="/ideas/{{ i.id }}/dismiss"><button class="small">Dismiss</button></form>
         {% elif i.status == 'dismissed' %}
         <form class="inline" method="post" action="/ideas/{{ i.id }}/new"><button class="small">Restore</button></form>
@@ -30,7 +49,8 @@
   <aside>
     <h2 style="margin-top:0">Add an idea</h2>
     <form class="panel stack" method="post" action="/ideas">
-      <textarea name="text" required placeholder="A tool, app or API worth building" aria-label="Idea"></textarea>
+      <textarea name="text" required placeholder="A tool, app or firmware project worth building" aria-label="Idea"></textarea>
+      <label>Project<select name="project"><option value="">A new project</option>{% for p in projects %}<option value="{{ p }}">Add to {{ p }}</option>{% endfor %}</select></label>
       <div><button class="primary">Add idea</button></div>
     </form>
   </aside>
