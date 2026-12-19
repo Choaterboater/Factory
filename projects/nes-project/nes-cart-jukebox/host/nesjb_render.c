@@ -1,12 +1,17 @@
 /* nesjb_render - host CLI for the NES Cart Jukebox core.
  *
  *   nesjb_render nsf  FILE.nsf TRACK SECONDS OUT.wav
- *   nesjb_render cart PRG INIT PLAY REG SONG SECONDS OUT.wav
- *       PRG     raw 16/32 KiB PRG image or an iNES .nes file (NROM)
+ *   nesjb_render cart PRG INIT PLAY REG SONG SECONDS OUT.wav [MAPPER [WRITES]]
+ *       PRG     raw PRG image or an iNES .nes file
+ *               (mapper 0: 16/32 KiB; mappers 1/2/4: power of two, 32-512 KiB)
  *       INIT    hex address of the sound driver's init routine (e.g. C01A)
  *       PLAY    hex address of the per-frame play routine
  *       REG     A, X or Y: register that carries the song number into INIT
  *       SONG    song number value passed to INIT
+ *       MAPPER  decimal 0, 1 (MMC1), 2 (UxROM) or 4 (MMC3). Default: the iNES header's
+ *               mapper if it is 1, 2 or 4, otherwise 0 (a raw .prg runs as mapper 0)
+ *       WRITES  bank writes applied before INIT and before every PLAY: a comma list
+ *               ADDR=VAL in hex (e.g. 8000=06,8001=05), at most 8, ADDR >= 8000; "-" = none
  *   nesjb_render info PRG            print size, CRC32, fingerprint (JSON)
  *   nesjb_render dump-sim ROM.nes OUT.prg
  *       dump a simulated cart through the real dumper code path (JSON result)
@@ -49,6 +54,72 @@ static const uint8_t *prg_of(const uint8_t *file, size_t len, size_t *prg_len, i
     *mapper = 0;
     *prg_len = len;
     return file;
+}
+
+/* Strict decimal mapper number; -1 if malformed or not supported by the player. */
+static int parse_mapper(const char *s)
+{
+    long v = 0;
+    if (!*s) return -1;
+    for (; *s; s++) {
+        if (*s < '0' || *s > '9' || v > 1000) return -1;
+        v = v * 10 + (*s - '0');
+    }
+    return mapper_supported((int)v) ? (int)v : -1;
+}
+
+/* Strict hex number of 1..maxdigits digits, stopping at a character in `stop` or the end. */
+static int parse_hex(const char **s, int maxdigits, const char *stop, unsigned *out)
+{
+    unsigned v = 0;
+    int n = 0;
+    while (**s && !strchr(stop, **s)) {
+        char ch = **s;
+        int d = (ch >= '0' && ch <= '9') ? ch - '0' : (ch >= 'a' && ch <= 'f') ? ch - 'a' + 10
+              : (ch >= 'A' && ch <= 'F') ? ch - 'A' + 10 : -1;
+        if (d < 0 || ++n > maxdigits) return -1;
+        v = v * 16 + (unsigned)d;
+        (*s)++;
+    }
+    if (n == 0) return -1;
+    *out = v;
+    return 0;
+}
+
+/* "-" or "ADDR=VAL,ADDR=VAL,..." -> w[]; returns the count, or -1 with a reason in err. */
+static int parse_writes(const char *s, nsf_bank_write_t *w, char *err, size_t errlen)
+{
+    int n = 0;
+    if (!strcmp(s, "-")) return 0;
+    for (;;) {
+        unsigned addr, val;
+        if (n == NSF_MAX_BANK_WRITES) {
+            snprintf(err, errlen, "more than %d writes", NSF_MAX_BANK_WRITES);
+            return -1;
+        }
+        if (parse_hex(&s, 4, "=,", &addr) || *s != '=') {
+            snprintf(err, errlen, "bad ADDR in write %d", n + 1);
+            return -1;
+        }
+        s++;
+        if (parse_hex(&s, 2, ",", &val)) {
+            snprintf(err, errlen, "bad VAL in write %d", n + 1);
+            return -1;
+        }
+        if (addr < 0x8000) {
+            snprintf(err, errlen, "write %d: address %04X is below 8000", n + 1, addr);
+            return -1;
+        }
+        w[n].addr = (uint16_t)addr;
+        w[n].value = (uint8_t)val;
+        n++;
+        if (!*s) return n;
+        s++; /* ',' */
+        if (!*s) {
+            snprintf(err, errlen, "trailing comma");
+            return -1;
+        }
+    }
 }
 
 static void put32(FILE *f, uint32_t v) { fputc(v & 255, f); fputc((v >> 8) & 255, f); fputc((v >> 16) & 255, f); fputc(v >> 24, f); }
@@ -108,11 +179,35 @@ int main(int argc, char **argv)
     prg = prg_of(file, len, &prg_len, &mapper);
     if (!prg) { fprintf(stderr, "truncated iNES file\n"); return 2; }
 
-    if (!strcmp(argv[1], "cart") && argc == 9) {
+    if (!strcmp(argv[1], "cart") && argc >= 9 && argc <= 11) {
         char r = argv[5][0];
-        uint8_t reg = (r == 'X' || r == 'x') ? NSF_SONG_REG_X : (r == 'Y' || r == 'y') ? NSF_SONG_REG_Y : NSF_SONG_REG_A;
-        int rc = nsf_open_cart(&player, prg, prg_len, (uint16_t)strtoul(argv[3], NULL, 16),
-                               (uint16_t)strtoul(argv[4], NULL, 16), reg, RATE);
+        nsf_bank_write_t writes[NSF_MAX_BANK_WRITES];
+        nsf_cart_cfg_t cfg;
+        int rc;
+        memset(&cfg, 0, sizeof cfg);
+        cfg.song_reg = (r == 'X' || r == 'x') ? NSF_SONG_REG_X : (r == 'Y' || r == 'y') ? NSF_SONG_REG_Y : NSF_SONG_REG_A;
+        cfg.init_addr = (uint16_t)strtoul(argv[3], NULL, 16);
+        cfg.play_addr = (uint16_t)strtoul(argv[4], NULL, 16);
+        /* No MAPPER argument: a banked iNES header picks its mapper; anything else runs as NROM, as before. */
+        cfg.mapper = (mapper == 1 || mapper == 2 || mapper == 4) ? mapper : 0;
+        if (argc >= 10) {
+            cfg.mapper = parse_mapper(argv[9]);
+            if (cfg.mapper < 0) {
+                fprintf(stderr, "bad MAPPER '%s': use 0, 1 (MMC1), 2 (UxROM) or 4 (MMC3)\n", argv[9]);
+                return 2;
+            }
+        }
+        if (argc == 11) {
+            char err[96];
+            int n = parse_writes(argv[10], writes, err, sizeof err);
+            if (n < 0) {
+                fprintf(stderr, "bad WRITES '%s': %s (want ADDR=VAL,... in hex, or -)\n", argv[10], err);
+                return 2;
+            }
+            cfg.bank_writes = writes;
+            cfg.n_bank_writes = (uint8_t)n;
+        }
+        rc = nsf_open_cart_ex(&player, prg, prg_len, &cfg, RATE);
         if (rc) { fprintf(stderr, "cart open failed (%d)\n", rc); return 2; }
         return render(&player, (int)strtol(argv[6], NULL, 0), atof(argv[7]), argv[8]);
     }

@@ -13,8 +13,11 @@ add_library(nesjb_core STATIC
   core/src/cpu6502.c
   core/src/apu.c
   core/src/nsf.c
-  core/src/cartdump.c)
+  core/src/cartdump.c
+  core/src/mapper.c)
 target_include_directories(nesjb_core PUBLIC core/include)
+# nsf.c compiles mapper.c into itself unless this is set (the firmware component lists only nsf.c).
+target_compile_definitions(nesjb_core PRIVATE NESJB_HAVE_MAPPER_C)
 
 add_executable(nesjb_render host/nesjb_render.c)
 target_link_libraries(nesjb_render nesjb_core)

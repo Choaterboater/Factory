@@ -12,6 +12,45 @@
       "tracks": [0, 1, 2],
       "max_seconds": 120,
       "discovered_with": "REA/Ghidra 12.1.4: NMI vector $C012 -> JSR $C034 (writes $4002/$4003/$400A/$400B); RESET calls $C017 at $C007 after LDA #0"
+    },
+    {
+      "crc32": "15571CD0",
+      "title": "Jukebox MMC1 demo (tests/fixtures/demo_mmc1.nes)",
+      "mapper": 1,
+      "prg_size": 65536,
+      "init": "C017",
+      "play": "C04D",
+      "song_reg": "A",
+      "tracks": [0, 1, 2],
+      "max_seconds": 120,
+      "bank_writes": [],
+      "discovered_with": "tools/make_demo_rom.py labels: driver in fixed 16K bank at $C000; INIT selects 16K bank 2 itself (INC on a ROM $FF, then 5x STA $E000), so no bank_writes"
+    },
+    {
+      "crc32": "6A7AE3C1",
+      "title": "Jukebox UxROM demo (tests/fixtures/demo_uxrom.nes)",
+      "mapper": 2,
+      "prg_size": 65536,
+      "init": "C01C",
+      "play": "C039",
+      "song_reg": "A",
+      "tracks": [0, 1, 2],
+      "max_seconds": 120,
+      "bank_writes": [["C071", "02"]],
+      "discovered_with": "tools/make_demo_rom.py labels: NMI $C012 does LDA #2; STA $C071 (banktable+2, ROM byte 02) before JSR $C039"
+    },
+    {
+      "crc32": "E8FB4EFF",
+      "title": "Jukebox MMC3 demo (tests/fixtures/demo_mmc3.nes)",
+      "mapper": 4,
+      "prg_size": 65536,
+      "init": "E021",
+      "play": "E03E",
+      "song_reg": "A",
+      "tracks": [0, 1, 2],
+      "max_seconds": 120,
+      "bank_writes": [["8000", "06"], ["8001", "05"]],
+      "discovered_with": "tools/make_demo_rom.py labels: NMI $E012 does LDA #6; STA $8000; LDA #5; STA $8001 before JSR $E03E"
     }
   ]
 }

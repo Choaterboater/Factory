@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include "apu.h"
 #include "cpu6502.h"
+#include "mapper.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,8 +35,13 @@ enum {
     NSF_ERR_SIZE = -2,
     NSF_ERR_ADDR = -3,
     NSF_ERR_SONG = -4,
-    NSF_ERR_INIT_TIMEOUT = -5
+    NSF_ERR_INIT_TIMEOUT = -5,
+    NSF_ERR_MAPPER = -6        /* mapper not 0/1/2/4, or too many bank writes */
 };
+
+/* One mapper register write the game's NMI performs before JSR play. */
+typedef struct { uint16_t addr; uint8_t value; } nsf_bank_write_t;
+#define NSF_MAX_BANK_WRITES 8
 
 typedef struct nsf_player {
     nsf_header_t hdr;
@@ -59,9 +65,21 @@ typedef struct nsf_player {
     uint8_t song_reg;          /* 0 = A, 1 = X, 2 = Y (cart-direct mode) */
     uint8_t cart_mode;         /* running a raw PRG image instead of an NSF */
     uint8_t ppustatus_toggle;
+
+    mapper_t map;              /* cart mode: PRG mapper registers (mapper 0 = NROM) */
+    nsf_bank_write_t bank_writes[NSF_MAX_BANK_WRITES]; /* copied from nsf_cart_cfg_t */
+    uint8_t n_bank_writes;
 } nsf_player_t;
 
 enum { NSF_SONG_REG_A = 0, NSF_SONG_REG_X = 1, NSF_SONG_REG_Y = 2 };
+
+typedef struct {
+    int mapper;                 /* 0, 1, 2 or 4 */
+    uint16_t init_addr, play_addr;
+    uint8_t song_reg;           /* NSF_SONG_REG_A/X/Y */
+    const nsf_bank_write_t *bank_writes; /* may be NULL; copied by nsf_open_cart_ex */
+    uint8_t n_bank_writes;      /* 0..NSF_MAX_BANK_WRITES */
+} nsf_cart_cfg_t;
 
 int nsf_parse_header(const uint8_t *file, size_t len, nsf_header_t *out);
 
@@ -72,6 +90,13 @@ int nsf_open(nsf_player_t *p, const uint8_t *file, size_t len, uint32_t sample_r
  * number passed to nsf_start_song is loaded into song_reg before INIT. */
 int nsf_open_cart(nsf_player_t *p, const uint8_t *prg, size_t prg_len,
                   uint16_t init_addr, uint16_t play_addr, uint8_t song_reg, uint32_t sample_rate);
+/* Cart-direct mode with a PRG mapper. Mapper 0: 16 or 32 KiB. Mappers 1 (MMC1),
+ * 2 (UxROM), 4 (MMC3): a power of two from 32 KiB to 512 KiB. CPU writes to
+ * $8000-$FFFF go to the mapper. The bank writes are applied straight to the
+ * mapper after its power-on reset (before INIT) and before every new PLAY call.
+ * Returns NSF_ERR_MAPPER, NSF_ERR_SIZE or NSF_ERR_ADDR on bad input. */
+int nsf_open_cart_ex(nsf_player_t *p, const uint8_t *prg, size_t prg_len,
+                     const nsf_cart_cfg_t *cfg, uint32_t sample_rate);
 /* Reset machine state and run INIT for a 0-based song number. */
 int nsf_start_song(nsf_player_t *p, int song);
 /* Produce exactly n mono samples at the configured rate. */

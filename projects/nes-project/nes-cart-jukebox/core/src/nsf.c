@@ -2,6 +2,13 @@
 #include "nsf.h"
 #include <string.h>
 
+/* The host build compiles mapper.c as its own unit (CMake defines NESJB_HAVE_MAPPER_C).
+ * The firmware component lists only cpu6502/apu/nsf/cartdump, so there the mapper
+ * model is compiled into this unit instead. */
+#ifndef NESJB_HAVE_MAPPER_C
+#include "mapper.c"
+#endif
+
 /* RTS from INIT/PLAY lands here; nothing is mapped at $3FF8 so it is a safe sentinel. */
 #define NSF_TRAP 0x3FF8u
 #define INIT_CYCLE_LIMIT (APU_CPU_HZ_NTSC * 4u) /* 4 s of CPU time for INIT */
@@ -75,6 +82,21 @@ void nsf_mem_write(void *ctx, uint16_t addr, uint8_t v)
     if (addr >= 0x6000 && addr < 0x8000) { p->wram[addr - 0x6000] = v; return; }
     if (addr >= 0x4000 && addr <= 0x4017) { apu_write(&p->apu, addr, v); return; }
     if (addr >= 0x5FF8 && addr <= 0x5FFF && p->hdr.bankswitched && !p->cart_mode) p->bank[addr - 0x5FF8] = v;
+    if (addr >= 0x8000 && p->cart_mode && p->map.mapper != 0) {
+        /* MMC1 ignores a write on the cycle after another write: the 2nd write of an RMW */
+        if (p->map.mapper == 1 && p->cpu.rmw_second) return;
+        mapper_write(&p->map, addr, v);
+        mapper_apply(&p->map, p->bank);
+    }
+}
+
+/* Injected writes from carts.json bank_writes: straight to the mapper, never via the CPU. */
+static void apply_bank_writes(nsf_player_t *p)
+{
+    int i;
+    if (p->map.mapper == 0 || p->n_bank_writes == 0) return;
+    for (i = 0; i < p->n_bank_writes; i++) mapper_write(&p->map, p->bank_writes[i].addr, p->bank_writes[i].value);
+    mapper_apply(&p->map, p->bank);
 }
 
 static uint8_t dmc_read(void *ctx, uint16_t addr) { return nsf_mem_read(ctx, addr); }
@@ -97,18 +119,28 @@ int nsf_open(nsf_player_t *p, const uint8_t *file, size_t len, uint32_t sample_r
     return NSF_OK;
 }
 
-int nsf_open_cart(nsf_player_t *p, const uint8_t *prg, size_t prg_len,
-                  uint16_t init_addr, uint16_t play_addr, uint8_t song_reg, uint32_t sample_rate)
+static int is_pow2(size_t n) { return n && !(n & (n - 1)); }
+
+int nsf_open_cart_ex(nsf_player_t *p, const uint8_t *prg, size_t prg_len,
+                     const nsf_cart_cfg_t *cfg, uint32_t sample_rate)
 {
     int i, nb;
-    if (prg_len != 0x4000 && prg_len != 0x8000) return NSF_ERR_SIZE;
-    if (init_addr < 0x8000 || play_addr < 0x8000) return NSF_ERR_ADDR;
+    if (!cfg || !mapper_supported(cfg->mapper) || cfg->n_bank_writes > NSF_MAX_BANK_WRITES) return NSF_ERR_MAPPER;
+    if (cfg->n_bank_writes && !cfg->bank_writes) return NSF_ERR_MAPPER;
+    if (cfg->mapper == 0) {
+        if (prg_len != 0x4000 && prg_len != 0x8000) return NSF_ERR_SIZE;
+    } else if (!is_pow2(prg_len) || prg_len < 0x8000 || prg_len > 0x80000) {
+        return NSF_ERR_SIZE;
+    }
+    if (cfg->init_addr < 0x8000 || cfg->play_addr < 0x8000) return NSF_ERR_ADDR;
+    for (i = 0; i < cfg->n_bank_writes; i++)
+        if (cfg->bank_writes[i].addr < 0x8000) return NSF_ERR_ADDR;
     memset(p, 0, sizeof(*p));
     p->hdr.total_songs = 255;
     p->hdr.start_song = 1;
     p->hdr.load_addr = 0x8000;
-    p->hdr.init_addr = init_addr;
-    p->hdr.play_addr = play_addr;
+    p->hdr.init_addr = cfg->init_addr;
+    p->hdr.play_addr = cfg->play_addr;
     p->hdr.speed_ntsc_us = 16639;
     p->hdr.bankswitched = 1;
     nb = (int)(prg_len / 4096);
@@ -117,17 +149,37 @@ int nsf_open_cart(nsf_player_t *p, const uint8_t *prg, size_t prg_len,
     p->data_len = prg_len;
     p->pad = 0;
     p->cart_mode = 1;
-    p->song_reg = song_reg;
+    p->song_reg = cfg->song_reg;
+    mapper_reset(&p->map, cfg->mapper, prg_len);
+    for (i = 0; i < cfg->n_bank_writes; i++) p->bank_writes[i] = cfg->bank_writes[i];
+    p->n_bank_writes = cfg->n_bank_writes;
     apu_init(&p->apu, sample_rate, dmc_read, p);
     cpu_init(&p->cpu, p, nsf_mem_read, nsf_mem_write);
     p->frame_cycles_q8 = (uint32_t)(((uint64_t)16639 * APU_CPU_HZ_NTSC * 256u) / 1000000u);
     return NSF_OK;
 }
 
+int nsf_open_cart(nsf_player_t *p, const uint8_t *prg, size_t prg_len,
+                  uint16_t init_addr, uint16_t play_addr, uint8_t song_reg, uint32_t sample_rate)
+{
+    nsf_cart_cfg_t cfg;
+    memset(&cfg, 0, sizeof cfg);
+    cfg.mapper = 0;
+    cfg.init_addr = init_addr;
+    cfg.play_addr = play_addr;
+    cfg.song_reg = song_reg;
+    return nsf_open_cart_ex(p, prg, prg_len, &cfg, sample_rate);
+}
+
 static void map_initial_banks(nsf_player_t *p)
 {
     int i;
-    if (p->hdr.bankswitched) {
+    if (p->cart_mode && p->map.mapper != 0) {
+        /* power-on mapper state, then the entry's bank writes (before INIT) */
+        mapper_reset(&p->map, p->map.mapper, p->data_len);
+        mapper_apply(&p->map, p->bank);
+        apply_bank_writes(p);
+    } else if (p->hdr.bankswitched) {
         for (i = 0; i < 8; i++) p->bank[i] = p->hdr.banks[i];
     } else {
         int first = (p->hdr.load_addr - 0x8000) >> 12;
@@ -206,7 +258,10 @@ static void run_frame(nsf_player_t *p)
     budget = p->frame_acc_q8 >> 8;
     p->frame_acc_q8 &= 0xFF;
 
-    if (!p->in_play) call(p, p->hdr.play_addr);
+    if (!p->in_play) {
+        apply_bank_writes(p);
+        call(p, p->hdr.play_addr);
+    }
     p->in_play = !run_until_trap(p, budget, &used);
     if (used < budget) apu_run(&p->apu, budget - used);
     p->frames++;
