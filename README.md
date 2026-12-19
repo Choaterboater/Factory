@@ -149,6 +149,10 @@ How a build ends:
   on its own once `gh` is signed in again.
 - `fail` / `error`: `factory retry <build>` or **Retry build** queues it again. Finished steps are kept.
 
+A firmware build's page has a **Board** section. With the board on USB, **Flash** runs
+`pio run -t upload` and then shows what the board prints; **Monitor** shows the output without
+flashing. Both run on the PC the dashboard runs on, and stop when the service restarts.
+
 The service reads `KEY=VALUE` lines from `$FACTORY_HOME\.env` (for example `GH_TOKEN=...`) when it starts.
 
 Rate limits and budgets:

@@ -310,6 +310,7 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
              background: #121315; font-size: 12.5px; }
 .grow-r { margin-left: auto; }
 .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--working); animation: presence 1.6s ease-out infinite; }
+.live-head select { width: auto; padding: 3px 8px; }
 .live-body { font: 12.5px/1.55 var(--mono); padding: 8px 12px; max-height: 52vh; overflow-y: auto; scrollbar-width: thin; }
 .chat-main .live-body { max-height: 220px; }
 .lr { display: grid; grid-template-columns: 64px 1fr; gap: 10px; }

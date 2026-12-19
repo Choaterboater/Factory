@@ -22,6 +22,9 @@ Out of the box the onboard RGB LED pulses like a heartbeat.
 
 The PC tests need CMake and a C compiler (MSVC, gcc or clang). They do not need the board.
 
+In the factory dashboard, this project's build page has **Flash** and **Monitor** buttons that do the
+same over USB.
+
 ## Layout
 
 ```

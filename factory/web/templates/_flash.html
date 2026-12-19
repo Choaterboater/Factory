@@ -1,0 +1,31 @@
+{# A firmware build's dev board: flash it over USB and read its serial output. Polls itself while a job runs. #}
+{% if hw %}
+<section class="live{{ ' is-running' if hw.job }}" id="hw"
+  {% if hw.job %}hx-get="/builds/{{ b.id }}/board" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <form class="live-head" hx-target="#hw" hx-swap="outerHTML">
+    {% if hw.job %}
+    <span class="pulse" aria-hidden="true"></span>
+    <span>{{ 'Flashing' if hw.job == 'flash' else 'Watching' }} <span class="mono">{{ hw.port }}</span></span>
+    <button class="small grow-r" hx-post="/builds/{{ b.id }}/board/stop">Stop</button>
+    {% elif hw.building %}
+    <span class="dim">This build is still on the line. Flash it when it has finished.</span>
+    {% elif hw.ports %}
+    <label class="dim" for="hw-port">Board on</label>
+    <select id="hw-port" name="port">{% for p in hw.ports %}<option value="{{ p.port }}">{{ p.name }}</option>{% endfor %}</select>
+    <button class="primary small" hx-post="/builds/{{ b.id }}/board/flash" title="Runs pio run -t upload, then shows what the board prints">Flash</button>
+    <button class="small" hx-post="/builds/{{ b.id }}/board/monitor" title="Shows what the board prints over USB">Monitor</button>
+    {% else %}
+    <span class="dim">No board on USB. Plug it in with a data cable; if it does not show up, hold BOOT while plugging it in.</span>
+    <button class="small grow-r" hx-get="/builds/{{ b.id }}/board">Look again</button>
+    {% endif %}
+  </form>
+  {# With no board or a build still running, the line above already says why nothing started. #}
+  {% if error and hw.ports and not hw.building %}<div class="flash err" style="margin:8px 12px">{{ error }}</div>{% endif %}
+  {% if hw.rows %}
+  <div class="live-body" data-stick id="hw-log">
+    {% for x in hw.rows %}<div class="lr k-{{ x.kind }}"><time>{{ x.ts }}</time><span>{{ x.text }}</span></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}

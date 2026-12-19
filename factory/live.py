@@ -13,7 +13,10 @@ def path(run_id: int) -> Path:
 
 def tail(run_id: int, lines: int = 400) -> list[str]:
     """The last `lines` lines of a run's transcript ([] when it has none yet)."""
-    p = path(run_id)
+    return tail_file(path(run_id), lines)
+
+
+def tail_file(p: Path, lines: int = 400) -> list[str]:
     if not p.exists():
         return []
     with open(p, "rb") as f:
@@ -38,8 +41,12 @@ def kind(text: str) -> str:
 
 def rows(run_id: int, lines: int = 400) -> list[dict]:
     """Transcript lines split into {ts, text, kind} for display."""
+    return rows_of(path(run_id), lines)
+
+
+def rows_of(p: Path, lines: int = 400) -> list[dict]:
     out = []
-    for raw in tail(run_id, lines):
+    for raw in tail_file(p, lines):
         ts, text = (raw[:8], raw[9:]) if len(raw) > 9 and raw[2] == ":" and raw[5] == ":" else ("", raw)
         out.append({"ts": ts, "text": text, "kind": kind(text)})
     return out
