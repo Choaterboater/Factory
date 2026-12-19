@@ -1,0 +1,26 @@
+{
+  "template": "web-react-vite",
+  "kind": "web",
+  "vars": {
+    "project_name": "mark-ideas-built-not",
+    "project_title": "mark-ideas-built-not",
+    "project_module": "mark_ideas_built_not",
+    "customer": "internal",
+    "description": "**Mark ideas 'built, not shipped'.** The 'ideas' table shows #8, #9, #10, #13, #14, #15, #21 and #22 as 'built', while their builds are 'unshipped' with no 'pr_url'. The 'idea-queue-reconcile' skill a",
+    "template": "web-react-vite",
+    "project_path": "projects/internal/mark-ideas-built-not",
+    "project_glob": "projects/internal/mark-ideas-built-not/**",
+    "workflow_file": ".github/workflows/internal-mark-ideas-built-not.yml",
+    "workflow_name": "internal/mark-ideas-built-not"
+  },
+  "commands": {
+    "install": "npm install --no-audit --no-fund",
+    "build": "npm run build",
+    "test": "npm test",
+    "run": "npm run dev"
+  },
+  "requires": [
+    "node>=22"
+  ],
+  "created": "2026-12-19T15:00:02Z"
+}
