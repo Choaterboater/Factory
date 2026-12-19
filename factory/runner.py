@@ -76,12 +76,13 @@ def run_agent(conn, agent: "agents_mod.Agent", task: str, *, task_id: int | None
                                  agent=agent.slug, project=project, cwd=str(cwd))
     roster = roster if roster is not None else agents_mod.list_agents(agent.path.parent)
     row = db.get_task(conn, task_id)
-    is_chat = bool(row) and taskq.meta(row).get("kind") == "chat"
+    kind = taskq.meta(row).get("kind") if row else None
+    is_chat, is_step = kind == "chat", kind == "step"
     chat_ids = []
     if is_chat:
         task, chat_ids = collab.chat_brief(conn, agent)
     mail = [m for m in collab.inbox(conn, agent.slug) if m["kind"] != "chat"]
-    prompt = agents_mod.build_prompt(agent, task, context, roster, project, inbox=mail, chat=is_chat)
+    prompt = agents_mod.build_prompt(agent, task, context, roster, project, inbox=mail, chat=is_chat, step=is_step)
     db.update_task(conn, task_id, status="running")
     db.set_agent_status(conn, agent.slug, busy_status, "Chatting with you" if is_chat else task.strip()[:200])
     hits = []
@@ -108,7 +109,7 @@ def run_agent(conn, agent: "agents_mod.Agent", task: str, *, task_id: int | None
         raise RateLimited(f"{agent.name}: every engine hit its rate limit", min(hits))
     # the agent has now seen its inbox (and answered the chat); act on what it said
     collab.mark_read(conn, [m["id"] for m in mail] + chat_ids)
-    if result.ok:
+    if result.ok and not is_step:  # a pipeline step that delegates starts a second builder in the same folder
         collab.dispatch(conn, agent, result.output, task_id=task_id, run_id=run["id"], roster=roster)
     db.update_task(conn, task_id, status="done" if result.ok else "failed")
     collab.finished(conn, task_id, agent, result, run_id=run["id"])

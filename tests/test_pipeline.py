@@ -453,15 +453,12 @@ class DaemonTest(unittest.TestCase):
 
     def test_ideas_about_an_existing_project_go_to_it(self):
         (Path(self.home) / "projects" / "nes-project" / "nes-cart-jukebox").mkdir(parents=True)
-        (Path(self.home) / "projects" / "internal" / "notes").mkdir(parents=True)
         got = daemon.harvest(self.conn, "IDEA: [NES-Project/nes-cart-jukebox] play mapper 4 carts\n"
-                                        "IDEA: add a seek bar to nes-cart-jukebox\n"
-                                        "IDEA: an app that takes notes\n", "scout")
-        tagged, named, fresh = [next(i for i in state.list_ideas(self.conn) if i["id"] == n) for n in got["ideas"]]
+                                        "IDEA: a cart labeller that reuses nes-project/nes-cart-jukebox\n", "scout")
+        tagged, mention = [next(i for i in state.list_ideas(self.conn) if i["id"] == n) for n in got["ideas"]]
         self.assertEqual(tagged["text"], "play mapper 4 carts")
         self.assertEqual(daemon.idea_target(tagged), ("nes-project", "nes-cart-jukebox"))
-        self.assertEqual(daemon.idea_target(named), ("nes-project", "nes-cart-jukebox"))
-        self.assertEqual(daemon.idea_target(fresh), ("internal", None))  # "notes" alone is just a word
+        self.assertEqual(daemon.idea_target(mention), ("internal", None))  # naming a project is not targeting it
         goal = db.get_task(self.conn, daemon.idea_to_goal(self.conn, tagged))
         self.assertEqual((taskq.meta(goal)["customer"], taskq.meta(goal)["project_name"]),
                          ("nes-project", "nes-cart-jukebox"))
