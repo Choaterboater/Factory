@@ -1,0 +1,29 @@
+{
+  "template": "firmware-esp32",
+  "kind": "firmware",
+  "vars": {
+    "project_name": "factory-status-light",
+    "project_title": "factory-status-light",
+    "project_module": "factory_status_light",
+    "customer": "internal",
+    "description": "**Factory status light on an ESP32-S3.** The devkit's onboard RGB LED shows what the factory is doing: green when idle, pulsing blue while an agent runs a task, amber when the factory is paused, red w",
+    "template": "firmware-esp32",
+    "project_path": "projects/internal/factory-status-light",
+    "project_glob": "projects/internal/factory-status-light/**",
+    "workflow_file": ".github/workflows/internal-factory-status-light.yml",
+    "workflow_name": "internal/factory-status-light"
+  },
+  "commands": {
+    "install": "pio pkg install && python -m pip install -r tools/requirements.txt",
+    "build": "pio run",
+    "test": "cmake -S host -B host/build && cmake --build host/build --config Release && ctest --test-dir host/build -C Release --output-on-failure && python -m pytest tools -q",
+    "run": "pio run -t upload -t monitor"
+  },
+  "requires": [
+    "platformio",
+    "cmake>=3.16",
+    "a C compiler for the PC tests",
+    "python>=3.10 with pyserial and pytest (tools/requirements.txt)"
+  ],
+  "created": "2026-12-19T01:01:52Z"
+}
