@@ -2,7 +2,7 @@ PASS
 
 # Gates
 
-## install: `python -m pip install -e ".[dev]"` -> exit 0 (6.0s)
+## install: `python -m pip install -e ".[dev]"` -> exit 0 (7.3s)
 ```
 ter-into-scanner==0.1.0) (0.16.0)
 Requirement already satisfied: annotated-types>=0.6.0 in d:\factory\worktrees\internal-spam-filter-into-scanner\projects\internal\spam-filter-into-scanner\.venv\lib\site-packages (from pydantic>=2.9.0->fastapi>=0.115->spam-filter-into-scanner==0.1.0) (0.8.0)
@@ -16,8 +16,8 @@ Requirement already satisfied: click>=7.0 in d:\factory\worktrees\internal-spam-
 Building wheels for collected packages: spam-filter-into-scanner
   Building editable for spam-filter-into-scanner (pyproject.toml): started
   Building editable for spam-filter-into-scanner (pyproject.toml): finished with status 'done'
-  Created wheel for spam-filter-into-scanner: filename=spam_filter_into_scanner-0.1.0-py3-none-any.whl size=3276 sha256=36ea586699ff9716e7346807de8b225d5741992346f76af268296268b87dc4e8
-  Stored in directory: C:\Users\choat\AppData\Local\Temp\pip-ephem-wheel-cache-cm1o6pue\wheels\a8\aa\44\2cb3622d17adc44041aae86da60ad18fea9350056630a6a396
+  Created wheel for spam-filter-into-scanner: filename=spam_filter_into_scanner-0.1.0-py3-none-any.whl size=4813 sha256=a232e1662db510c1306b1f5ffac55ff049aca5f7ecd8406708791542c8b684e9
+  Stored in directory: C:\Users\choat\AppData\Local\Temp\pip-ephem-wheel-cache-chu_gkcl\wheels\a8\aa\44\2cb3622d17adc44041aae86da60ad18fea9350056630a6a396
 Successfully built spam-filter-into-scanner
 Installing collected packages: spam-filter-into-scanner
   Attempting uninstall: spam-filter-into-scanner
@@ -35,15 +35,16 @@ Successfully installed spam-filter-into-scanner-0.1.0
 All checks passed!
 ```
 
-## test: `python -m pytest -q` -> exit 0 (2.1s)
+## test: `python -m pytest -q` -> exit 0 (2.5s)
 ```
-...........................................                              [100%]
+........................................................................ [ 81%]
+................                                                         [100%]
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\fastapi\testclient.py:1
   D:\factory\worktrees\internal-spam-filter-into-scanner\projects\internal\spam-filter-into-scanner\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-43 passed, 1 warning in 1.56s
+88 passed, 1 warning in 1.94s
 ```
 

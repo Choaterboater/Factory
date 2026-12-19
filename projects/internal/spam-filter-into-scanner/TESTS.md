@@ -1,67 +1,68 @@
 PASS
 
-# TESTS: spam score built into the scanner
+# TESTS: catch the HTML star-farm wave (spam score, part 2)
 
-Sentinel, 2026-12-19. Checked against SPEC.md, not the README. Everything ran offline on this machine.
+Sentinel, 2026-12-19. Checked against SPEC.md Part 2, not against the README or the builder's tests. Everything ran
+offline on this machine. App code was not changed. One test module was added:
+`tests/test_wave_sentinel.py` (31 tests).
 
 ## Commands run
 
 | Command | Where | Result |
 |---|---|---|
-| `python -m pip install -e ".[dev]"` (.venv) | this folder | exit 0 |
+| `python -m pip install -e ".[dev]"` (.venv) | this folder | exit 0 (GATES.md) |
 | `python -m ruff check .` | this folder | `All checks passed!` |
-| `python -m pytest -q` | this folder | `53 passed, 1 warning` (the warning is Starlette's httpx deprecation, from the template) |
+| `python -m pytest -q` | this folder | `119 passed, 1 warning` (88 before + 31 new; the warning is Starlette's httpx deprecation) |
 | `python -m unittest discover -s tests` (system Python 3.14) | repo root | `Ran 152 tests … OK (skipped=1)` |
 
-Note: under this folder's `.venv`, the root suite gives 3 import errors (`test_collab`, `test_flash`:
-`No module named 'jinja2'`). That venv only has this project's deps. The errors come from the environment, not
-from this change, and the root suite is green under the interpreter the factory runs with.
+## What I did beyond the builder's `tests/test_wave.py`
+
+- **Fixture audit (one-off script):** all 21 rows of `registry_wave.json` were compared field by field against
+  `D:\factory\registry.json`. Every field matches except the table's edits. created/language/stars match the table,
+  every row has `periods: ["daily"]`, `forks` is present on exactly the 6 rows the table names, and `size_kb` is 299/7/7
+  where the table says so. No live star count has drifted from the table.
+- **Reference model:** `spam_clusters`, `dup_descriptions` and the `no-forks`/`tiny-no-forks` rules were rewritten
+  from the spec text alone. On 5,000 seeded random registries (mixed owner case, `None`/missing/empty language and
+  stars, empty `created_at`, 39/40/60-char descriptions, forks and size_kb at the boundaries), the reference and the
+  real code agree. The reference also reproduces the Fixture 2 cluster and dup columns.
+- **Mutation run:** 14 single-operator bugs were planted in `factory/scanner.py` (backed up with `cp`, and restored
+  byte-identical, confirmed by sha256). The new module catches all 14. The builder's `test_wave.py` misses 3: dropping
+  `.lower()` on cluster owners, dropping `.lower()` on dup owners, and `if repo.get("forks_count")` instead of
+  `"forks_count" in repo`. The last one would silently drop `forks: 0`, the wave's own signature. It is now covered.
+- **Live smoke (on a temp copy, not the real file):** `score_registry` on the 530-row live registry flags 136 rows,
+  the figure the spec gives. All 14 HTML rows from 2026-12-18 at 133★ are flagged. `morluto/rea` 1 (`velocity`),
+  `LaurieWired/GhidraMCP` 0, `huami1314/Facet` 0 and `anomalyco/tear` 0 are unchanged.
 
 ## Acceptance criteria
 
-| # | Criterion | Result | Test(s) |
-|---:|---|---|---|
-| 1 | install / ruff / pytest green; `test_api.py` untouched and passing | PASS | gates above; `tests/test_api.py` |
-| 2 | Root suite green; the two root trending tests rewritten; `spammy()` unchanged | PASS | root `tests/test_scanner.py::test_trending_drops_bait_forks_archived`, `test_spam_filters_bait_patterns` |
-| 3 | Fixture scores match the table exactly; returns 19, then 0 | PASS | `test_spam_score.py::test_fixture_scores_match_spec` |
-| 4 | score = sum of weights; reasons in order, no duplicates | PASS | `test_score_is_sum_of_weights_in_order`, `test_constants` |
-| 5 | `spam_check` is pure and never calls `gh_get` | PASS | `test_spam_check_is_pure` |
-| 6 | Clusters: 2 left → 1; 4 → 3; a `Python` twin stays clean | PASS | `test_cluster_needs_three`, `test_cluster_ignores_rows_with_language`, `test_cluster_of_exactly_three` (added) |
-| 7 | `tiny-size` needs `size_kb`; bounds 49/1001 fire, 50 and 1000 don't | PASS | `test_tiny_size_needs_size_kb`, `test_tiny_size_bounds` |
-| 8 | Clean descriptions stay clean under another name (Unlimited, Wallet, free-ai-apis) | PASS | `test_clean_descriptions_stay_clean_under_another_name` |
-| 9 | `trending()` keeps the bait, drops `.github`/fork/archived | PASS | `test_scanner_spam_cli.py::test_trending_keeps_bait_drops_structural` |
-| 10 | `merge()` stores int `size_kb`; `size_mb` unchanged | PASS | `test_merge_stores_size_kb` |
-| 11 | `cmd_scan` scores every row, flags the stale row as `legacy-bait`, stores the bait | PASS | `test_scan_scores_every_row_and_keeps_bait` |
-| 12 | Re-score after a rule change → 3, `["unsafe-keyword"]`, returns 1 | PASS | `test_rescore_after_rule_change` |
-| 13 | `list` default/`--spam`/`--all`, hidden line, `--spam --all` exits 2 | PASS | `test_list_hides_spam_by_default`, `test_list_spam_shows_reasons`, `test_list_all`, `test_list_spam_and_all_conflict` |
-| 14 | Exact `morluto/rea` row format | PASS | `test_list_row_format` |
-| 15 | `list` saves once over two calls | PASS | `test_list_saves_only_when_scores_change` |
-| 16 | Scout files only `huami1314/Facet`; skip event says 5 (GTA6 ×4 + blood); without `size_kb` blood is filed and the event says 4 | PASS | `test_scout_queue.py::test_queue_files_only_clean_fresh_rows`, `test_blood_without_size_is_filed` |
-| 17 | Dedupe by repo (dismissed idea), second same-day run files 0 | PASS | `test_dedupe_by_repo_any_status`, `test_second_run_same_day_files_nothing` |
-| 18 | Idea meta has `repo`, `url` (= row url, non-empty), `spam_score`, `spam_reasons` | PASS | `test_meta_has_url_and_score` |
-| 19 | `build` never clones flagged rows, prints the exact skip line; `--include-spam` clones; skipped rows don't count toward `--max` | PASS | `test_build_skips_spam_before_clone`, `test_build_skipped_rows_do_not_count_toward_max`, `test_build_include_spam_clones_flagged` |
-| 20 | `report()` hides flagged rows, lists the 8 clean ones, header ends `· 11 hidden as spam`; unscored rows OK | PASS | `test_report_hides_spam`, `test_report_tolerates_unscored_rows` |
-| 21 | `scanner.py`/`daemon.py` are stdlib + `factory` only (ast) | PASS | `test_stdlib_only[scanner.py]`, `test_stdlib_only[daemon.py]` |
+| AC | Result | Evidence |
+|---:|---|---|
+| 1 | PASS | Install, ruff and pytest are green. Every Part 1 test passes. `git diff tests/test_spam_score.py` touches only `test_constants`. |
+| 2 | PASS | Root suite: 152 tests OK (1 skipped) with system Python. |
+| 3 | PASS | `test_spam_score.test_constants` checks the 14 slugs in order, weights 2/1/2, and constants 50/3/2/60/40/2/100. |
+| 4 | PASS | `test_wave_alone_matches_table`: 21 rows changed, then 0 on the second run, and the exact table. |
+| 5 | PASS | `test_sample_and_wave_together`, plus `test_union_is_order_independent` (both merge orders give EXPECTED and WAVE_EXPECTED). |
+| 6 | PASS | `test_html_wave_needs_three_owners` (arma4-radar gives 1 `["no-forks"]`, ai-video-generator gives 0). With ai-video at 137★, it loses the cluster and the other 4 keep it, both through `spam_clusters` and scored end to end (`test_ai_video_at_137_others_keep_cluster`). |
+| 7 | PASS | `test_band_and_floor` (`[100,101,103]` clusters, `[100,101,104]` doesn't, `[49]*3` doesn't, `[50]*3` does, and 133/136/137). One owner and two owners don't cluster. No `created_at` never clusters. Owner case is folded (`Foo`/`foo`/`FOO` is one owner). Random comparison against the reference passes. |
+| 8 | PASS | `HTML`/`Python`/`""` don't cluster. `""`/`None`/missing form one cluster. |
+| 9 | PASS | The Lossless pair fires, and re-keyed to one owner it doesn't. 39 chars don't fire, 40 do. Empty and missing descriptions don't fire. Case and whitespace are folded. Only the first 60 chars count. The owner check is case-insensitive. |
+| 10 | PASS | `test_no_forks_boundaries`: 100/0 fires, 99/0 doesn't, 1000/10 doesn't, 1001/10 does, no `forks` key fires neither rule, size 49 adds `tiny-no-forks`, and 50 or missing doesn't. Random comparison against the reference passes. |
+| 11 | PASS | `anomalyco/blood` with `forks: 33` gives `(3, ["no-language", "tiny-size"])`. |
+| 12 | PASS | `forks_count: 7`/`homepage` stored. No `forks_count` stores no `forks`. A stored `forks: 5` is kept. `homepage: None` and a missing homepage are stored as `""`. A later `forks_count: 7` refreshes a stored 5. `forks_count: 0` is stored as 0. |
+| 13 | PASS | Every one of the 21 wave rows is unchanged after `spam_check(..., cluster=True, dup=True)` and after `spam_check(name, entry)`. |
+| 14 | PASS | On 2026-12-18: no new idea at all (not just no `trending` one), and one event `Scout skipped 8 spam-flagged repo(s): …`. On 2026-12-19: 5. |
+| 15 | PASS | `factory list` prints exactly the 11 clean rows, and its last line is `hidden: 10 flagged as spam (factory list --all to show)`. `--spam` shows the 10 flagged rows and `--all` shows all 21. |
+| 16 | PASS | Part 1 `test_scanner_spam_cli.test_stdlib_only` (AST import check on `factory/scanner.py`) passes. |
 
-## Extra checks beyond the criteria
+No criterion was SKIPPED. None needs CI, a PR or hardware.
 
-- **Fixture is verbatim.** All 19 rows of `tests/fixtures/registry_sample.json` equal the same keys in
-  `D:\factory\registry.json` field for field, except for the two allowed `size_kb` edits (`anomalyco/blood`: 4,
-  `LaurieWired/GhidraMCP`: 414).
-- **Bad input.** `spam_check` given `{}`, all-`None` fields (`description`, `language`, `stars`,
-  `stars_per_day`), a key with no `/`, and `size_kb` with no `stars` scores without raising. `score_registry` also
-  handles `stars=None, created_at=None`.
-- **Live smoke run** (a copy of the live registry in a temporary `FACTORY_HOME`; the live file was not touched):
-  `factory list` ends with `hidden: 103 flagged as spam …`, which matches SPEC's measured 103/505. `--spam` prints
-  103 rows, and `--spam --all` exits 2.
-- **Mutation run.** I planted 16 bugs in a copy of `factory/`. Before my additions, 5 survived: flag threshold
-  `>=`→`>`, cluster min `>=`→`>`, velocity `>`→`>=`, `\b` dropped from the free-api regex, and `unsafe-keyword`
-  searching only the description (not the key). The fixture has no row that scores exactly 2 and no cluster of
-  exactly 3, so the spec's tests could not see these. I added 5 boundary tests to `tests/test_spam_score.py`
-  (`test_cluster_of_exactly_three`, `test_score_of_exactly_flag_is_flagged`, `test_velocity_bound`,
-  `test_free_api_word_boundary`, `test_unsafe_keyword_matches_the_key`). All 16 mutants are now caught. The other
-  11 (dedupe dropped, `--include-spam` ignored, `changed` always counted, header count dropped, `html_url` back,
-  window dropped, skips counted toward `--max`, `spammy()` back in `trending`, unconditional save in `list`,
-  no scoring in `scan`, tiny `<`→`<=`) were already caught.
+## Notes for the next step (review / ship)
 
-No app code was changed. The only edit is the test additions above.
+- **Nothing is committed yet.** Spec Feature 5 / Task 6 says Part 1's root files (`factory/scanner.py`,
+  `factory/daemon.py`, `tests/test_scanner.py`, `skills/trending-spam-filter/SKILL.md`) and Part 2 go into this
+  build's commit. HEAD `2d21047` contains only the project folder. Also add the untracked
+  `tests/fixtures/registry_wave.json`, `tests/test_wave.py` and `tests/test_wave_sentinel.py`.
+- `git diff` warns that CRLF will be replaced by LF in `factory/*.py`, `tests/test_scanner.py` and several project
+  files. Check the staged diff isn't a whole-file rewrite.
+- Later (not a failure): `merge()` does `int(repo["forks_count"])`, so an API object with `"forks_count": null`
+  would raise. GitHub always sends an int, so this can't happen today.

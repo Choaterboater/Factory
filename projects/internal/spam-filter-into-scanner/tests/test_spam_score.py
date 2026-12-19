@@ -32,7 +32,12 @@ def test_constants():
             scanner.SPAM_VELOCITY) == (2, 3, 50, 1000, 1000)
     assert list(scanner.SPAM_WEIGHTS) == [
         "owner-year", "no-language", "velocity", "free-api", "banner-readme", "enhanced-fork",
-        "tiny-size", "same-day-cluster", "unsafe-keyword", "crypto-bait", "legacy-bait"]
+        "tiny-size", "same-day-cluster", "unsafe-keyword", "crypto-bait", "legacy-bait",
+        "dup-description", "no-forks", "tiny-no-forks"]
+    assert [scanner.SPAM_WEIGHTS[k] for k in ("dup-description", "no-forks", "tiny-no-forks")] == [2, 1, 2]
+    assert (scanner.SPAM_CLUSTER_FLOOR, scanner.SPAM_CLUSTER_OWNERS, scanner.SPAM_CLUSTER_BAND_PCT,
+            scanner.SPAM_DUP_CHARS, scanner.SPAM_DUP_MIN, scanner.SPAM_DUP_OWNERS,
+            scanner.SPAM_NOFORK_STARS) == (50, 3, 2, 60, 40, 2, 100)
 
 
 def test_spam_check_is_pure(sample, monkeypatch):
