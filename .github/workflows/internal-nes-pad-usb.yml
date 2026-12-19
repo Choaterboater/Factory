@@ -1,0 +1,43 @@
+name: "internal/nes-pad-usb"
+on:
+  push:
+    branches: [main]
+    paths: ["projects/internal/nes-pad-usb/**", ".github/workflows/internal-nes-pad-usb.yml"]
+  pull_request:
+    paths: ["projects/internal/nes-pad-usb/**", ".github/workflows/internal-nes-pad-usb.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: "projects/internal/nes-pad-usb"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: cmake -S host -B host/build && cmake --build host/build --config Release
+      - name: Test
+        run: ctest --test-dir host/build -C Release --output-on-failure
+  firmware:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: "projects/internal/nes-pad-usb"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ runner.os }}-${{ hashFiles('projects/internal/nes-pad-usb/platformio.ini') }}
+      - name: Install PlatformIO
+        run: python -m pip install platformio
+      - name: Build
+        run: pio run

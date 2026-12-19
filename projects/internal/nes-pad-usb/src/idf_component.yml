@@ -1,0 +1,4 @@
+## IDF Component Manager manifest: TinyUSB for the S3's native USB port (same pin as the bundled tusb_hid example)
+dependencies:
+  espressif/esp_tinyusb:
+    version: "^2.0.1~1"

@@ -1,0 +1,28 @@
+{
+  "template": "firmware-esp32",
+  "kind": "firmware",
+  "vars": {
+    "project_name": "nes-pad-usb",
+    "project_title": "nes-pad-usb",
+    "project_module": "nes_pad_usb",
+    "customer": "internal",
+    "description": "**NES controller to USB gamepad on an ESP32-S3.** Reads an original NES controller (latch, clock and data on three GPIOs, powered from 3.3 V) at 1 kHz and shows up on the PC as a USB HID gamepad throu",
+    "template": "firmware-esp32",
+    "project_path": "projects/internal/nes-pad-usb",
+    "project_glob": "projects/internal/nes-pad-usb/**",
+    "workflow_file": ".github/workflows/internal-nes-pad-usb.yml",
+    "workflow_name": "internal/nes-pad-usb"
+  },
+  "commands": {
+    "install": "pio pkg install",
+    "build": "pio run",
+    "test": "cmake -S host -B host/build && cmake --build host/build --config Release && ctest --test-dir host/build -C Release --output-on-failure",
+    "run": "pio run -t upload -t monitor"
+  },
+  "requires": [
+    "platformio",
+    "cmake>=3.16",
+    "a C compiler for the PC tests"
+  ],
+  "created": "2026-12-19T03:00:09Z"
+}
