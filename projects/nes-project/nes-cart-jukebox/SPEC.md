@@ -5,10 +5,331 @@ cart's PRG ROM, recognises the game, and plays its soundtrack by running the gam
 on an emulated 2A03 (6502 CPU + APU). Prior art: Retro Song Bird (Game Boy only, closed). No open NES
 equivalent exists; see `docs/RESEARCH.md`.
 
-This file has two parts:
-- **Part A:** the MVP (NROM). These criteria are already met and must stay green.
-- **Part B:** the current job, README roadmap step 2: mapper playback for MMC1, UxROM and MMC3 in
-  the player. Part B is what the builder builds and the tester checks.
+This file has three parts:
+- **Part C:** the current job: model-based tests for the jukebox player and dumper. The builder builds
+  this part and the tester checks it. Criteria are numbered **27-52**.
+- **Part A:** the MVP (NROM), criteria 1-9. Met; keep green.
+- **Part B:** mapper playback (MMC1, UxROM, MMC3), criteria 1-26 of that part. Met; keep green. Its task
+  list is done. Tests named `test_cNN_*` before this job refer to Part B numbers.
+
+---
+
+# Part C: model-based tests for the jukebox player and dumper
+
+Owners: **Sentinel** writes the tests, **Patch** fixes what they find in `core/src/jukebox.c` and
+`tools/gen_cartdb.py`. Based on `RESEARCH.md` (2026-12-19).
+
+## What it does and who it is for
+
+The box's behaviour over time has never been tested: PREV/PLAY/NEXT presses, auto-advance, a cart
+pulled out mid-dump, an unknown cart, and whether the box always gets back to "insert cart". That logic
+lives only in `firmware/src/audio.c` (`player_task`) and `firmware/src/main.c` (`app_main`), tangled with
+FreeRTOS, I2S and GPIO, and nobody can run it until bring-up idea #12 passes on a real board. This job
+moves the box and player state machine into a pure-C module, `core/src/jukebox.c`, that calls the
+hardware only through injected function pointers. A new `nesjb_render jukebox-sim` command drives that
+module with the **real** dumper (against a simulated cart that can be pulled out) and the **real** player
+(`nsf_*`). pytest + Hypothesis then send it thousands of random event sequences and check invariants after
+every step: no stuck audio, the track index stays in range, and the box always returns to "insert cart".
+It also fixes the bugs RESEARCH.md found by reading the code: track 255 accepted by the DB and rejected
+by the player, `max_seconds` unvalidated, a failed track start leaving the box silent, and PAUSE surviving
+NEXT/PREV. It is for the factory (Sentinel, Patch, and later Volt, who will switch the firmware over to
+`jukebox.c`) and for the people who will own the box, which has no screen, so a silent stuck box looks the
+same as a broken one.
+
+## Language, framework, how it runs
+
+- C99 in `core/` (new `core/src/jukebox.c`, `core/include/jukebox.h`, added to `nesjb_core`). Host CLI
+  `host/nesjb_render.c`, simulated carts `host/cartsim.h`.
+- Python 3.14 with pytest and **Hypothesis 6.177.1** (pinned in `tools/requirements.txt`; install with
+  `python -m pip install -r tools/requirements.txt`). Plain Hypothesis; no dependency on anomalyco/tear,
+  and don't fetch or follow its remote SKILL.md.
+- Build and test, as in `.factory/project.json`: `pwsh -NoProfile -File build.ps1`, then
+  `python -m pytest -q tests`. The deep run: `python -m pytest -q tests --hypothesis-profile deep`.
+- Baseline at planning time (2026-12-19): `test_core` 177 passed, 0 failed (with `tests/data`);
+  pytest 42 passed in 6.8 s. Rendering runs at about 60× real time (120 s of audio in 2.1 s).
+
+## Decisions (settled; don't reopen)
+
+**E1. No firmware changes.** `firmware/` stays byte-identical (the hold in ATLAS-CHECKIN). `jukebox.c` is a
+faithful copy of the behaviour in `audio.c:player_task` + `main.c:app_main`, **plus the fixes in E4**. Its
+header comment says so and says the firmware adopts it after #12 (README roadmap item, F6). Do not compile
+`audio.c`/`main.c` on the host with stubbed FreeRTOS headers (RESEARCH.md explains why).
+
+**E2. `core/include/jukebox.h` API.** Exactly this shape (names may gain fields, not lose them):
+
+```c
+#include "nsf.h"   /* nsf_bank_write_t */
+enum { JB_INSERT = 0, JB_PLAYING, JB_PAUSED, JB_UNKNOWN, JB_ERROR };   /* states */
+enum { JB_BTN_PREV = 1, JB_BTN_PLAY = 2, JB_BTN_NEXT = 3 };           /* = firmware buttons.h values */
+enum { JB_BEEP_UNKNOWN = 1, JB_BEEP_ERROR = 2 };
+typedef struct {
+    uint32_t crc32, prg_size; int mapper; uint16_t init, play; uint8_t song_reg;
+    const uint8_t *tracks; uint8_t track_count; uint16_t max_seconds;
+    const nsf_bank_write_t *bank_writes; uint8_t n_bank_writes;
+} jb_cart_t;
+typedef struct {
+    void *ctx;
+    long (*dump)(void *ctx, uint32_t *crc_out);               /* bytes dumped (>0) or <0 error */
+    int  (*open)(void *ctx, const jb_cart_t *cart, size_t prg_len); /* NSF_OK or an NSF_ERR_* */
+    int  (*start)(void *ctx, int song);                       /* NSF_OK or an NSF_ERR_* */
+    void (*stop)(void *ctx);
+    void (*beep)(void *ctx, int kind);
+} jb_ops_t;
+typedef struct {
+    jb_ops_t ops; const jb_cart_t *db; unsigned db_count; uint32_t rate;
+    int state; const jb_cart_t *cart; int track; uint32_t track_samples; int loaded;
+} jb_t;
+void jb_init(jb_t *jb, const jb_ops_t *ops, const jb_cart_t *db, unsigned db_count, uint32_t rate);
+void jb_cart_in(jb_t *jb);
+void jb_cart_out(jb_t *jb);
+void jb_button(jb_t *jb, int btn);
+int  jb_audio_running(const jb_t *jb);                        /* 1 only in JB_PLAYING */
+void jb_rendered(jb_t *jb, uint32_t n_samples, float silence_seconds);
+```
+`jukebox.c` includes nothing from `firmware/` and calls no `nsf_*` function itself; all effects go through
+`ops`. `track` is the index into `cart->tracks` (−1 when no cart is loaded); the song number is
+`cart->tracks[track]`.
+
+**E3. The state machine.** `loaded` is 1 between a successful `open` and the next `stop`.
+- `jb_cart_in`: only in `JB_INSERT` (ignored with no `ops` call in any other state). Calls `dump` once.
+  The cart is **known** iff `n > 0` and a DB entry has `crc32 == crc` **and** `prg_size == n` (first match).
+  Unknown → `JB_UNKNOWN`, one `beep(JB_BEEP_UNKNOWN)`. Known → `open(cart, n)`; if that fails, or
+  `track_count == 0` → `JB_ERROR`, one `beep(JB_BEEP_ERROR)`. Otherwise start at track 0 (the start rule).
+- **Start rule** (initial load, NEXT, PREV, auto-advance), with direction `d` (+1, or −1 for PREV) and
+  target `t`: try `start(tracks[t])`; on failure try `t+d`, wrapping modulo `track_count` (use
+  `(t + d + n) % n`), up to `track_count` attempts in total. The first success → `JB_PLAYING`, `track` =
+  that index, `track_samples = 0`. All fail → `stop()`, `loaded = 0`, `JB_ERROR`, one
+  `beep(JB_BEEP_ERROR)`. Never stays in PLAYING on a failed start.
+- `jb_button`: only in `JB_PLAYING`/`JB_PAUSED`; ignored with no `ops` call in the other states.
+  PLAY toggles PLAYING ↔ PAUSED with no `ops` call. NEXT → start rule with `t = track+1`, `d = +1`.
+  PREV → `t = track−1` (wrapping, so track 0 → `track_count−1`), `d = −1`. NEXT and PREV **unpause**:
+  from PAUSED they end in PLAYING (or ERROR).
+- `jb_rendered(n, sil)`: ignored unless `JB_PLAYING`. `track_samples += n`; then if
+  `(sil > 3.0f && track_samples > 5*rate) || track_samples > max_seconds*rate` → start rule with
+  `t = track+1`, `d = +1`. (Same condition as `audio.c`.)
+- `jb_cart_out`: from any state → if `loaded`, `stop()` once; then `JB_INSERT`, `cart = NULL`,
+  `track = −1`, `track_samples = 0`. In `JB_INSERT` it does nothing.
+
+**E4. Bugs fixed and rules chosen** (RESEARCH.md pain points 1-6): a failed start skips forward/back
+instead of going silent; all-fail and open-fail go to `JB_ERROR` with a new error beep instead of a
+silent dead box; NEXT/PREV unpause; PLAY outside PLAYING/PAUSED is ignored; `stop` always happens before
+the next `dump` (buffer ownership). **Track 255:** the DB rejects it (tracks are `0..254`); the player is not
+changed. **`max_seconds`:** `gen_cartdb.validate` requires an `int` (not `bool`) in `10..3600`, default 150.
+
+**E5. `gen_cartdb.validate` raises only `CartDbError`** for any JSON-shaped input (dict/list/str/int/float/
+bool/None at any position): a non-dict top level or entry, `mapper`/`prg_size`/`tracks` items that are
+`bool` or `float`, `max_seconds` of the wrong type, and so on. For the current `carts.json` its output and
+`render_c` text are unchanged (Part B criterion 5 must still hold).
+
+**E6. `host/cartsim.h` pull model.** Add to `cartsim_t`: `uint32_t reads` (count of `sim_read` calls since
+init), `uint32_t pull_after` (`0xFFFFFFFF` = never), `int open_bus` (`CARTSIM_OB_FF`, `_RAND`, `_LAST`),
+`uint32_t rng`, `uint8_t last`. Read number `k` (0-based) with `k >= pull_after` returns open bus: `$FF`; the
+next xorshift32 byte of `rng` (a seed of 0 is replaced by 1); or the last byte the bus returned. Writes
+after the pull are ignored. `pulled` = `pull_after < reads` once the dump returns. With `pull_after` never
+set, behaviour and all existing dumper tests are unchanged.
+
+**E7. `nesjb_render jukebox-sim DBFILE ROM0.nes [ROM1.nes ... ROM7.nes]`.** Dispatch it **before** the
+generic `load_file(argv[2])` in `main` (argv[2] is a text file here). ROMs are iNES files; the dump uses the
+mapper from the header (standing in for the firmware's future fingerprint lookup). The dump buffer is
+512 KiB with 64 canary bytes after it.
+- **DBFILE**: one entry per line, `#` lines and blank lines ignored, at most 16 entries:
+  `CRC32HEX PRG_SIZE MAPPER INITHEX PLAYHEX REG MAX_SECONDS TRACKS WRITES`, e.g.
+  `82775A7A 16384 0 C017 C034 A 1 0,1,255 -`. `TRACKS` is comma-separated decimal 0-255 (1-64 items),
+  `WRITES` uses the `cart` command's `ADDR=VAL,...` / `-` syntax (reuse `parse_writes`). No range checks
+  on INIT/PLAY/MAX_SECONDS (1-65535) beyond parsing: the sim must accept entries the player will reject.
+  A malformed line → exit 2, message on stderr, no stdout.
+- **stdin**: one event per line: `IN ROM PULL OPENBUS SEED` (`ROM` = 0-based index into the ROM args, or
+  `junk` = 32 KiB of xorshift32 bytes from `SEED`, mapper 0; `PULL` = reads before the cart is pulled, or
+  `-`; `OPENBUS` = `FF`|`RAND`|`LAST`; `SEED` = decimal), `OUT`, `PREV`, `PLAY`, `NEXT`,
+  `RENDER CHUNKS` (1-100000; each chunk: if `jb_audio_running`, `nsf_render` 256 samples, then
+  `jb_rendered(256, nsf_silence_seconds())`; if not running, the chunk renders nothing). A bad line → exit
+  2, message on stderr.
+- **ops**: `dump` runs `cart_dump_prg` (mapper from the header, size auto) on a fresh `cartsim` with the
+  event's pull settings and returns `crc32_buf`; `open` calls `nsf_open_cart_ex` on the dump buffer;
+  `start` calls `nsf_start_song`; `stop` unbinds; `beep` records. The sim keeps `bound` (1 after a good
+  `open`, 0 after `stop`) and counts **violations**: `dump` while bound, `start` or a render while not
+  bound, or a canary byte changed. Each violation also prints one line to stderr.
+- **stdout**: exactly one JSON line per event, plus one extra line with `"auto": true` and `"ev": "OUT"`
+  right after an `IN` whose dump was pulled (the sim calls `jb_cart_out` itself, as `cartbus_inserted()`
+  would report). Keys, in this order: `step` (0-based, counts output lines), `ev` (`IN`, `OUT`, `PREV`,
+  `PLAY`, `NEXT`, `RENDER`), `auto` (bool), `state` (`INSERT`, `PLAYING`, `PAUSED`, `UNKNOWN`, `ERROR`),
+  `track` (int, −1 if none), `song` (int, −1 if none), `tracks` (int, 0 if none), `track_samples`,
+  `silence` (3 decimals), `bound` (bool), `audio` (bool), `rendered` (samples rendered in this event),
+  `actions` (list of strings in call order: `DUMP`, `OPEN ok`/`OPEN err -3`, `START 1 ok`/`START 255 err -4`
+  with the song number, `STOP`, `BEEP UNKNOWN`, `BEEP ERROR`), `violations` (running total), and for `IN`
+  events only `dump`: `{"n": 65536, "crc32": "15571CD0", "pulled": false, "reads": 70123}`.
+  At EOF exit 0.
+
+**E8. Python side.** `tests/jbsim.py`: writes a DBFILE from entries, runs the sim once per example with
+the whole event list on stdin (one process per example, not per step), parses the lines. `tests/jbmodel.py`:
+an independent pure-Python reference of E3 that, given the DB and the event list, predicts `state`,
+`track`, `track_samples` for every output line. It learns only the dump result (`n`, `crc32`, `pulled`)
+from the sim output. It predicts `open` fails iff the entry's init or play is below `$8000`, and `start`
+fails iff the song is 255 (the only failing song the test DBs use; songs 0-2 start on all four demos).
+`tests/conftest.py` registers Hypothesis profiles: `default` (`max_examples=100, deadline=None,
+derandomize=True, suppress_health_check=[HealthCheck.too_slow]`, loaded by default) and `deep`
+(`max_examples=5000`, same otherwise). Don't use the function-scoped `tmp_path` fixture inside `@given`
+(Hypothesis health check); use `tmp_path_factory` or `tempfile`. Add `.hypothesis/` to `.gitignore`.
+
+**E9. The Hypothesis strategies** (in `tests/test_model_jukebox.py`):
+- DB: for each of the four demo `.nes` fixtures draw `present` (bool), `tracks` (1-4 items from
+  `[0, 1, 2, 255]`), `max_seconds` from `[1, 2]`, `size_ok` (bool; false writes `prg_size` × 2),
+  `open_ok` (bool; false writes INIT `7000`). Init/play/reg/writes come from `carts.json`.
+- Events: `st.lists(event, max_size=40)`, event = one of `IN` (ROM `0-3` or `junk`; PULL `None` or
+  `0..70000`; OPENBUS from the three; SEED `0..2**31`), `OUT`, `PREV`, `PLAY`, `NEXT`, `RENDER 1..200`.
+  `max_seconds` ≤ 2 means the time limit always fires before the 5 s silence rule, so the model can predict
+  `track_samples` exactly; the silence rule is proven in C (criterion 33).
+
+## Features
+
+- **F1. `core/src/jukebox.c`:** the state machine of E2-E4, in `nesjb_core`, with C unit tests on fake ops.
+- **F2. Pullable simulated cart + `jukebox-sim`:** E6 and E7.
+- **F3. Model-based pytest suite:** E8-E9, the invariants below, pinned `@example`s, both profiles.
+- **F4. Dumper under pulls (C):** a seeded `test_core` loop over every dumper mapper with pulls and canaries.
+- **F5. `gen_cartdb.py` hardening + a Hypothesis test for it:** E4, E5.
+- **F6. Docs and proof:** README (status row, roadmap firmware item), TESTS.md mutation and deep-run record.
+
+## Acceptance criteria
+
+Run from the project folder. "build" = `pwsh -NoProfile -File build.ps1`, "pytest" =
+`python -m pytest -q tests`, after `python -m pip install -r tools/requirements.txt`. "The sim" =
+`build/nesjb_render.exe jukebox-sim`. New C tests print a criterion tag (`c33`) in their failure text; new
+pytest tests are named `test_c<N>_*`.
+
+**Build and regression**
+27. build exits 0 with no new /W4 warnings in `core/`, `host/` or `tests/`; ctest 1/1. `test_core` reports
+    `0 failed` and more than 177 passed (with `tests/data`). `CMakeLists.txt` sets a ctest `TIMEOUT` of 300 s
+    on the `core` test.
+28. pytest passes, including all 42 tests that existed before, with the NROM hash `8873f0ed…690e9` and the
+    three Part B pinned hashes unchanged. The default-profile pytest run takes under 60 s wall time on
+    this machine (record the time in TESTS.md).
+29. `git diff --stat -- firmware/` is empty. `python tools/gen_cartdb.py carts.json <tmp>.c` produces the
+    same text as `firmware/src/cartdb_gen.c` apart from line endings.
+30. `tools/requirements.txt` pins `hypothesis==6.177.1` (and keeps `py65==1.2.0`); `.gitignore` has
+    `.hypothesis/`.
+
+**jukebox.c unit tests (F1)**: `test_core` cases using fake ops that record calls and return scripted results:
+31. Load and lookup: a dump returning a DB CRC with the matching size → calls `DUMP, OPEN, START tracks[0]`
+    in that order, state PLAYING, track 0. Same CRC with a different size, or `n <= 0` → UNKNOWN with exactly
+    one `BEEP UNKNOWN` and no `open`. `open` failing → ERROR, one `BEEP ERROR`, no `start`, no `stop`.
+    `jb_cart_in` in PLAYING, PAUSED, UNKNOWN or ERROR → no call, state unchanged.
+32. Buttons, 3 tracks: NEXT ×3 from track 0 visits 1, 2, 0; PREV from 0 → 2. PLAY → PAUSED (no call);
+    NEXT from PAUSED → PLAYING on the next track; PREV from PAUSED → PLAYING. Any button in INSERT, UNKNOWN
+    or ERROR → no call, state unchanged.
+33. Auto-advance boundaries at rate 44100, chunks of 256: `max_seconds = 1` → no advance after 172 chunks
+    (44,032 samples), advance after the 173rd (44,288 > 44,100). With `max_seconds = 60` and silence 3.01:
+    no advance after 861 chunks (220,416), advance after the 862nd (220,672 > 220,500); with silence exactly
+    3.0 for 1,000 chunks, no advance. After an advance `track_samples` is 0. `jb_rendered` in PAUSED or
+    INSERT changes nothing.
+34. Skip rule, tracks `[a, b, c]`: start of `a` fails → plays `b` (actions `START a err, START b ok`).
+    PREV from `c` with `b` failing → plays `a`. Auto-advance from `c` with `a` failing → plays `b`. All three
+    failing on load → exactly 3 `start` calls, then `STOP`, `BEEP ERROR`, state ERROR, `loaded` 0.
+35. Cart out: from PLAYING and from PAUSED → exactly one `stop`, state INSERT, track −1. From UNKNOWN,
+    ERROR and INSERT → no `stop`. After `jb_cart_out`, a new `jb_cart_in` calls `dump` with `loaded` 0.
+
+**Simulator (F2)**
+36. With a DBFILE built from `carts.json` (max_seconds 1) and the four demo fixtures in the order
+    nrom, mmc1, uxrom, mmc3 (ROM 0-3 in every test), stdin `IN 0 - FF 0`, `RENDER 10`, `NEXT`, `PLAY`,
+    `RENDER 5`, `PREV`, `OUT` gives 7 lines with states PLAYING (track 0), PLAYING (`rendered` 2560),
+    PLAYING (track 1), PAUSED, PAUSED (`rendered` 0), PLAYING (track 0), INSERT (`STOP` in actions); the `IN` line's `dump` has `n` 16384, `crc32` `82775A7A`, `pulled` false; `violations` 0 on every line.
+37. `IN 1 0 FF 0` (pulled before the first read) gives an `IN` line with `pulled` true and state UNKNOWN
+    and `BEEP UNKNOWN`, followed by an `auto` OUT line with state INSERT. `IN junk - FF 7` → UNKNOWN; then
+    `OUT` → INSERT.
+38. A DBFILE line with too few fields, a bad hex CRC, or a TRACKS item of 256, and a stdin line `JUMP` or
+    `RENDER 0`, each exit with code 2 and a message on stderr.
+39. Without any pull settings, every existing `dump-sim` output and dumper test is unchanged (covered by
+    criteria 27-28); the `reads` value for `IN 0 - FF 0` is the same on two runs.
+
+**Model-based suite (F3)**: `tests/test_model_jukebox.py`, default profile. Every invariant is checked on
+**every** output line of every example; a failure message prints the event list and the line.
+40. **Track in range:** in PLAYING/PAUSED `0 <= track < tracks` and `song == db tracks[track]`; otherwise
+    `track == -1`.
+41. **Ownership:** `bound == (state in {PLAYING, PAUSED})`, `audio == (state == PLAYING)`, and
+    `violations == 0` on every line.
+42. **No stuck audio:** in PLAYING, the most recent `START` action is `ok`;
+    `track_samples <= max_seconds * 44100`; and not (`silence > 3.0` and `track_samples > 220500`). A
+    RENDER event that starts and ends in PLAYING has `rendered == 256 * CHUNKS`.
+43. **Back to insert cart:** every `OUT` line (manual or auto) has state INSERT, with `STOP` in its actions
+    iff the previous line's state was PLAYING or PAUSED. A pulled dump is always followed by an auto OUT
+    line. For every generated sequence, the sim run on that sequence plus a final `OUT` ends in INSERT.
+44. **Dump results:** an `IN` that was handled has exactly one `DUMP`; with PULL `-` on ROM `i`, `n` and
+    `crc32` equal the fixture's PRG size and `zlib.crc32` of its PRG. If `pulled` is true and the CRC is
+    not the fixture's true CRC, the state is UNKNOWN. UNKNOWN entries carry exactly one `BEEP UNKNOWN`,
+    ERROR entries exactly one `BEEP ERROR`. An `IN` outside INSERT has no actions and no state change.
+45. **Model agreement:** `state`, `track` and `track_samples` equal `tests/jbmodel.py`'s prediction on
+    every line.
+46. **Pinned examples:** the property test carries `@example`s that always run: (a) known cart, NEXT,
+    PLAY, NEXT (unpause); (b) PREV from track 0; (c) RENDER past `max_seconds` on the last track (wrap);
+    (d) tracks `[255, 0]` (skip); (e) tracks `[255, 255]` (ERROR); (f) `open_ok` false (ERROR);
+    (g) `size_ok` false (UNKNOWN); (h) pull at read 1000 with each OPENBUS mode; (i) `junk`;
+    (j) IN, OUT, IN on the same ROM (STOP before the second DUMP).
+
+**Dumper under pulls (F4)**
+47. A `test_core` loop over the 17 existing dumper cases (mapper and size, as in `test_dumper`) × PULL in
+    {0, 1, 100, 4096, size/2, size−1, never} × the three OPENBUS modes, with `out_cap` = 512 KiB and also
+    `out_cap` = 16 KiB, into a buffer followed by 64 canary bytes: `cart_dump_prg` returns; the result is
+    `<= out_cap` (or a negative error); no canary changes; `reads <= 4,194,304` (8× the 512 KiB maximum; if an unpulled dump already needs
+    more, report it instead of raising the bound); with PULL never and
+    `out_cap` 512 KiB the dump equals the ROM. It prints mapper, size, pull, mode and cap on failure.
+
+**Cart DB (F5)**
+48. pytest: `validate` rejects a track 255, `max_seconds` of 9, 3601, `"120"`, `true` and `null`, `mapper`
+    `true` and `1.0`, a `tracks` item `true`, an entry that is a list, and a top-level list, each with
+    `CartDbError`. It accepts `max_seconds` 10 and 3600, and a missing `max_seconds` gives 150.
+49. Hypothesis (default profile): for any JSON value as the whole DB, and for a valid `carts.json` entry with
+    one field replaced by any JSON value (`st.recursive` over None/bool/int/float/str, lists and dicts),
+    `validate` either returns or raises `CartDbError`, never another exception. Every accepted entry has
+    tracks in `0..254`, `max_seconds` in `10..3600`, an int mapper in {0, 1, 2, 4}.
+
+**Proof and docs (F6)**
+50. **Mutation run** recorded in TESTS.md: the tester applies each mutant to `jukebox.c` (or `cartdump.c`
+    for M7), rebuilds, runs build + pytest, records the result, and reverts. M1 PREV computes `(track-1) %
+    n` without `+ n`; M2 NEXT/PREV keep PAUSED; M3 a failed start leaves state PLAYING; M4 `jb_cart_out`
+    skips `stop`; M5 auto-advance doesn't reset `track_samples`; M6 lookup ignores `prg_size`; M7
+    `cart_dump_prg` writes one byte past `out_cap`. Each mutant makes build or pytest fail. For M1-M6 the
+    shrunk Hypothesis falsifying example has at most 6 events (quoted in TESTS.md).
+51. **Deep run:** `python -m pytest -q tests --hypothesis-profile deep` passes; TESTS.md records its wall
+    time and the number of examples run for the jukebox property.
+52. README: the status table has a row for `core/src/jukebox.c` (host-tested state machine, not yet used by
+    the firmware); roadmap step 2's firmware list gains "firmware calls `core/src/jukebox.c` instead of its
+    own state in `main.c`/`audio.c`, with a distinct error beep (Volt, after #12)"; the build section shows
+    the `pip install -r tools/requirements.txt` step and the deep-profile command. `jukebox.c`'s header
+    comment names the firmware functions it mirrors and the E4 differences.
+
+## Task list for the builder
+
+1. `core/include/jukebox.h`, `core/src/jukebox.c` per E2-E4; add to `nesjb_core`. Fake-ops tests in
+   `test_core.c` (criteria 31-35). Add the ctest TIMEOUT (27).
+2. `host/cartsim.h` pull model (E6) and the `test_core` pull loop (47). Confirm existing dumper tests unchanged.
+3. `nesjb_render jukebox-sim` (E7): DBFILE parser, event loop, ops, violation counting, JSON lines.
+   Criteria 36-39 as pytest tests in `tests/test_jukebox_sim.py`.
+4. `tools/gen_cartdb.py` per E4/E5; pytest 48-49 in `tests/test_cartdb_model.py`. Check criterion 29.
+5. `tools/requirements.txt`, `.gitignore`, `tests/conftest.py` profiles, `tests/jbsim.py`,
+   `tests/jbmodel.py`, `tests/test_model_jukebox.py` with invariants 40-45 and examples 46 (E8-E9).
+6. Fix whatever the suite finds in `jukebox.c` (Patch). Keep it a faithful mirror plus E4 only.
+7. README and `jukebox.c` header (52). Leave TESTS.md's mutation and deep-run record (50-51) to the tester,
+   but run M1 yourself once to make sure the failure output is readable.
+
+## Check on the board (not blocking; after idea #12 passes on real hardware)
+
+For Volt, in a later job:
+- Firmware calls `jukebox.c`: `main.c` turns slot sense and `buttons_poll()` into `jb_cart_in/out` and
+  `jb_button`; `audio.c`'s task renders while `jb_audio_running` and calls `jb_rendered`; ops wrap
+  `cart_dump_prg`, `nsf_open_cart*`, `nsf_start_song`, `audio_stop` and `audio_beep` (with a new error
+  beep pattern). `stop` must finish before the next dump touches the buffer.
+- On a board: pull a cart during the dump → the unknown beep, then "insert cart" again; NEXT while paused
+  plays; a DB entry with a broken track skips it; mash PREV/PLAY/NEXT for a minute without a silent hang.
+
+## Out of scope (don't ask for these)
+
+- Any change under `firmware/`, PlatformIO builds, or anything that needs the board.
+- Compiling `audio.c`/`main.c` on the host with stub FreeRTOS/ESP-IDF headers; modelling task/queue timing,
+  I2S back-pressure or the `buttons.c` debounce.
+- Depending on anomalyco/tear or following its remote SKILL.md. A ctypes/cffi DLL build. A
+  `RuleBasedStateMachine` over a persistent subprocess (lists of events are the chosen design).
+- Changing the player to accept song 255, the CPU/APU, or the mapper model.
+- OLED/track names, dump-to-USB, real commercial ROMs, real game entries in `carts.json`.
+- CI workflows, PRs, and hash pinning for compilers other than MSVC x64.
 
 ---
 
@@ -33,7 +354,7 @@ Baseline criteria (all still hold after Part B):
 
 ---
 
-# Part B: mapper playback (MMC1, UxROM, MMC3)
+# Part B: mapper playback (MMC1, UxROM, MMC3) (met, keep green)
 
 ## What it does and who it is for
 
@@ -283,7 +604,7 @@ Run from the project folder. "build" = `pwsh -NoProfile -File build.ps1`, and "p
     is still NROM-only, and that this hasn't been seen on a board. Roadmap step 2 is marked as done
     on the host, with the firmware part pending.
 
-## Task list for the builder
+## Part B task list for the builder (done)
 
 1. `core/include/mapper.h` + `core/src/mapper.c`: state struct, `mapper_reset`, `mapper_write`,
    `mapper_apply` (fills `bank[8]`) per D3. Add it to CMake. Tests for criteria 8, 9, 11, 12 and 13.
@@ -300,7 +621,7 @@ Run from the project folder. "build" = `pwsh -NoProfile -File build.ps1`, and "p
 8. Docs: DISCOVERY.md and README (criteria 25-26), plus a "Firmware follow-up" note in the README
    roadmap that copies the list below.
 
-## Check on the board (not blocking; after idea #12 passes on real hardware)
+## Part B check on the board (not blocking; after idea #12 passes on real hardware)
 
 The firmware follow-up for a later job, owned by Volt. It isn't built now:
 - `main.c`: dump into PSRAM (`heap_caps_malloc(…, MALLOC_CAP_SPIRAM)`, up to 512 KiB) instead of
@@ -311,7 +632,7 @@ The firmware follow-up for a later job, owned by Volt. It isn't built now:
   for a known-good dump, play track 1, and NEXT/PREV work. Measure the play-call time from PSRAM
   against the 16.6 ms frame budget.
 
-## Out of scope (don't ask for these)
+## Part B out of scope
 
 - Any change under `firmware/`, a PlatformIO build, PSRAM work, or anything that needs the board.
 - CHR banking, PPU emulation, nametable mirroring, the MMC3 scanline IRQ (drivers run from an IRQ are

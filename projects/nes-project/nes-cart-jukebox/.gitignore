@@ -3,3 +3,4 @@ tests/data/
 firmware/.pio/
 __pycache__/
 *.wav
+.hypothesis/

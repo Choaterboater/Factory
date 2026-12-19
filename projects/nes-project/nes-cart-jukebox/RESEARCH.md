@@ -1,146 +1,172 @@
-# RESEARCH: mapper playback in the jukebox player (MMC1, UxROM, MMC3)
+# RESEARCH: model-based tests for the jukebox player and dumper
 
-Date: 2026-12-18. Author: Scout. Covers README roadmap step 2.
+Scout, 2026-12-19. Job: random sequences of PREV/PLAY/NEXT, auto-advance, cart pulls mid-dump and unknown
+CRCs against the host build, with invariants checked after every step (no stuck audio, track index in range,
+always back to "insert cart"). Use plain pytest + Hypothesis, not anomalyco/tear. Owners: Sentinel (tests),
+Patch (fixes).
 
-## Evidence base: research/ came back empty, so I searched the web
+(The previous RESEARCH.md, on mapper playback, is in git history at 13ec9f5.)
 
-`research/SOURCES.md` shows nothing useful. Reddit and Bluesky returned 403, X and Firecrawl were skipped
-because no keys are set, and Hacker News, GitHub and Stack Overflow found 0 items for "mapper playback jukebox
-player readme roadmap". That query is about our own roadmap, so the empty result says nothing about demand.
-I searched the web myself (NESdev wiki and forums, emulator sources, product coverage) and read this
-project's code. The code turned out to be the most useful source.
+## Evidence base: research/ is empty, so most of this comes from reading the code
+
+`research/SOURCES.md`: Reddit 403, Bluesky 403, X and Firecrawl skipped, and HN, GitHub and Stack Overflow
+returned **0 items** for the topic "model based tests jukebox player dumper". The topic string is the job title.
+No community talks about testing this particular box, so an empty 30-day window is expected. Instead I used:
+
+- **This project's code** (most of the findings below), plus one CLI run to confirm a bug.
+- **anomalyco/tear**, the demand signal, through `gh api`: README and its 15 most recent issues and PRs.
+- **Hypothesis docs** found by web search (stateful testing, settings and profiles), and one write-up on
+  driving C from Hypothesis.
 
 ## Who wants this and why
 
-- **Cart owners who want to hear their games' music.** The only product in this space is Retro Song
-  Bird, and it plays **Game Boy** carts: "a speaker with a cartridge slot and an emulator that lets you play
-  the soundtracks of over 1,900 supported titles", $79 on Kickstarter, shipping late 2026
-  ([Notebookcheck](https://notebookcheck.net/Retro-Song-Bird-turns-Game-Boy-cartridges-into-music-cassettes.1451743.0.html),
-  [Retro Dodo](https://retrododo.com/retro-song-bird-is-a-game-boy-cartridge-music-player-for-cool-nerds/)).
-  I found no NES equivalent. The closest products are a file player
-  ([Fisher NES Music Box, NSF/VGM, Tindie](https://www.tindie.com/products/denjhang/fisher-nes-music-box-2a03-nsfvgm-player/))
-  and a synth that accepts carts but doesn't play their soundtracks
-  ([NES-SY2.0](https://korben.info/en/nes-sy2-synthesizer-plays-nintendo-cartridges.html)).
-- **Why mappers matter.** Most of the NES library uses a mapper, and NROM is a small minority. One ESP32
-  NES emulator says mappers 0, 1, 2, 3, 4 and 69 together cover "around 79% of the entire NES game catalogue"
-  ([Anemoia-ESP32 via Hackster](https://www.hackster.io/news/relive-the-8-bit-era-with-this-diy-esp32-handheld-project-f9e99f6ebe1f)).
-  MMC1, UxROM and MMC3 are most of that figure. Retro Song Bird's appeal is its 1,900-title list. A
-  jukebox that plays NROM only covers so few games that most owners would find nothing to play.
+- **This project's own pipeline (Sentinel, Patch).** Every test so far checks *outputs*: pinned WAV hashes,
+  nestest, dumper against simulated boards (177 C + 42 pytest). **Nothing tests the box's behaviour over time.**
+  That covers button presses, auto-advance, a cart pulled mid-dump, an unknown cart, and what happens after
+  each. That behaviour lives only in firmware, which nobody can run until bring-up idea #12 passes on a real
+  board (`ATLAS-CHECKIN.md`). Host-side model tests are the only way to find state bugs before hardware exists.
+- **End users of the box.** A music box with three buttons and no screen fails silently: a dead box and a
+  paused box sound the same. The README pitches "plug in and hear it", so any sequence that leaves the box
+  silent with a cart in, or not ready for the next cart, is a product bug.
+- **Demand for the technique.** [anomalyco/tear](https://github.com/anomalyco/tear) (MIT) now has **2,086★**
+  (`gh api`, 2026-12-19), up from the 1.2k in the job text, though it was created on 2026-12-10, so the stars
+  aren't proof of real use. Its pitch is our exact need: *"describe the actions a user or client can take, and
+  tear runs them in thousands of orders against the real code, checking your invariants after every step...
+  Shrinking... Exact replay."* It has **no C or Python host**, only TypeScript, Rust and Swift
+  ([#259](https://github.com/anomalyco/tear/issues/259) asks for Go), so it couldn't drive our C core anyway.
+  Its README also tells agents to fetch and follow a remote SKILL.md. **Don't**, as our skill notes say.
 
-## Where the project stands (from the code, not the web)
+## The key finding: the state machine is not on the host, and moving it touches held firmware
 
-| Piece | State | Gap |
-|---|---|---|
-| `core/src/cartdump.c` | Dumps mappers 1, 2, 4 (and 3, 7, 9, 10, 11, 34, 66), detects PRG size, and fingerprints. Tested against `host/cartsim.h`. | None for this job. |
-| `host/cartsim.h` | **Already models PRG banking** for MMC1 (serial shift register, modes 0-3, SUROM outer bank), UxROM and MMC3 ($8000/$8001, PRG mode bit 6). | It's test-side only and starts in a deliberately odd state. |
-| `core/src/nsf.c` `nsf_open_cart` | Rejects anything other than 16 or 32 KiB (`NSF_ERR_SIZE`). `nsf_mem_write` **drops every write at $8000+**, so a game's bank switches do nothing. | This is the whole job. |
-| `nsf_player_t.bank[8]` | 8 × 4 KiB slots, `int16_t`, already used by NSF banking. | MMC1 16/32 KiB, UxROM 16 KiB and MMC3 8 KiB banks are all whole multiples of 4 KiB, so **all three mappers can be expressed as writes into these same 8 slots**. Reading ROM (`rom_byte`) doesn't change. |
-| `firmware/src/main.c` | `PRG_MAX 0x8000` in internal RAM, `cart_dump_prg(&bus, 0, …)` hard-coded to mapper 0. | Needs PSRAM (the board is an N16R8 with 8 MB OPI PSRAM, and `CONFIG_SPIRAM_USE_MALLOC=y` is already set). **Blocked:** ATLAS-CHECKIN says no more firmware work until #12 passes on a real board. |
-| `carts.json` / DISCOVERY.md | One entry for each of `init`, `play` and `song_reg`. Discovery assumes raw 6502 loaded at $8000/$C000. | A bank-switched driver often lives in a switchable bank. An address with no bank number is ambiguous. |
-| `tests/fixtures` | Only `demo_nrom.nes` (original, from `tools/make_demo_rom.py`). | No banked test ROM exists to prove playback. |
+The job says "send them to the host build". The host build (`CMakeLists.txt`) contains `core/` and `host/`
+only. **The player state machine is in `firmware/src/audio.c` (`player_task`) and the box-level loop is in
+`firmware/src/main.c` (`app_main`).** Both are mixed in with FreeRTOS queues, `vTaskDelay`, I2S and GPIO, and
+neither is compiled on the PC. So there is no host code for the model tests to drive yet.
 
-## Pain points and pitfalls, each with a source
+Check-in rules (ATLAS-CHECKIN, 2026-12-11): *no new firmware work until #12 passes on a real board; `core/`,
+`host/`, `tools/` and their tests are open*. Split:
 
-1. **MMC1 ignores the second of two writes on consecutive cycles.** Read-modify-write instructions (INC/ASL on
-   ROM) write twice, and games depend on this: "Bill & Ted's Excellent Adventure does a reset by using INC on a
-   ROM location containing $FF and requires that the $00 write on the next cycle is ignored"
-   ([NESdev wiki: MMC1](https://www.nesdev.org/wiki/MMC1)). Nestopia's board code carries a comment saying
-   "AD&D Hillsfar" and "Bill & Ted" break without this protection
-   ([NstBoardMmc1.cpp](https://sources.debian.org/src/nestopia/1.49-2/source/core/board/NstBoardMmc1.cpp)).
-   Sound drivers rarely do RMW on mapper registers, but a reset done with INC runs through the same write
-   path. *We need a way to tell that a write is the dummy RMW write. Check what `cpu6502.c` emits.*
-2. **MMC1's power-on mode is not reliable.** "Some revisions of the MMC1 IC might power up in a mode other
-   than fixed-$C000" ([Programming MMC1](https://www.nesdev.org/wiki/Programming_MMC1)). Tests disagree
-   ([MMC1 wiki](https://nesdev.org/wiki/MMC1)). *For a player this is good news: we choose the start state
-   (mode 3, last bank at $C000). Games already cope with that state because they set the mapper up
-   themselves.*
-3. **UxROM bus conflicts.** Emulators disagree. Nestopia, Nintendulator and BizHawk ignore conflicts on
-   mapper 2, and FCEUX ANDs the written value with the ROM byte
-   ([NESdev forum survey](https://nesdev.nes.science/f3/t13191.xhtml)). The wiki says games "all work around
-   this in software" by writing a value that already matches the ROM byte, and that emulators let "the CPU
-   win" ([UxROM](https://nesdev.org/wiki/UxROM), [Bus conflict](https://www.nesdev.org/wiki/Bus_conflict)).
-   *So CPU-wins is the safe choice for playback. Our dumper already ANDs on the hardware side, which is
-   correct there.*
-4. **MMC3 has more registers than PRG banking.** $A001 controls PRG-RAM protection, and its bit meaning
-   is disputed across revisions. One report says FCEUltra "ignored $A001 for mapper 4 entirely"
-   ([Talk:MMC3](https://www.nesdev.org/wiki/Talk:MMC3)). MMC6 (StarTropics) behaves differently
-   ([MMC6](https://www.nesdev.org/wiki/MMC6)). *Ignore $A001 and keep $6000-$7FFF always read/write, as
-   `wram` already does. The scanline IRQ ($C000-$E001) needs a PPU we don't have, so make it a no-op.
-   Sound normally runs from NMI, and that's what our discovery method looks for.*
-5. **The driver may sit in a switchable bank.** In NSF terms, a ripper has to pick which banks are mapped
-   at INIT; the NSF header's 8 bank bytes exist for that reason
-   ([NESdev wiki: NSF](https://nesdev.org/wiki/NSF)). A game's NMI normally switches to the sound bank,
-   calls the driver, and switches back. Our player calls `play` directly instead of NMI, so it has to set
-   that bank itself before every call, or it will run whatever code happens to be mapped.
-6. **PRG size and speed on the ESP32.** Banked carts reach 256-512 KiB (`max_prg 0x80000` in cartdump.c),
-   which is far over internal SRAM. ESP32 NES emulators run MMC3 games at full speed: about 59.6 FPS for Kirby's
-   Adventure is self-reported by Anemoia-ESP32, and Hackster measured about 51 FPS for the full emulator
-   ([Hackster](https://www.hackster.io/news/relive-the-8-bit-era-with-this-diy-esp32-handheld-project-f9e99f6ebe1f)).
-   For S3 builds, "the OPI PSRAM setting is the most critical setting"
-   ([ESP32-S3 NES tutorial](https://www.hackster.io/dsnindustries/how-i-build-working-esp32-based-nes-emulator-in-2026-688b38)).
-   A sound-only player does a small fraction of that work, so ROM reads from cached PSRAM should be fine.
-   Measure it before adding a bank cache.
+| Allowed now (core / host / tools / tests) | Held until #12 passes (firmware) |
+|---|---|
+| New pure-C module `core/src/jukebox.c` + `core/include/jukebox.h`: the box and player state machine as `jb_step(state, event)` with no RTOS, I2S or GPIO | Switching `firmware/src/main.c` and `audio.c` to call `jukebox.c` (adding it to `firmware/src/CMakeLists.txt` SRCS) |
+| A `nesjb_render jukebox-sim` subcommand (or a test binary) that reads an event script and prints the state after every step | Any change to `buttons.c`, `cartbus.c`, `board.h`, or the firmware's copy of the cart table |
+| A cart-pull and open-bus simulated bus in `host/cartsim.h` for the **real** `cart_dump_prg` (already in core) | Fixing the bugs below *inside firmware*. Fix them in `jukebox.c`; the firmware gets the fix when it adopts the module |
+| `tools/gen_cartdb.py` validation fixes (host tool, its own tests) | |
+| `tests/test_model_*.py` with Hypothesis | |
+
+**Divergence risk:** until the firmware adopts `jukebox.c`, the model tests check a *copy* of the logic, not the
+code that will ship. Keep the module a faithful copy of the current `audio.c` and `main.c` behaviour (same
+modulo arithmetic, same auto-advance condition, same STOP and START handling), and say in its header comment
+that it mirrors `firmware/src/audio.c:player_task` and `main.c:app_main`. Make "firmware calls jukebox.c" the
+first firmware item after bring-up (add it to the README roadmap step 2 list).
+
+I also considered compiling the real `audio.c` and `main.c` on the host with stub `freertos/*.h`, `driver/*.h` and
+`esp_log.h`. I rejected it: both are `for(;;)` loops that block on `xQueueReceive(portMAX_DELAY)` and
+`i2s_channel_write`, so stepping them deterministically needs threads or longjmp hacks in a stub scheduler. That
+is fragile, and it still needs firmware edits to become testable.
+
+## Pain points and bugs to target, each with a source
+
+Found by reading the code. Each should become a planted bug or a failing-then-fixed case for the model.
+
+1. **Track 255 is accepted by the DB and rejected by the player. Confirmed.** `tools/gen_cartdb.py:77` allows
+   tracks `0..255`. `core/src/nsf.c:139` sets `total_songs = 255` and `nsf.c:219` rejects `song >= 255`.
+   `nesjb_render cart demo_nrom.prg C017 C034 A 255 1 x.wav` → `init failed (-4)`, exit 2 (song 254 plays).
+   On the box, `audio.c:74/92` set `playing = 0` when a track's init fails, so **auto-advance never fires
+   again and the box goes silent with a cart in** until someone presses a button. That is "stuck audio" exactly.
+   Two fixes: the DB must reject 255 (or the player must allow it), and the state machine must skip a failed
+   track instead of stopping.
+2. **`max_seconds` is not validated.** `tools/gen_cartdb.py:82` does `int(e.get("max_seconds", 150))` with no bounds.
+   `0` makes `audio.c:90` advance every 256-sample render chunk (about 5.8 ms), cycling tracks forever. A negative
+   value or one above 65535 wraps in `cartdb_entry_t.max_seconds` (`uint16_t`). The same class of bug as tear's
+   [#255](https://github.com/anomalyco/tear/issues/255) ("u32 wire fields wrap negative via toInt()").
+3. **A failed START is silent and unreported.** `audio.c:64`: if `nsf_open_cart` fails, `playing` stays 0 and
+   `main.c` is already in its "playing" loop polling buttons. There's no beep, unlike the unknown-cart path
+   (`main.c:44-48`). The box looks dead. The invariant to check: *a cart is in and known → either audio is running
+   or an error was signalled*.
+4. **PAUSE persists across NEXT, PREV and auto-advance.** `audio.c:76` toggles `paused`, and NEXT/PREV restart the
+   track but leave `paused = 1`, so pressing NEXT while paused gives silence. That may be intended, but it isn't
+   specified. The plan step must pick a rule (recommended: NEXT and PREV unpause) and the model must check it.
+5. **Pause while not playing.** PAUSE before START, or after STOP, flips `paused`. START resets it
+   (`audio.c:64-67`), but the model should prove no sequence leaves `paused = 1` with nothing to unpause.
+6. **Cart pulled mid-dump or mid-play.** `main.c:37` dumps with no insert check during the read. A pull gives
+   open-bus garbage. The design says the CRC then won't match, the box beeps and waits for removal
+   (`main.c:44-48`), then returns to `wait_insert` (`main.c:20`). Nothing tests this. Also the player keeps a
+   **pointer** to the dump buffer (`nsf.c`: `p->data = prg`, no copy), and `main.c:66` only *queues* STOP before
+   the next dump overwrites the same buffer. The model should check that **no render happens on a buffer that
+   is being dumped into**, which means STOP must be processed before a new dump starts. On the real board the
+   timing (at least 350 ms of `wait_insert`) makes this unlikely, but the module should make the ordering
+   explicit.
+7. **Pulled cart reads.** In `hardware/WIRING.md` only `/ROMSEL` has a pull-up; D0-D7 float when the cart is gone.
+   The sim must return **random bytes, $FF, and the last byte read** (three modes), not just $FF. The dumper's
+   mapper-size probes (`cart_detect_prg_size`) branch on what they read, so garbage could drive them into odd
+   sizes or very long loops. Invariant: `cart_dump_prg` always returns within a bounded number of bus cycles,
+   with `n <= out_cap`, and never writes past `out_cap`.
 
 ## Existing tools people use or compare
 
-| Tool | Key features | Weakness for us |
+| Tool | Key features | Weaknesses for us |
 |---|---|---|
-| [Retro Song Bird](https://notebookcheck.net/Retro-Song-Bird-turns-Game-Boy-cartridges-into-music-cassettes.1451743.0.html) | Cart slot, emulated sound, about 1,900 titles, Wi-Fi track browser, ROM/save backup, open API. | Game Boy only, closed source. Its title count shows that **per-title coverage is the product**. |
-| NSF players ([nsfplay](https://github.com/bbbradsmith/nsfplay), Game_Music_Emu) | Accurate 2A03 plus expansion chips, NSF 4 KiB bank model. | They need ripped NSF files (copyrighted code) and can't play a cart. Their $5FF8 model is the one our core already uses, and we can reuse it. |
-| Mesen / Nestopia / FCEUX | Reference mapper behaviour (MMC1 RMW, bus conflicts). | Full emulators, far more than we need. Use them as a behaviour reference and to check a dump, not as code. |
-| [OSCR cartreader](https://github.com/sanni/cartreader) | Dumps many NES mappers. | Doesn't play. Our dumper already covers its part. |
-| [Fisher NES Music Box](https://www.tindie.com/products/denjhang/fisher-nes-music-box-2a03-nsfvgm-player/) | Real 2A03 hardware, plays NSF/VGM. | Plays files, not carts. |
-| [Cartridge](https://www.github.com/connornishijima/Cartridge), pretendo | APU on ESP32. | They need pre-extracted VGM or APU logs. |
+| [anomalyco/tear](https://github.com/anomalyco/tear) | Model tests against the real app, controlled task ordering ("check-then-act races, lost updates"), shrinking, replay tokens, `--plant-bug` to prove a test catches a bug | TS/Rust/Swift only, no C or Python; 9 days old; tells agents to fetch and run a remote skill. Use the ideas, not the tool |
+| [Hypothesis stateful testing](https://hypothesis.readthedocs.io/en/latest/stateful.html) (`RuleBasedStateMachine`, `@rule`, `@invariant`, `@precondition`, `@initialize`) | Mature, shrinks to the shortest failing step list, example database replays failures, `@reproduce_failure` blob. [Rules are a restricted `@given`](https://hypothesis.works/articles/rule-based-stateful-testing/); prefer `@precondition` over `assume` | **Not installed here** (`import hypothesis` fails on Python 3.14). Latest is 6.177.1. Each step that goes through a subprocess is slow, see recommendation 2 |
+| Hypothesis + C via FFI ([Paul Khuong's write-up](https://www.pvk.ca/posts/16/)) | Precedent for driving a C library's state from Hypothesis rules ("no backend for C, so drive it from Python") | Uses cffi. A ctypes DLL build under MSVC needs `__declspec(dllexport)` and a second CMake target |
+| [Hypothesis settings and profiles](https://hypothesis.readthedocs.io/en/latest/tutorial/settings.html) | `register_profile`/`load_profile`, `--hypothesis-profile` on pytest; [`stateful_step_count` defaults to 50](https://hypothesis.readthedocs.io/en/latest/settings.html) | The default 100 examples × 50 steps is fine for CI; "thousands of orders" belongs in a separate, larger profile |
+| This repo's existing pattern (`tests/test_e2e.py`: `subprocess.run(EXE ...)`; cross-check of 10,000 seeded writes per board in `test_core.c`) | Already used for differential checks; no new build target | Seeded loops don't shrink; one process per step would be slow |
 
-## Recommendations: what to build (core and host only, plus tests)
+## Recommendations: what to build
 
-1. **Put a small PRG mapper model in `core/`, and make it work by writing into the existing `bank[8]` 4 KiB
-   slots.** Add `mapper` to `nsf_player_t`, route writes at $8000-$FFFF in `nsf_mem_write` (when
-   `cart_mode`) to a `mapper_write()`, and have each register change recompute the 8 slots. `rom_byte` and
-   the NSF path stay unchanged. Get the PRG decoding from `host/cartsim.h`: move the shared logic into a core
-   file that both the player and cartsim use, so the dumper tests and the player can't drift apart. MMC1:
-   shift register, bit-7 reset, ignore the second of two consecutive-cycle writes, modes 0-3, SUROM outer
-   bank via CHR0 bit 4. UxROM: a 16 KiB bank at $8000 with the last bank fixed, and the CPU value wins (no
-   bus-conflict AND). MMC3: $8000/$8001 R6/R7, PRG mode bit 6, second-last bank fixed, IRQ and $A001
-   ignored. Start state: MMC1 mode 3 with the last bank at $C000, UxROM bank 0, MMC3 R6=0 R7=1 mode 0.
-2. **Let `nsf_open_cart` take a mapper and any power-of-two PRG size up to 512 KiB.** Keep the current
-   signature working for mapper 0, so the existing tests and the `demo_nrom` hash stay byte-identical. That
-   gives a regression check for free.
-3. **Add an optional bank field to carts.json and apply it before INIT and before every PLAY.** For example,
-   `"init_bank"`/`"play_bank"` gives the value that the cart's own NMI writes to the mapper before
-   `JSR play`. The `discovered_with` note should record that write. Default: no write, which works when the
-   driver is in the fixed bank (common on UxROM and MMC1). Bump `"schema"` only if the loader rejects unknown
-   keys. Update DISCOVERY.md so REA loads the **fixed** bank at $C000 (or $E000 on MMC3) and records the bank
-   write found in the NMI handler.
-4. **Prove it with original banked test ROMs, not commercial dumps.** Extend `tools/make_demo_rom.py` to
-   build an MMC1, a UxROM and an MMC3 demo. Put the driver code in the fixed bank and the note and song data
-   in a **switchable** bank, so playback only makes sound if bank switching works, and put a decoy bank
-   holding different data. Add an MMC1 reset done with `INC` on a ROM $FF byte to cover the RMW quirk. Tests:
-   each ROM renders non-silent, the output hash is fixed, and it **differs** from the output when banking is
-   turned off. The full round trip (cartsim dump → CRC → carts.json → play) runs in `test_e2e.py`. Use the
-   `model-based-state-testing` skill for a Hypothesis test that compares random mapper-register write
-   sequences against `cartsim.h`'s address decoding.
-5. **Don't do the firmware part now.** `main.c` still needs a mapper-aware dump into PSRAM
-   (`heap_caps_malloc(…, MALLOC_CAP_SPIRAM)`, replacing `PRG_MAX 0x8000` and the hard-coded mapper 0). The
-   2026-12-11 check-in blocks new firmware work until #12 passes on a real board, and the original check-in
-   said "Add MMC1/UxROM only after [an NROM cart plays]". Do the core, host and tests now, and write down the
-   firmware diff as a follow-up for after bring-up. Don't add the CHR side, the PPU, MMC3 IRQ timing,
-   expansion audio or other mappers: they don't affect sound.
+1. **Extract the state machine into `core/src/jukebox.c` as pure logic (allowed).** State: `INSERT_CART`, `DUMPING`,
+   `UNKNOWN_WAIT_REMOVE`, `PLAYING`, `PAUSED`, `ERROR_WAIT_REMOVE`; track index; samples in track. Events: `CART_IN`,
+   `CART_OUT`, `DUMP_DONE(n, crc)`, `BTN_PREV/PLAY/NEXT`, `RENDER_CHUNK(silent_secs)`, `TRACK_INIT_RESULT(ok)`. It
+   takes its own small cart descriptor (`track_count`, `max_seconds`, `tracks`) so it doesn't include
+   `firmware/src/cartdb.h`, which keeps `test_c05_firmware_cart_table_is_mapper0_only` and the committed
+   `cartdb_gen.c` unchanged. It calls nothing; it returns *actions* (`START_TRACK i`, `STOP`, `BEEP_UNKNOWN`,
+   `BEEP_ERROR`), so the host tests and, later, the firmware can carry them out. Add it to `nesjb_core`.
+   Fix bugs 1, 3, 4 and 5 here: skip a track whose init fails (and if every track fails, go to `ERROR_WAIT_REMOVE` with
+   a beep), unpause on NEXT/PREV, and ignore PLAY when nothing is loaded.
+2. **One process per Hypothesis example, not per step.** Add `nesjb_render jukebox-sim <prg> <cart-json-entry>`,
+   which reads one event per line on stdin and prints one JSON line of state per event (`state`, `track`,
+   `paused`, `audio_running`, `actions`). It runs the **real** `nsf_start_song`/`nsf_render` for `START_TRACK` and
+   `RENDER_CHUNK`, so "no stuck audio" is measured on real output (rms of the chunk, `nsf_silence_seconds`), not
+   assumed. In Python, use `st.lists(st.one_of(...events...), max_size=60)`, run the sim once, then check every
+   invariant on every output line. Hypothesis still shrinks the event list. A `RuleBasedStateMachine` that talks
+   to a persistent subprocess over a pipe is optional. Use it only if the list version misses ordering bugs. No
+   ctypes DLL.
+3. **Invariants, checked after every step:**
+   - `0 <= track < track_count` whenever a cart is loaded;
+   - cart known, not paused, state `PLAYING` → the next render chunks are not silent for more than `3 s + 5 s`
+     guard before an advance happens (no stuck audio), *and* a failed init is never the end state;
+   - `CART_OUT` from any state → `INSERT_CART` within one step (after a STOP action if audio was running);
+     `CART_IN` with an unknown or short CRC → `UNKNOWN_WAIT_REMOVE` + beep, then `CART_OUT` → `INSERT_CART`;
+   - no `START_TRACK` and no render between a `CART_OUT` and the next `DUMP_DONE` (the buffer-ownership rule from bug 6);
+   - the reference model's expected track after any NEXT/PREV/auto-advance sequence equals the C module's
+     (Python keeps a tiny model: `track = (track ± 1) % n`, skipping failed tracks).
+4. **A dumper model with pulls (allowed, real code).** Add a cart-pull mode to `host/cartsim.h`: after K bus reads
+   (Hypothesis chooses K, mapper 0/1/2/3/4/7…, and open-bus mode random/$FF/last-byte), reads return garbage. Drive it
+   from a `test_core.c` loop or a `nesjb_render dump-sim --pull-after K --open-bus MODE`. Invariants:
+   `cart_dump_prg` terminates within a bounded number of reads, `n <= out_cap`, no write past `out_cap`, and the
+   resulting CRC never matches a `carts.json` entry unless K is at least the full dump length.
+5. **Harden `tools/gen_cartdb.py` (allowed) and test it with Hypothesis.** Reject track 255 (or set the player's
+   `total_songs` to 256; pick one and say which in the SPEC). Bound `max_seconds` to `1..65535`, and plan for a
+   minimum of something like 10 s so a bad entry can't machine-gun tracks. `@given(entry=st.fixed_dictionaries(...))`:
+   every entry the tool accepts must open and play track 0 in `nesjb_render cart` without `init failed`.
+6. **Prove the tests catch bugs, then keep CI fast.** Following tear's `--plant-bug` idea: in TESTS.md, record that
+   each invariant fails on a planted mutant (drop the modulo, keep `paused` across NEXT, stop on a failed init,
+   skip STOP on `CART_OUT`, dump past `out_cap`) and that Hypothesis shrinks it to 5 steps or fewer. Profiles in
+   `tests/conftest.py`: `default` with `max_examples=200, stateful_step_count=50, deadline=None, derandomize=True`
+   (deterministic gate; the pytest gate takes 6.8 s today, so keep it under +20 s) and `deep` with
+   `max_examples=5000` via `--hypothesis-profile deep` for the "thousands of orders" run, done once and reported in
+   TESTS.md. Pin `hypothesis==6.177.1` in `tools/requirements.txt` (not installed yet; run `pip install` first),
+   and add `.hypothesis/` to `.gitignore`.
 
 ## For the plan step
 
-- Files to touch: `core/include/nsf.h`, `core/src/nsf.c`, a new `core/src/mapper.c`/`.h` (shared with
-  `host/cartsim.h`), `host/nesjb_render.c` (pass the iNES mapper to `cart` mode; `prg_of` already parses it),
-  `tools/make_demo_rom.py`, `tests/test_core.c`, `tests/test_e2e.py`, `carts.json`, `docs/DISCOVERY.md`,
-  README status table.
-- Build and test commands (from the check-in): `pwsh -File build.ps1`, then `python -m pytest -q tests`.
-  Run `python -P` for the tools (py65 is in user site-packages).
-- Checked: `cpu6502.c` does **not** do the RMW dummy write. INC/DEC/ASL/LSR/ROL/ROR (lines 234-248) and the
-  illegal RMW ops (287-299) call `WR(ea, new)` once. So `INC $8xxx` on a ROM $FF byte writes only $00 to
-  MMC1 and never resets it, which is the opposite of real hardware. Smallest fix: write the original value
-  first (`WR(ea, old); WR(ea, new)`) in those cases, which is what the real 6502 does, and have MMC1 ignore a
-  write that follows another write in the same instruction (e.g. a flag the CPU sets for the second RMW
-  write). This edits the frozen CPU core, so keep it to those lines and confirm the `demo_nrom` hash stays the
-  same. The demo only uses RMW on zero page, so it should.
-- Open risk: real carts whose sound runs from the MMC3 IRQ instead of NMI won't work under recommendation 1.
-  Note this as unsupported for now and don't build around it.
+- **Don't touch `firmware/`.** The test `test_c05_firmware_cart_table_is_mapper0_only` and the committed
+  `firmware/src/cartdb_gen.c` must stay byte-identical. If the `gen_cartdb.py` validation change alters the
+  generated C for the current `carts.json`, it's wrong; it should only reject more inputs.
+- Keep all current tests and pinned hashes passing: 177 C, 42 pytest, and the `8873f0ed…` pipeline hash.
+- Write SPEC criteria named for the invariants above (`test_c3x_*`) so TESTS.md can map them one to one.
+- Pick and state the PAUSE-on-NEXT rule and the track-255 fix direction in SPEC.md; the model needs a definite answer.
+- Add to the README roadmap step 2 firmware list: "firmware calls `core/src/jukebox.c` instead of its own state
+  in `main.c`/`audio.c` (Volt, after #12)".
+- Sentinel writes the tests; Patch fixes `jukebox.c` and `gen_cartdb.py`. Fixes to firmware wait for the hold to lift.

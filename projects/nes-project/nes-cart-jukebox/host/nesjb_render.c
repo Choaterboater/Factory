@@ -15,13 +15,19 @@
  *   nesjb_render info PRG            print size, CRC32, fingerprint (JSON)
  *   nesjb_render dump-sim ROM.nes OUT.prg
  *       dump a simulated cart through the real dumper code path (JSON result)
+ *   nesjb_render jukebox-sim DBFILE ROM0.nes [ROM1.nes ... ROM7.nes] < events
+ *       run core/src/jukebox.c against pullable simulated carts and the real player;
+ *       one JSON line per event (SPEC.md Part C, E7)
  */
+#include <ctype.h>
 #include <math.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "cartdump.h"
 #include "cartsim.h"
+#include "jukebox.h"
 #include "nsf.h"
 
 #define RATE 44100u
@@ -156,6 +162,425 @@ static int render(nsf_player_t *p, int song, double seconds, const char *out)
     return rc;
 }
 
+/* ---------- `nesjb_render jukebox-sim`: drives core/src/jukebox.c with the real dumper (against a
+ * pullable simulated cart) and the real player, one JSON line per event.
+ * Reuses parse_hex, parse_writes, load_file and prg_of above. SPEC Part C, E7.
+ *
+ *   nesjb_render jukebox-sim DBFILE ROM0.nes [ROM1.nes ... ROM7.nes] < events
+ * DBFILE lines: CRC32HEX PRG_SIZE MAPPER INITHEX PLAYHEX REG MAX_SECONDS TRACKS WRITES
+ * Events:       IN ROM|junk PULL|- FF|RAND|LAST SEED,  OUT,  PREV,  PLAY,  NEXT,  RENDER CHUNKS
+ */
+#define SIM_BUF 0x80000u
+#define SIM_CANARY 64
+#define SIM_MAX_ROMS 8
+#define SIM_MAX_DB 16
+#define SIM_CHUNK 256
+#define SIM_CANARY_BYTE(i) ((uint8_t)(0xA5 ^ (i)))
+
+typedef struct {
+    jb_cart_t c;
+    uint8_t tracks[64];
+    nsf_bank_write_t w[NSF_MAX_BANK_WRITES];
+} sim_entry_t;
+
+enum { EV_IN, EV_OUT, EV_PREV, EV_PLAY, EV_NEXT, EV_RENDER };
+static const char *const k_ev_name[] = {"IN", "OUT", "PREV", "PLAY", "NEXT", "RENDER"};
+static const char *const k_state_name[] = {"INSERT", "PLAYING", "PAUSED", "UNKNOWN", "ERROR"};
+
+typedef struct {
+    int kind;
+    int rom;            /* -1 = junk */
+    uint32_t pull;      /* CARTSIM_NEVER = '-' */
+    int open_bus;
+    uint32_t seed;
+    uint32_t chunks;
+} sim_event_t;
+
+typedef struct {
+    const uint8_t *prg[SIM_MAX_ROMS];
+    size_t len[SIM_MAX_ROMS];
+    int mapper[SIM_MAX_ROMS];
+    int nroms;
+    uint8_t junk[0x8000];
+    uint8_t *buf;                 /* SIM_BUF bytes + SIM_CANARY canary bytes */
+    nsf_player_t *player;
+    int bound;
+    unsigned violations;
+    char actions[2048];
+    size_t alen;
+    const sim_event_t *ev;        /* the IN event whose dump is running */
+    int dumped, pulled;
+    long dump_n;
+    uint32_t dump_crc, dump_reads;
+} sim_t;
+
+static void sim_act(sim_t *s, const char *fmt, ...)
+{
+    char item[64];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(item, sizeof item, fmt, ap);
+    va_end(ap);
+    if (s->alen + strlen(item) + 4 < sizeof s->actions)
+        s->alen += (size_t)snprintf(s->actions + s->alen, sizeof s->actions - s->alen, "%s\"%s\"",
+                                    s->alen ? ", " : "", item);
+}
+
+static void sim_violation(sim_t *s, const char *what)
+{
+    s->violations++;
+    fprintf(stderr, "violation %u: %s\n", s->violations, what);
+}
+
+static void sim_check_canary(sim_t *s)
+{
+    int i, bad = 0;
+    for (i = 0; i < SIM_CANARY; i++) {
+        if (s->buf[SIM_BUF + i] != SIM_CANARY_BYTE(i)) bad = 1;
+        s->buf[SIM_BUF + i] = SIM_CANARY_BYTE(i);
+    }
+    if (bad) sim_violation(s, "canary byte after the dump buffer changed");
+}
+
+static long op_dump(void *ctx, uint32_t *crc_out)
+{
+    sim_t *s = (sim_t *)ctx;
+    const sim_event_t *e = s->ev;
+    cartsim_t cs;
+    cart_bus_t bus;
+    const uint8_t *prg = e->rom < 0 ? s->junk : s->prg[e->rom];
+    size_t len = e->rom < 0 ? sizeof s->junk : s->len[e->rom];
+    int mapper = e->rom < 0 ? 0 : s->mapper[e->rom];
+    long n;
+    sim_act(s, "DUMP");
+    if (s->bound) sim_violation(s, "dump while the player is bound to the dump buffer");
+    cartsim_init(&cs, prg, len, mapper);
+    cartsim_pull(&cs, e->pull, e->open_bus, e->seed);
+    bus = cartsim_bus(&cs);
+    n = cart_dump_prg(&bus, mapper, 0, s->buf, SIM_BUF);
+    sim_check_canary(s);
+    *crc_out = n > 0 ? crc32_buf(s->buf, (size_t)n) : 0;
+    s->dumped = 1;
+    s->dump_n = n;
+    s->dump_crc = *crc_out;
+    s->pulled = cartsim_pulled(&cs);
+    s->dump_reads = cs.reads;
+    return n;
+}
+
+static int op_open(void *ctx, const jb_cart_t *cart, size_t prg_len)
+{
+    sim_t *s = (sim_t *)ctx;
+    nsf_cart_cfg_t cfg;
+    int rc;
+    memset(&cfg, 0, sizeof cfg);
+    cfg.mapper = cart->mapper;
+    cfg.init_addr = cart->init;
+    cfg.play_addr = cart->play;
+    cfg.song_reg = cart->song_reg;
+    cfg.bank_writes = cart->bank_writes;
+    cfg.n_bank_writes = cart->n_bank_writes;
+    rc = nsf_open_cart_ex(s->player, s->buf, prg_len, &cfg, RATE);
+    if (rc == NSF_OK) { s->bound = 1; sim_act(s, "OPEN ok"); }
+    else sim_act(s, "OPEN err %d", rc);
+    return rc;
+}
+
+static int op_start(void *ctx, int song)
+{
+    sim_t *s = (sim_t *)ctx;
+    int rc;
+    if (!s->bound) {
+        sim_violation(s, "start while the player is not bound");
+        rc = NSF_ERR_SONG;
+    } else {
+        rc = nsf_start_song(s->player, song);
+    }
+    if (rc == NSF_OK) sim_act(s, "START %d ok", song);
+    else sim_act(s, "START %d err %d", song, rc);
+    return rc;
+}
+
+static void op_stop(void *ctx)
+{
+    sim_t *s = (sim_t *)ctx;
+    sim_act(s, "STOP");
+    s->bound = 0;
+}
+
+static void op_beep(void *ctx, int kind)
+{
+    sim_act((sim_t *)ctx, kind == JB_BEEP_UNKNOWN ? "BEEP UNKNOWN" : kind == JB_BEEP_ERROR ? "BEEP ERROR" : "BEEP %d",
+            kind);
+}
+
+/* Strict decimal in [lo, hi]. */
+static int parse_dec(const char *s, unsigned long lo, unsigned long hi, unsigned long *out)
+{
+    unsigned long v = 0;
+    if (!*s) return -1;
+    for (; *s; s++) {
+        unsigned long d;
+        if (*s < '0' || *s > '9') return -1;
+        d = (unsigned long)(*s - '0');
+        /* d > hi first: hi - d would wrap when hi < 9 (e.g. a ROM index with few ROMs). */
+        if (d > hi || v > (hi - d) / 10) return -1;
+        v = v * 10 + d;
+    }
+    if (v < lo) return -1;
+    *out = v;
+    return 0;
+}
+
+static int parse_hex_tok(const char *s, int maxdigits, unsigned *out)
+{
+    return parse_hex(&s, maxdigits, "", out) || *s ? -1 : 0;
+}
+
+/* Split on spaces/tabs into at most max tokens; returns the count (max+1 if there are more). */
+static int split(char *line, char **tok, int max)
+{
+    int n = 0;
+    char *p = line;
+    for (;;) {
+        while (*p == ' ' || *p == '\t') p++;
+        if (!*p) return n;
+        if (n == max) return max + 1;
+        tok[n++] = p;
+        while (*p && *p != ' ' && *p != '\t') p++;
+        if (*p) *p++ = 0;
+    }
+}
+
+static void chomp(char *line)
+{
+    size_t n = strlen(line);
+    while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) line[--n] = 0;
+}
+
+static int parse_db_line(char *line, sim_entry_t *e, char *err, size_t errlen)
+{
+    char *tok[9], *p;
+    unsigned crc, init, play;
+    unsigned long size, mapper, maxs, t;
+    int n = split(line, tok, 9), nw;
+    if (n != 9) { snprintf(err, errlen, "want 9 fields, got %s%d", n > 9 ? "more than " : "", n > 9 ? 9 : n); return -1; }
+    if (parse_hex_tok(tok[0], 8, &crc)) { snprintf(err, errlen, "bad CRC32 '%s'", tok[0]); return -1; }
+    if (parse_dec(tok[1], 1, 0xFFFFFFFFul, &size)) { snprintf(err, errlen, "bad PRG_SIZE '%s'", tok[1]); return -1; }
+    if (parse_dec(tok[2], 0, 255, &mapper)) { snprintf(err, errlen, "bad MAPPER '%s'", tok[2]); return -1; }
+    if (parse_hex_tok(tok[3], 4, &init)) { snprintf(err, errlen, "bad INIT '%s'", tok[3]); return -1; }
+    if (parse_hex_tok(tok[4], 4, &play)) { snprintf(err, errlen, "bad PLAY '%s'", tok[4]); return -1; }
+    if (strlen(tok[5]) != 1 || !strchr("AXYaxy", tok[5][0])) { snprintf(err, errlen, "bad REG '%s'", tok[5]); return -1; }
+    if (parse_dec(tok[6], 1, 65535, &maxs)) { snprintf(err, errlen, "bad MAX_SECONDS '%s'", tok[6]); return -1; }
+    memset(e, 0, sizeof *e);
+    p = tok[7];
+    for (;;) {
+        char *comma = strchr(p, ',');
+        if (comma) *comma = 0;
+        if (e->c.track_count == 64 || parse_dec(p, 0, 255, &t)) {
+            snprintf(err, errlen, "bad TRACKS item '%s' (want 1-64 decimals 0-255)", p);
+            return -1;
+        }
+        e->tracks[e->c.track_count++] = (uint8_t)t;
+        if (!comma) break;
+        p = comma + 1;
+    }
+    nw = parse_writes(tok[8], e->w, err, errlen);
+    if (nw < 0) return -1;
+    e->c.crc32 = crc;
+    e->c.prg_size = (uint32_t)size;
+    e->c.mapper = (int)mapper;
+    e->c.init = (uint16_t)init;
+    e->c.play = (uint16_t)play;
+    e->c.song_reg = (uint8_t)(toupper((unsigned char)tok[5][0]) == 'X' ? NSF_SONG_REG_X
+                              : toupper((unsigned char)tok[5][0]) == 'Y' ? NSF_SONG_REG_Y : NSF_SONG_REG_A);
+    e->c.max_seconds = (uint16_t)maxs;
+    e->c.tracks = e->tracks;
+    e->c.bank_writes = e->w;
+    e->c.n_bank_writes = (uint8_t)nw;
+    return 0;
+}
+
+static int parse_event(char *line, int nroms, sim_event_t *e, char *err, size_t errlen)
+{
+    char *tok[5];
+    unsigned long v;
+    int n = split(line, tok, 5), i;
+    memset(e, 0, sizeof *e);
+    if (n == 0) { snprintf(err, errlen, "empty event"); return -1; }
+    for (i = 0; i < 6 && strcmp(tok[0], k_ev_name[i]); i++) {}
+    if (i == 6) { snprintf(err, errlen, "unknown event '%s'", tok[0]); return -1; }
+    e->kind = i;
+    if (i == EV_IN) {
+        if (n != 5) { snprintf(err, errlen, "IN wants ROM PULL OPENBUS SEED"); return -1; }
+        if (!strcmp(tok[1], "junk")) e->rom = -1;
+        else if (parse_dec(tok[1], 0, (unsigned long)nroms - 1, &v)) {
+            snprintf(err, errlen, "bad ROM '%s' (want 0-%d or junk)", tok[1], nroms - 1);
+            return -1;
+        } else e->rom = (int)v;
+        if (!strcmp(tok[2], "-")) e->pull = CARTSIM_NEVER;
+        else if (parse_dec(tok[2], 0, CARTSIM_NEVER - 1, &v)) { snprintf(err, errlen, "bad PULL '%s'", tok[2]); return -1; }
+        else e->pull = (uint32_t)v;
+        if (!strcmp(tok[3], "FF")) e->open_bus = CARTSIM_OB_FF;
+        else if (!strcmp(tok[3], "RAND")) e->open_bus = CARTSIM_OB_RAND;
+        else if (!strcmp(tok[3], "LAST")) e->open_bus = CARTSIM_OB_LAST;
+        else { snprintf(err, errlen, "bad OPENBUS '%s' (FF, RAND or LAST)", tok[3]); return -1; }
+        if (parse_dec(tok[4], 0, 0xFFFFFFFFul, &v)) { snprintf(err, errlen, "bad SEED '%s'", tok[4]); return -1; }
+        e->seed = (uint32_t)v;
+        return 0;
+    }
+    if (i == EV_RENDER) {
+        if (n != 2 || parse_dec(tok[1], 1, 100000, &v)) { snprintf(err, errlen, "RENDER wants CHUNKS 1-100000"); return -1; }
+        e->chunks = (uint32_t)v;
+        return 0;
+    }
+    if (n != 1) { snprintf(err, errlen, "%s takes no arguments", tok[0]); return -1; }
+    return 0;
+}
+
+static void sim_emit(sim_t *s, const jb_t *jb, unsigned step, int kind, int is_auto, uint32_t rendered)
+{
+    int playing = jb->state == JB_PLAYING || jb->state == JB_PAUSED;
+    printf("{\"step\": %u, \"ev\": \"%s\", \"auto\": %s, \"state\": \"%s\", \"track\": %d, \"song\": %d, "
+           "\"tracks\": %d, \"track_samples\": %u, \"silence\": %.3f, \"bound\": %s, \"audio\": %s, "
+           "\"rendered\": %u, \"actions\": [%s], \"violations\": %u",
+           step, k_ev_name[kind], is_auto ? "true" : "false", k_state_name[jb->state], jb->track,
+           playing ? jb->cart->tracks[jb->track] : -1, jb->cart ? jb->cart->track_count : 0,
+           (unsigned)jb->track_samples, s->bound ? (double)nsf_silence_seconds(s->player) : 0.0,
+           s->bound ? "true" : "false", jb_audio_running(jb) ? "true" : "false", (unsigned)rendered, s->actions,
+           s->violations);
+    if (kind == EV_IN) {
+        if (s->dumped)
+            printf(", \"dump\": {\"n\": %ld, \"crc32\": \"%08X\", \"pulled\": %s, \"reads\": %u}", s->dump_n,
+                   s->dump_crc, s->pulled ? "true" : "false", (unsigned)s->dump_reads);
+        else
+            printf(", \"dump\": null");
+    }
+    printf("}\n");
+    s->alen = 0;
+    s->actions[0] = 0;
+}
+
+static int jukebox_sim(int argc, char **argv)
+{
+    static sim_entry_t db[SIM_MAX_DB];
+    static jb_cart_t carts[SIM_MAX_DB];
+    static nsf_player_t player;
+    static sim_t s;
+    static int16_t chunk[SIM_CHUNK];
+    sim_event_t *ev = NULL;
+    size_t nev = 0, cap = 0;
+    unsigned ndb = 0, i, step = 0, lineno = 0;
+    char line[512], err[128];
+    jb_ops_t ops;
+    jb_t jb;
+    FILE *f;
+    int r;
+
+    if (argc < 4 || argc > 3 + SIM_MAX_ROMS) {
+        fprintf(stderr, "usage: nesjb_render jukebox-sim DBFILE ROM0.nes [ROM1.nes ... ROM7.nes] < events\n");
+        return 2;
+    }
+    f = fopen(argv[2], "r");
+    if (!f) { fprintf(stderr, "cannot open %s\n", argv[2]); return 2; }
+    while (fgets(line, sizeof line, f)) {
+        char *p = line;
+        lineno++;
+        chomp(line);
+        while (*p == ' ' || *p == '\t') p++;
+        if (!*p || *p == '#') continue;
+        if (ndb == SIM_MAX_DB) { fprintf(stderr, "%s:%u: more than %d entries\n", argv[2], lineno, SIM_MAX_DB); fclose(f); return 2; }
+        if (parse_db_line(p, &db[ndb], err, sizeof err)) { fprintf(stderr, "%s:%u: %s\n", argv[2], lineno, err); fclose(f); return 2; }
+        carts[ndb] = db[ndb].c;
+        ndb++;
+    }
+    fclose(f);
+
+    memset(&s, 0, sizeof s);
+    s.nroms = argc - 3;
+    for (r = 0; r < s.nroms; r++) {
+        size_t len = 0;
+        uint8_t *file = load_file(argv[3 + r], &len);
+        if (!file) return 2;
+        s.prg[r] = prg_of(file, len, &s.len[r], &s.mapper[r]);
+        if (!s.prg[r]) { fprintf(stderr, "%s: truncated iNES file\n", argv[3 + r]); return 2; }
+        if (!cart_mapper_supported(s.mapper[r])) {
+            fprintf(stderr, "%s: the dumper has no mapper %d\n", argv[3 + r], s.mapper[r]);
+            return 2;
+        }
+    }
+
+    lineno = 0;
+    while (fgets(line, sizeof line, stdin)) {
+        char *p = line;
+        lineno++;
+        chomp(line);
+        while (*p == ' ' || *p == '\t') p++;
+        if (!*p) continue;
+        if (nev == cap) {
+            sim_event_t *grown;
+            cap = cap ? cap * 2 : 64;
+            grown = (sim_event_t *)realloc(ev, cap * sizeof *ev);
+            if (!grown) { free(ev); fprintf(stderr, "out of memory\n"); return 2; }
+            ev = grown;
+        }
+        if (parse_event(p, s.nroms, &ev[nev], err, sizeof err)) {
+            fprintf(stderr, "stdin:%u: %s\n", lineno, err);
+            free(ev);
+            return 2;
+        }
+        nev++;
+    }
+
+    s.buf = (uint8_t *)malloc(SIM_BUF + SIM_CANARY);
+    if (!s.buf) { free(ev); fprintf(stderr, "out of memory\n"); return 2; }
+    memset(s.buf, 0, SIM_BUF);
+    for (r = 0; r < SIM_CANARY; r++) s.buf[SIM_BUF + r] = SIM_CANARY_BYTE(r);
+    s.player = &player;
+    ops.ctx = &s; ops.dump = op_dump; ops.open = op_open; ops.start = op_start; ops.stop = op_stop; ops.beep = op_beep;
+    jb_init(&jb, &ops, carts, ndb, RATE);
+
+    for (i = 0; i < nev; i++) {
+        const sim_event_t *e = &ev[i];
+        uint32_t rendered = 0, c;
+        s.dumped = 0;
+        switch (e->kind) {
+        case EV_IN:
+            if (e->rom < 0) {
+                uint32_t x = e->seed ? e->seed : 1;
+                size_t k;
+                for (k = 0; k < sizeof s.junk; k++) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; s.junk[k] = (uint8_t)x; }
+            }
+            s.ev = e;
+            jb_cart_in(&jb);
+            break;
+        case EV_OUT: jb_cart_out(&jb); break;
+        case EV_PREV: jb_button(&jb, JB_BTN_PREV); break;
+        case EV_PLAY: jb_button(&jb, JB_BTN_PLAY); break;
+        case EV_NEXT: jb_button(&jb, JB_BTN_NEXT); break;
+        default: /* EV_RENDER */
+            for (c = 0; c < e->chunks && jb_audio_running(&jb); c++) {
+                if (!s.bound) { sim_violation(&s, "render while the player is not bound"); break; }
+                nsf_render(s.player, chunk, SIM_CHUNK);
+                rendered += SIM_CHUNK;
+                jb_rendered(&jb, SIM_CHUNK, nsf_silence_seconds(s.player));
+            }
+            break;
+        }
+        sim_check_canary(&s);
+        sim_emit(&s, &jb, step++, e->kind, 0, rendered);
+        if (e->kind == EV_IN && s.dumped && s.pulled) {
+            /* the slot's sense line reports the pull, as cartbus_inserted() would on the board */
+            jb_cart_out(&jb);
+            sim_emit(&s, &jb, step++, EV_OUT, 1, 0);
+        }
+    }
+    fflush(stdout);
+    free(ev);
+    free(s.buf);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     static nsf_player_t player;
@@ -164,8 +589,10 @@ int main(int argc, char **argv)
     const uint8_t *prg;
     int mapper = 0;
 
+    /* before load_file(argv[2]): DBFILE is a text file, not a ROM */
+    if (argc >= 2 && !strcmp(argv[1], "jukebox-sim")) return jukebox_sim(argc, argv);
     if (argc < 3) {
-        fprintf(stderr, "usage: nesjb_render nsf|cart|info|dump-sim ... (see source header)\n");
+        fprintf(stderr, "usage: nesjb_render nsf|cart|info|dump-sim|jukebox-sim ... (see source header)\n");
         return 1;
     }
     file = load_file(argv[2], &len);
