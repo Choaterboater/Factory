@@ -67,6 +67,16 @@ class CollabTest(unittest.TestCase):
         self.assertEqual(len(back), 1)
         self.assertIn("tests written", back[0]["body"])
 
+    def test_pipeline_steps_do_not_delegate(self):
+        from factory import runner
+        eng = FakeEngine(output="@delegate bolt: build tasks 1 and 2")
+        sid = taskq.add(self.conn, "planner: a thing", "plan it", agent="atlas", kind="step", role="planner")
+        runner.run_agent(self.conn, agents.find_agent("atlas"), "plan it", task_id=sid, engine=eng)
+        self.assertEqual([t for t in db.list_tasks(self.conn) if t.get("parent_id") == sid], [])
+        prompt = eng.calls[-1]["prompt"]
+        self.assertIn("one step of a build pipeline", prompt)
+        self.assertNotIn("@delegate <agent>", prompt)
+
     def test_message_and_unknown_and_depth(self):
         a = agents.find_agent("forge")
         out = collab.dispatch(self.conn, a, "@message bolt: heads up\n@delegate nobody: x")

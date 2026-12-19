@@ -452,16 +452,12 @@ def set_hold(conn, idea, hold: bool, why="") -> None:
 
 
 def idea_target(idea) -> tuple:
-    """(customer, project) an idea is about: its meta "project", else an existing project its text names
-    in full ("customer/project" or the project's hyphenated folder name). Default: a new internal project."""
+    """(customer, project) an idea is for: its meta "project" (the "[customer/project]" tag or the dashboard's
+    Project choice). Default: a new internal project. Naming a project in the text is not enough, because ideas
+    often mention a project they only reuse."""
     want = str(_meta(idea).get("project") or "").strip().lower()
     if re.fullmatch(PROJECT_REF, want):
         return tuple(want.split("/"))
-    text = idea["text"].lower()
-    for ref in sorted(pipeline.known_projects(), key=len, reverse=True):
-        proj = ref.split("/")[1]
-        if ref in text or ("-" in proj and re.search(rf"(?<![a-z0-9-]){re.escape(proj)}(?![a-z0-9-])", text)):
-            return tuple(ref.split("/"))
     return "internal", None
 
 

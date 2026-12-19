@@ -254,9 +254,18 @@ COLLAB_HOWTO = (
     "These lines are the only way to reach teammates - don't write files for them or try other channels.")
 
 
+STEP_HOWTO = (
+    "# Your place on the line\n"
+    "You are one step of a build pipeline. The other steps (research, plan, build, test, review) run on their "
+    "own, before or after you, in this same folder. Do your step yourself and write down what the next step "
+    "needs. Do not hand work to teammates: `@delegate` lines are ignored here.")
+
+
 def build_prompt(agent: Agent, task: str, context: str = "", roster: list | None = None,
-                 project: str | None = None, inbox: list | None = None, chat: bool = False) -> str:
-    """Persona + top memory + relevant skills + team + task + context, in that order."""
+                 project: str | None = None, inbox: list | None = None, chat: bool = False,
+                 step: bool = False) -> str:
+    """Persona + top memory + relevant skills + team + task + context, in that order.
+    step=True is a pipeline role: no team section, because the pipeline already runs the other roles."""
     parts = [f"You are {agent.name}, the {agent.role} of a software factory of named AI specialists. "
              "You have full access to this machine: run any command, edit any file, install what you need, "
              "use git and gh. Work autonomously to completion; do not ask for permission.",
@@ -276,7 +285,9 @@ def build_prompt(agent: Agent, task: str, context: str = "", roster: list | None
             lines.append("Other skills (read the file when useful):\n"
                          + "\n".join(f"- {s.name}: {s.description} ({s.path})" for s in others))
         parts.append("# Skills\n" + "\n\n".join(lines))
-    if roster:
+    if step:
+        parts.append(STEP_HOWTO)
+    elif roster:
         team = [f"- {a.name} ({a.slug}): {a.role}; {', '.join(a.specialties[:6])}" for a in roster if a.slug != agent.slug]
         parts.append("# Team (hand off work outside your specialties)\n" + "\n".join(team))
         parts.append(COLLAB_HOWTO)
