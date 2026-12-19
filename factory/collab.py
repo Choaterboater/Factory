@@ -220,18 +220,20 @@ def finished(conn, task_id, agent, result, run_id=None):
 
 def recover(conn, max_retries=2) -> dict:
     """A daemon restart kills in-flight engine processes, leaving rows stuck at "running". Close those
-    runs; re-queue plain tasks (up to max_retries times) and fail goals/steps (retry them from the
-    dashboard)."""
+    runs and builds; re-queue tasks and goals (up to max_retries times; a goal's line picks up at its
+    first unfinished step) and fail step tasks (the goal makes new ones)."""
     now = state.now()
     with conn:
         runs = conn.execute("UPDATE runs SET status = 'failed', finished_at = ?, error = CASE WHEN error = '' THEN "
                             "'interrupted: the daemon restarted' ELSE error END WHERE status = 'running'",
                             (now,)).rowcount
+        conn.execute("UPDATE builds SET status = 'error', finished_at = ?, error = 'interrupted: the daemon restarted' "
+                     "WHERE status = 'running'", (now,))
     requeued, failed = [], []
     for t in [dict(r) for r in conn.execute("SELECT * FROM tasks WHERE status = 'running' ORDER BY id")]:
         m = taskq.meta(t)
         tries = int(m.get("recovered") or 0)
-        if m.get("kind") in ("goal", "step") or tries >= max_retries:
+        if m.get("kind") == "step" or tries >= max_retries:
             db.update_task(conn, t["id"], status="failed", meta={**m, "recovered": tries})
             failed.append(t["id"])
         else:
