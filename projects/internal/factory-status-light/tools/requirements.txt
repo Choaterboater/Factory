@@ -1,0 +1,3 @@
+# PC side of the status light: the bridge needs pyserial, its tests need pytest.
+pyserial==3.5
+pytest==9.0.3
