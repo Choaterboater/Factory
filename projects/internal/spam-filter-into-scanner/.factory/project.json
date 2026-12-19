@@ -1,0 +1,26 @@
+{
+  "template": "api-fastapi",
+  "kind": "api",
+  "vars": {
+    "project_name": "spam-filter-into-scanner",
+    "project_title": "spam-filter-into-scanner",
+    "project_module": "spam_filter_into_scanner",
+    "customer": "internal",
+    "description": "**Build the spam filter into the scanner as code.** 'factory scan' and 'factory list' would store a 'spam_score' and the reasons for it: a year at the end of the owner name, a banner-only README, no l",
+    "template": "api-fastapi",
+    "project_path": "projects/internal/spam-filter-into-scanner",
+    "project_glob": "projects/internal/spam-filter-into-scanner/**",
+    "workflow_file": ".github/workflows/internal-spam-filter-into-scanner.yml",
+    "workflow_name": "internal/spam-filter-into-scanner"
+  },
+  "commands": {
+    "install": "python -m pip install -e \".[dev]\"",
+    "build": "python -m ruff check . && python -m compileall -q src",
+    "test": "python -m pytest -q",
+    "run": "python -m uvicorn spam_filter_into_scanner.main:app --reload --port 8000"
+  },
+  "requires": [
+    "python>=3.11"
+  ],
+  "created": "2026-12-19T07:30:05Z"
+}

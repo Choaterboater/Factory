@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spam-filter-into-scanner"
+version = "0.1.0"
+description = "**Build the spam filter into the scanner as code.** 'factory scan' and 'factory list' would store a 'spam_score' and the reasons for it: a year at the end of the owner name, a banner-only README, no l"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx>=0.27",
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spam_filter_into_scanner"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]  # descriptions/placeholders can make lines long
+
+[tool.ruff.lint.isort]
+# tests import the root `factory` package (via tests/conftest.py) and conftest helpers
+known-first-party = ["spam_filter_into_scanner", "factory", "conftest"]
