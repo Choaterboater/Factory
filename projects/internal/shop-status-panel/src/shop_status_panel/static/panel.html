@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0d10">
+<title>Shop status</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+  body {
+    background: #0b0d10; color: #e8eaed;
+    font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  #app {
+    height: 100%; display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
+  }
+  #bar {
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-pack: justify; -webkit-justify-content: space-between; justify-content: space-between;
+    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+    padding: 1vmin 2.5vmin; font-size: 3vmin; color: #8a9099; min-height: 5vmin;
+  }
+  #banner { font-weight: 700; letter-spacing: 0.08em; padding: 0.3vmin 1.5vmin; border-radius: 0.6vmin; }
+  #banner.offline { background: #c62828; color: #fff; }
+  #banner.stale { background: #f2a900; color: #111; }
+  #tiles {
+    -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto;
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-flex-wrap: wrap; flex-wrap: wrap;
+    -webkit-align-content: stretch; align-content: stretch;
+    padding: 0 1vmin 1vmin 1vmin; box-sizing: border-box;
+  }
+  .tile {
+    box-sizing: border-box; border: 1px solid #1c2026; background: #12151a;
+    margin: 0.5vmin; padding: 1.6vmin 2.4vmin; overflow: hidden; position: relative;
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
+  }
+  .label { font-size: 3.2vmin; color: #8a9099; text-transform: uppercase; letter-spacing: 0.06em; }
+  .mark { position: absolute; top: 1.6vmin; right: 2.4vmin; font-size: 2.6vmin; font-weight: 700; color: #f2a900; }
+  .num {
+    font-size: 13vmin; font-weight: 300; line-height: 1.05; margin-top: 0.5vmin;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .unit { font-size: 4.5vmin; color: #8a9099; margin-left: 1vmin; }
+  .detail { font-size: 2.6vmin; color: #8a9099; margin-top: 0.6vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile.is-stale .num { color: #c9b27a; }
+  .tile.is-error .num, .tile.is-off .num { color: #5b616b; }
+  .tile.is-off .num { font-size: 5vmin; font-weight: 400; }
+  #tile-clicks_today .num { font-size: 20vmin; color: #7fd1ae; }
+  #tile-clicks_today.is-error .num, #tile-clicks_today.is-off .num { color: #5b616b; }
+  #tile-clicks_today.is-off .num { font-size: 5vmin; }
+  .rows { list-style: none; margin: 1vmin 0 0 0; padding: 0; font-size: 4.2vmin; }
+  .rows li {
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-pack: justify; -webkit-justify-content: space-between; justify-content: space-between;
+    padding: 0.5vmin 0; border-bottom: 1px solid #1c2026;
+  }
+  .rows .code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 2vmin; }
+  .rows .count { font-variant-numeric: tabular-nums; color: #7fd1ae; }
+  #tile-top_links .num { font-size: 4vmin; line-height: 1; margin-top: 0; }
+
+  @media (orientation: portrait) {
+    .tile { height: 18%; }
+    #tile-clicks_today { width: 98%; height: 27%; }
+    #tile-clicks_total, #tile-open_tasks { width: 48%; }
+    #tile-invoices_today { width: 98%; }
+    #tile-top_links { width: 98%; height: 30%; }
+  }
+  @media (orientation: landscape) {
+    .tile { height: 47%; }
+    #tile-clicks_today { width: 39%; }
+    #tile-clicks_total, #tile-open_tasks { width: 28.5%; }
+    #tile-invoices_today { width: 39%; }
+    #tile-top_links { width: 58%; }
+    .num { font-size: 11vmin; }
+    #tile-clicks_today .num { font-size: 17vmin; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <span id="age">waiting for data</span>
+    <span id="banner"></span>
+  </div>
+  <div id="tiles">
+    <section class="tile is-off" id="tile-clicks_today">
+      <div class="label">Clicks today</div><div class="mark"></div>
+      <div class="num"><span class="val">…</span><span class="unit"></span></div>
+      <div class="detail"></div>
+    </section>
+    <section class="tile is-off" id="tile-clicks_total">
+      <div class="label">Total clicks</div><div class="mark"></div>
+      <div class="num"><span class="val">…</span><span class="unit"></span></div>
+      <div class="detail"></div>
+    </section>
+    <section class="tile is-off" id="tile-open_tasks">
+      <div class="label">Open tasks</div><div class="mark"></div>
+      <div class="num"><span class="val">…</span><span class="unit"></span></div>
+      <div class="detail"></div>
+    </section>
+    <section class="tile is-off" id="tile-invoices_today">
+      <div class="label">Invoices today</div><div class="mark"></div>
+      <div class="num"><span class="val">…</span><span class="unit"></span></div>
+      <div class="detail"></div>
+    </section>
+    <section class="tile is-off" id="tile-top_links">
+      <div class="label">Top links</div><div class="mark"></div>
+      <div class="num"><span class="val"></span><span class="unit"></span></div>
+      <ol class="rows">
+        <li><span class="code"></span><span class="count"></span></li>
+        <li><span class="code"></span><span class="count"></span></li>
+        <li><span class="code"></span><span class="count"></span></li>
+      </ol>
+      <div class="detail"></div>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var DEFAULT_POLL = 30;
+  var BACKOFF = [5, 10, 20, 40, 60];
+  var RELOAD_AFTER_MS = 6 * 60 * 60 * 1000;
+  var TOKEN_KEY = "panelToken";
+
+  var pollSeconds = DEFAULT_POLL;
+  var staleAfter = 120;
+  var failures = 0;
+  var timer = null;
+  var inFlight = false;
+  var lastOkAt = Date.now();
+  var lastAge = "";
+  var anyStale = false;
+  var wakeLock = null;
+
+  function byId(id) { return document.getElementById(id); }
+  function first(parent, cls) { return parent.getElementsByClassName(cls)[0]; }
+
+  function setText(el, text) {
+    if (el && el.textContent !== text) { el.textContent = text; }
+  }
+  function setClass(el, name) {
+    if (el && el.className !== name) { el.className = name; }
+  }
+  function setShown(el, shown) {
+    var want = shown ? "" : "none";
+    if (el && el.style.display !== want) { el.style.display = want; }
+  }
+
+  function readToken() {
+    var token = null;
+    var m = /[?&]token=([^&#]*)/.exec(window.location.search);
+    try {
+      if (m) {
+        token = decodeURIComponent(m[1].replace(/\+/g, " "));
+        window.localStorage.setItem(TOKEN_KEY, token);
+      } else {
+        token = window.localStorage.getItem(TOKEN_KEY);
+      }
+    } catch (e) {
+      if (m) { token = decodeURIComponent(m[1]); }
+    }
+    if (m && window.history && window.history.replaceState) {
+      try { window.history.replaceState(null, "", window.location.pathname); } catch (e2) { /* ignore */ }
+    }
+    return token;
+  }
+  var token = readToken();
+
+  function groupDigits(intText) {
+    var out = "";
+    var i = intText.length;
+    while (i > 3) {
+      out = " " + intText.substring(i - 3, i) + out;
+      i -= 3;
+    }
+    return intText.substring(0, i) + out;
+  }
+
+  function formatNumber(v) {
+    var neg = v < 0;
+    var abs = Math.abs(v);
+    var text;
+    if (Math.floor(abs) === abs) {
+      text = groupDigits(String(abs));
+    } else {
+      var fixed = (Math.round(abs * 100) / 100).toFixed(2);
+      var dot = fixed.indexOf(".");
+      text = groupDigits(fixed.substring(0, dot)) + fixed.substring(dot);
+    }
+    return (neg ? "-" : "") + text;
+  }
+
+  function renderTile(tile) {
+    var el = byId("tile-" + tile.key);
+    if (!el) { return; }
+    var status = tile.status;
+    var cls = "tile";
+    var valueText;
+    var detailText = tile.detail || "";
+    if (status === "not_configured") {
+      cls += " is-off";
+      valueText = "not connected";
+      detailText = "";
+    } else if (status === "error") {
+      cls += " is-error";
+      valueText = "—";
+    } else {
+      if (status === "stale") { cls += " is-stale"; }
+      valueText = tile.value === null ? "" : formatNumber(tile.value);
+    }
+    if (tile.key === "top_links" && status !== "not_configured" && status !== "error") {
+      var rows = el.getElementsByTagName("li");
+      var items = tile.items || [];
+      for (var i = 0; i < rows.length; i++) {
+        var item = items[i];
+        setShown(rows[i], !!item);
+        setText(first(rows[i], "code"), item ? item.label : "");
+        setText(first(rows[i], "count"), item ? formatNumber(item.value) : "");
+      }
+      valueText = items.length ? "" : "no clicks yet";
+    } else if (tile.key === "top_links") {
+      var hide = el.getElementsByTagName("li");
+      for (var j = 0; j < hide.length; j++) { setShown(hide[j], false); }
+    }
+    setClass(el, cls);
+    setText(first(el, "val"), valueText);
+    setText(first(el, "unit"), status === "ok" || status === "stale" ? (tile.unit || "") : "");
+    setText(first(el, "mark"), status === "stale" ? "STALE" : "");
+    setText(first(el, "detail"), detailText);
+    return status === "stale";
+  }
+
+  function render(data) {
+    if (typeof data.poll_seconds === "number" && data.poll_seconds > 0) { pollSeconds = data.poll_seconds; }
+    if (typeof data.stale_after_seconds === "number" && data.stale_after_seconds > 0) {
+      staleAfter = data.stale_after_seconds;
+    }
+    var stale = false;
+    for (var i = 0; i < data.tiles.length; i++) {
+      if (renderTile(data.tiles[i])) { stale = true; }
+    }
+    anyStale = stale;
+    // generated_at is local time as sent by the server; slice it, never trust the phone clock.
+    lastAge = "updated " + String(data.generated_at).substring(11, 16);
+    setText(byId("age"), lastAge);
+    updateBanner();
+  }
+
+  function updateBanner() {
+    var banner = byId("banner");
+    if (Date.now() - lastOkAt > staleAfter * 1000) {
+      setText(banner, "OFFLINE");
+      setClass(banner, "offline");
+    } else if (anyStale) {
+      setText(banner, "STALE");
+      setClass(banner, "stale");
+    } else {
+      setText(banner, "");
+      setClass(banner, "");
+    }
+  }
+
+  function schedule(seconds) {
+    if (timer) { window.clearTimeout(timer); }
+    timer = window.setTimeout(poll, seconds * 1000);
+  }
+
+  function onFailure(status) {
+    failures += 1;
+    var wait = BACKOFF[Math.min(failures - 1, BACKOFF.length - 1)];
+    if (status === 401) { setText(byId("age"), "token needed: open this page once with ?token=..."); }
+    updateBanner();
+    schedule(wait);
+  }
+
+  function poll() {
+    if (inFlight) { return; }
+    inFlight = true;
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "/api/summary", true);
+    xhr.timeout = 20000;
+    if (token) { xhr.setRequestHeader("X-Panel-Token", token); }
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      inFlight = false;
+      if (xhr.status === 200) {
+        var data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
+        if (data && data.tiles) {
+          failures = 0;
+          lastOkAt = Date.now();
+          render(data);
+          schedule(pollSeconds);
+          return;
+        }
+      }
+      onFailure(xhr.status);
+    };
+    try {
+      xhr.send();
+    } catch (e) {
+      inFlight = false;
+      onFailure(0);
+    }
+  }
+
+  function requestWakeLock() {
+    if (!navigator.wakeLock || !navigator.wakeLock.request) { return; }
+    try {
+      var p = navigator.wakeLock.request("screen");
+      if (p && p.then) {
+        p.then(function (lock) { wakeLock = lock; }, function () { wakeLock = null; });
+      }
+    } catch (e) { wakeLock = null; }
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" || document.hidden === false) {
+      requestWakeLock();
+      poll();
+    }
+  }, false);
+  window.addEventListener("online", function () { poll(); }, false);
+
+  window.setInterval(updateBanner, 5000);
+  window.setTimeout(function () { window.location.reload(); }, RELOAD_AFTER_MS);
+
+  requestWakeLock();
+  poll();
+}());
+</script>
+</body>
+</html>
