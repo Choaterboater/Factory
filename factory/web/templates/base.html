@@ -60,6 +60,12 @@
   </div>
 </aside>
 <main>
+{% if gh_auth and not gh_auth.ok %}
+<div class="flash warn" role="status"><b>GitHub is signed out, so builds cannot open pull requests.</b>
+  Run <code>gh auth login</code> in a terminal, or put <code>GH_TOKEN=…</code> in <code>.env</code> in the factory folder and restart the Factory task.
+  Finished builds wait as <span class="badge b-unshipped">unshipped</span> and ship on their own once it works.
+  {% if gh_auth.detail %}<span class="muted small">gh says: {{ gh_auth.detail }}</span>{% endif %}</div>
+{% endif %}
 {% block body %}{% endblock %}
 </main>
 </div>

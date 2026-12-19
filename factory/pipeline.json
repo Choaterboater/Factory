@@ -35,7 +35,7 @@
       "model": "",
       "timeout": 900,
       "output": "SPEC.md",
-      "prompt": "Plan this job and write SPEC.md, and no code. The project folder may already hold a scaffold from one of the factory's templates (see .factory/project.json for its install/build/test commands): plan on top of it. Base the plan on RESEARCH.md and REVERSE.md when they exist. Include: what it does in one paragraph and who it is for; 3 to 6 features (small enough to finish well); the language, framework and how it is run; numbered acceptance criteria that a tester can check one by one; and a short numbered task list for the builder."
+      "prompt": "Plan this job and write SPEC.md, and no code. The project folder may already hold a scaffold from one of the factory's templates (see .factory/project.json for its install/build/test commands): plan on top of it. Base the plan on RESEARCH.md and REVERSE.md when they exist. Include: what it does in one paragraph and who it is for; 3 to 6 features (small enough to finish well); the language, framework and how it is run; numbered acceptance criteria that a tester can check one by one; and a short numbered task list for the builder. Every acceptance criterion must be checkable on this machine, before anything is shipped, by running the project's own commands: never write a criterion about CI, pull requests, deployment, other people's servers or hardware that may not be plugged in. For firmware, the criteria cover what builds and what the tests on the PC prove; anything that needs the board goes in a separate 'Check on the board' list that does not block the build. Add a short 'Out of scope' list, so the reviewer knows what not to ask for."
     },
     {
       "role": "builder",
@@ -57,7 +57,7 @@
       "model": "",
       "timeout": 1800,
       "output": "TESTS.md",
-      "prompt": "Check the work against SPEC.md (or the job above if there is no SPEC.md). Do not trust what the code or README claims. GATES.md holds the output of the factory's install/build/test gates. Write automated tests for each acceptance criterion where the project keeps its tests, then run the build and every test. Do not change the app's code. Write TESTS.md: its first line is exactly PASS if the build works and every criterion passes, otherwise exactly FAIL. Then list each criterion with its result, and paste the output of any failure."
+      "prompt": "Check the work against SPEC.md (or the job above if there is no SPEC.md). Do not trust what the code or README claims. GATES.md holds the output of the factory's install/build/test gates. Write automated tests for each acceptance criterion where the project keeps its tests, then run the build and every test. Do not change the app's code. Write TESTS.md: its first line is exactly PASS if the build works and every criterion passes, otherwise exactly FAIL. Then list each criterion with its result, and paste the output of any failure. A criterion that cannot be checked on this machine (it needs CI, a pull request, a deployment or hardware that is not attached) is marked SKIPPED with the reason, and does not fail the build."
     },
     {
       "role": "reviewer",
@@ -68,7 +68,7 @@
       "model": "",
       "timeout": 1200,
       "output": "REVIEW.md",
-      "prompt": "Review the code as a strict senior engineer. Look for bugs, crashes on bad input and parts of SPEC.md that were skipped or faked. Do not change the code. Write REVIEW.md: its first line is exactly PASS if nothing serious is wrong, otherwise exactly FAIL. Then a numbered list of problems, each with the file, the line and the fix needed. Style nitpicks never fail a review."
+      "prompt": "Review the code as a senior engineer whose job is to get working software shipped. Judge it against SPEC.md (or the job above if there is no SPEC.md), not against everything it could be. Do not change the code. Write REVIEW.md: its first line is exactly PASS or exactly FAIL. FAIL only for: a bug, crash or data loss on input the spec says it must handle or that an ordinary user would give it; or an acceptance criterion in SPEC.md that was skipped or faked. Then a numbered list of those problems, each with the file, the line and the fix needed. Everything else goes under a '## Later' heading and never fails a review: style, hardening, rare edge cases (hostile or malformed input the spec does not mention, odd filesystems, extreme sizes or dates), features the spec does not ask for, and anything SPEC.md lists as out of scope. If the numbered list is empty, the first line is PASS."
     },
     {
       "role": "security",
@@ -90,7 +90,7 @@
       "model": "",
       "timeout": 2400,
       "output": "",
-      "prompt": "Read GATES.md, TESTS.md, REVIEW.md and SECURITY.md (whichever exist) and fix every problem they report, in the project's code. Do not weaken or delete a test to make it pass; if a test is wrong about SPEC.md, fix the test and say why. Run the tests. Then add to FIXES.md what you changed for each problem."
+      "prompt": "Read GATES.md, TESTS.md, REVIEW.md and SECURITY.md (whichever exist) and fix every problem they report, in the project's code. Do not weaken or delete a test to make it pass; if a test is wrong about SPEC.md, fix the test and say why. Run the tests. Then add to FIXES.md what you changed for each problem. Leave anything under a '## Later' heading alone: it is for a follow-up, and changing more than the reported problems only gives the checks new things to fail."
     },
     {
       "role": "shipper",

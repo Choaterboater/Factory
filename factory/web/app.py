@@ -153,6 +153,7 @@ def page(request, name, **ctx):
     with _conn() as conn:
         ctx.setdefault("paused", state.paused(conn))
         ctx.setdefault("heartbeat", state.get(conn, "daemon:heartbeat"))
+        ctx.setdefault("gh_auth", state.get(conn, "github:auth"))
     ctx["request"] = request
     ctx["nav"] = name.split(".")[0]
     return templates_env.TemplateResponse(request, name, ctx)
@@ -532,6 +533,24 @@ def create_app() -> FastAPI:
             if not b:
                 raise KeyError(f"build #{bid}")
             return page(request, "build.html", b=b, events=state.events(conn, task_id=b.get("task_id"), limit=200))
+
+    @app.post("/builds/{bid}/{action}")
+    def build_action(request: Request, bid: int, action: str):
+        """ship: open the pull request for a finished build. retry: put a failed build back on the line."""
+        with _conn() as conn:
+            if not state.get_build(conn, bid):
+                raise KeyError(f"build #{bid}")
+            try:
+                if action == "ship":
+                    pipeline.reship(conn, bid)
+                elif action == "retry":
+                    pipeline.retry(conn, bid)
+                    collab.wake(conn)
+                else:
+                    raise HTTPException(404)
+            except pipeline.PipelineError as ex:
+                raise ValueError(str(ex))
+        return RedirectResponse(f"/builds/{bid}", status_code=303)
 
     # --- log stream ----------------------------------------------------------------------------
 

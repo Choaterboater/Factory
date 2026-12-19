@@ -29,6 +29,14 @@ def run(args, cwd=None, timeout=600):
     return p.returncode == 0, (p.stdout + p.stderr).strip()
 
 
+def auth_status(exec=run) -> dict:
+    """Can this process open pull requests? {ok, detail}. gh reads GH_TOKEN, then its saved login."""
+    ok, msg = exec(["gh", "auth", "status"], None, 30)
+    lines = [ln.strip() for ln in (msg or "").splitlines() if ln.strip()]
+    bad = next((ln for ln in lines if "invalid" in ln.lower() or "not logged" in ln.lower() or "error" in ln.lower()), "")
+    return {"ok": bool(ok), "detail": "" if ok else (bad or (lines[0] if lines else "gh is not signed in"))[:300]}
+
+
 # --- worktrees ----------------------------------------------------------------------------------
 
 def repo_root() -> Path | None:

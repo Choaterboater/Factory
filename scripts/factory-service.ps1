@@ -11,6 +11,15 @@ $ErrorActionPreference = 'Stop'
 $env:FACTORY_HOME = $Root
 $env:PYTHONIOENCODING = 'utf-8'
 $env:PYTHONUNBUFFERED = '1'
+# Secrets the agents need (GH_TOKEN for pull requests, API keys): KEY=VALUE lines in <Root>\.env, never in git.
+$envFile = Join-Path $Root '.env'
+if (Test-Path $envFile) {
+    foreach ($line in Get-Content $envFile) {
+        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') {
+            Set-Item -Path "env:$($Matches[1])" -Value $Matches[2].Trim('"', "'")
+        }
+    }
+}
 $factory = Join-Path $Root '.venv\Scripts\factory.exe'
 $logs = Join-Path $Root 'logs'
 New-Item -ItemType Directory -Force -Path $logs | Out-Null

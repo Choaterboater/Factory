@@ -14,14 +14,18 @@ from factory.engines import FakeEngine
 
 
 class FakeGit:
-    """Stands in for git/gh: records every command; gh pr create answers with a PR URL."""
+    """Stands in for git/gh: records every command; gh pr create answers with a PR URL. Commands that
+    start with one of `fail` are refused the way a signed-out gh refuses them."""
 
-    def __init__(self):
+    def __init__(self, fail=()):
         self.calls = []
+        self.fail = [list(f) for f in fail]
 
     def __call__(self, args, cwd=None, timeout=None):
         args = [str(a) for a in args]
         self.calls.append(args)
+        if any(args[:len(f)] == f for f in self.fail):
+            return False, "HTTP 401: Bad credentials\nThe token in keyring is invalid."
         if args[:3] == ["gh", "pr", "create"]:
             return True, "https://github.com/Choaterboater/Factory/pull/4242\n"
         return True, ""
@@ -77,8 +81,12 @@ class PipelineTest(unittest.TestCase):
         return 0, f"ran {cmd}"
 
     def run_goal(self, gid, reply, **kw):
-        return pipeline.run_job(self.conn, gid, engine=FakeEngine(reply=reply), exec=self.git, gate_runner=self.gate,
+        self.engine = FakeEngine(reply=reply)
+        return pipeline.run_job(self.conn, gid, engine=self.engine, exec=self.git, gate_runner=self.gate,
                                 roster=self.roster, repo=self.home, research_get=lambda *a, **k: {}, **kw)
+
+    def prompts(self, marker):
+        return [c["prompt"] for c in self.engine.calls if marker in c["prompt"]]
 
     def test_customer_request_to_pull_request(self):
         crm.add_customer(self.conn, "Acme Corp", slug="acme", status="active")
@@ -139,15 +147,92 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual({a["agent"] for a in build["attempts"] if a["role"] == "fixer"}, {"patch"})
         self.assertEqual([a["verdict"] for a in build["attempts"] if a["role"] == "reviewer"], ["FAIL", "PASS"])
         self.assertEqual(build["customer"], "internal")
+        first, second = self.prompts("Write REVIEW.md")
+        self.assertNotIn("re-check", first)  # a first look hunts freely
+        self.assertIn("This is a re-check", second)  # the second look only checks its own earlier findings
+        self.assertIn("weather.py:1 no input check", second)
+        self.assertFalse(any("re-check" in p for p in self.prompts("Write TESTS.md")))  # the tester re-runs it all
 
-    def test_gives_up_after_rounds(self):
+    def test_review_only_failures_ship_with_notes(self):
         cfg = pipeline.load()
         cfg["rounds"] = 1
-        gid = taskq.add_goal(self.conn, "cli tool that counts words")
+        crm.add_customer(self.conn, "Acme Corp", slug="acme", status="active")
+        req = crm.add_request(self.conn, "acme", "cli tool that counts words")
+        gid = daemon.intake(self.conn)[0]
         build = self.run_goal(gid, worker(review_fails=9), cfg=cfg)
+        self.assertEqual(build["status"], "pass-with-notes", build.get("error"))
+        self.assertEqual(db.get_task(self.conn, gid)["status"], "done")
+        self.assertEqual(crm.get_request(self.conn, req["id"])["status"], "delivered")
+        self.assertTrue(build["pr_url"])
+        pr = json.loads((Path(build["dir"]) / ".factory" / "pr.json").read_text(encoding="utf-8"))
+        self.assertEqual(pr["result"], "pass-with-notes")
+        self.assertIn("Open review items", pr["body"])
+        self.assertIn("weather.py:1 no input check", pr["body"])
+
+    def test_failing_tests_do_not_ship_and_retry_resumes(self):
+        cfg = pipeline.load()
+        cfg["rounds"] = 1
+        good, tests_pass = worker(), {"ok": False}
+
+        def reply(prompt, cwd):
+            out = good(prompt, cwd)
+            if "Write TESTS.md" in prompt and not tests_pass["ok"]:
+                (Path(cwd) / "TESTS.md").write_text("FAIL\n\n1. get_weather crashes\n", encoding="utf-8")
+            return out
+
+        gid = taskq.add_goal(self.conn, "cli tool that counts words")
+        build = self.run_goal(gid, reply, cfg=cfg)
         self.assertEqual(build["status"], "fail")
+        self.assertIn("tester", build["error"])
         self.assertEqual(db.get_task(self.conn, gid)["status"], "failed")
         self.assertFalse(self.git.ran("gh", "pr", "create"))
+        with self.assertRaises(pipeline.PipelineError):
+            pipeline.reship(self.conn, build["id"])  # a failed build is retried, not shipped
+
+        self.assertEqual(pipeline.retry(self.conn, build["id"]), gid)
+        self.assertEqual(db.get_task(self.conn, gid)["status"], "queued")
+        with self.assertRaises(pipeline.PipelineError):
+            pipeline.retry(self.conn, build["id"])  # already queued
+        tests_pass["ok"] = True
+        again = self.run_goal(gid, reply, cfg=cfg)
+        self.assertEqual(again["status"], "pass", again.get("error"))
+        self.assertNotEqual(again["id"], build["id"])
+        roles = [a["role"] for a in again["attempts"]]
+        self.assertNotIn("planner", roles)  # finished steps are not repeated
+        self.assertNotIn("builder", roles)
+        self.assertIn("This is a re-check", self.prompts("Write REVIEW.md")[0])  # round 0 of a retry is a re-check
+        with self.assertRaises(pipeline.PipelineError):
+            pipeline.retry(self.conn, again["id"])  # nothing to retry on a passed build
+
+    def test_signed_out_github_leaves_the_build_unshipped_until_reship(self):
+        crm.add_customer(self.conn, "Acme Corp", slug="acme", status="active")
+        req = crm.add_request(self.conn, "acme", "MCP server that returns the weather")
+        gid = daemon.intake(self.conn)[0]
+        self.git = FakeGit(fail=[("gh", "pr", "create")])
+        build = self.run_goal(gid, worker())
+        self.assertEqual(build["status"], "unshipped")
+        self.assertIn("pr create failed", build["error"])
+        self.assertFalse(build["pr_url"])
+        self.assertEqual(db.get_task(self.conn, gid)["status"], "done")  # the work is done; no agent runs again
+        self.assertNotEqual(crm.get_request(self.conn, req["id"])["status"], "delivered")
+
+        still = pipeline.reship(self.conn, build["id"], exec=self.git)
+        self.assertEqual(still["status"], "unshipped")
+        runs = self.conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
+        shipped = pipeline.reship(self.conn, build["id"], exec=FakeGit())
+        self.assertEqual(shipped["status"], "pass")
+        self.assertEqual(shipped["pr_url"], "https://github.com/Choaterboater/Factory/pull/4242")
+        self.assertFalse(shipped["error"])
+        self.assertEqual(crm.get_request(self.conn, req["id"])["status"], "delivered")
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0], runs)
+        self.assertEqual(pipeline.reship(self.conn, build["id"], exec=FakeGit(fail=[("gh",)]))["status"], "pass")
+
+    def test_github_auth_status(self):
+        from factory import github
+        self.assertEqual(github.auth_status(FakeGit()), {"ok": True, "detail": ""})
+        bad = github.auth_status(FakeGit(fail=[("gh", "auth", "status")]))
+        self.assertFalse(bad["ok"])
+        self.assertIn("invalid", bad["detail"])
 
     def test_guess_kind_and_slug(self):
         self.assertEqual(pipeline.guess_kind("MCP server that returns the weather"), "mcp-python")
@@ -217,6 +302,20 @@ class DaemonTest(unittest.TestCase):
         events = [r[0] for r in self.conn.execute("SELECT message FROM events WHERE kind = 'daemon'")]
         self.assertTrue(any(e.startswith("Daemon started") for e in events))
         self.assertIn("Daemon stopped", events)
+        self.assertTrue(state.get(self.conn, "github:auth")["ok"])
+
+    def test_unshipped_builds_ship_when_github_comes_back(self):
+        gid = taskq.add_goal(self.conn, "MCP server that returns the weather")
+        self.d.job_opts["exec"] = FakeGit(fail=[("gh",)])
+        self.assertFalse(self.d.check_github()["ok"])
+        self.d.tick(now=dt.datetime(2026, 1, 5, 9, 1))
+        build = state.list_builds(self.conn)[0]
+        self.assertEqual((build["task_id"], build["status"]), (gid, "unshipped"))
+        self.d.job_opts["exec"] = self.git
+        self.assertTrue(self.d.check_github()["ok"])
+        build = state.get_build(self.conn, build["id"])
+        self.assertEqual(build["status"], "pass")
+        self.assertTrue(build["pr_url"])
 
     def test_pause_stops_dispatch(self):
         tid = taskq.add(self.conn, "say hi", "say hi", agent="scout")

@@ -133,10 +133,23 @@ git worktree under `$FACTORY_HOME/worktrees/<customer>-<project>`:
 4. The specialist builder (Forge, Bolt, Relay or Shell) builds it.
 5. The **gates** run the template's install/build/test commands and write GATES.md.
 6. The tester and reviewer (Sentinel) write PASS/FAIL. On FAIL, Patch fixes and they check again, up
-   to `rounds` times.
+   to `rounds` times. A second look only re-checks the earlier findings; new nice-to-haves go under
+   `## Later` and do not fail the build.
 7. The shipper (Herald) polishes the README. The factory then commits, pushes and opens a PR into this
    repo with auto-merge.
 8. Ledger marks the CRM request `delivered`, logs each agent's time and notes the PR.
+
+How a build ends:
+
+- `pass`: every check passed and the PR is open.
+- `pass-with-notes`: gates and tests passed but the reviewer still had items after the last fix round.
+  It ships, with the open items listed in the PR.
+- `unshipped`: built, but the push or the PR failed (usually GitHub is signed out). Nothing is rebuilt:
+  `factory ship <build>` or **Open pull request** on the build page sends it, and the daemon sends it
+  on its own once `gh` is signed in again.
+- `fail` / `error`: `factory retry <build>` or **Retry build** queues it again. Finished steps are kept.
+
+The service reads `KEY=VALUE` lines from `$FACTORY_HOME\.env` (for example `GH_TOKEN=...`) when it starts.
 
 Rate limits and budgets:
 
@@ -147,6 +160,8 @@ Rate limits and budgets:
 
     factory goal "Landing page for Acme's spring sale" --customer acme
     factory task "Write a backup script for D:\work" --agent shell --priority 5 [--after 12]
+    factory ship 12               # open the PR for a build that could not ship
+    factory retry 12              # queue a failed build again
     factory tasks                 # the queue
     factory status                # agents, queue, pause, usage
     factory ideas                 # what Scout found
