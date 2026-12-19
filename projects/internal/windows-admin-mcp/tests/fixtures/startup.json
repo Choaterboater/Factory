@@ -1,0 +1,53 @@
+{
+ "status": "ok",
+ "skipped_sources": [
+  "HKLM_Run32"
+ ],
+ "items": [
+  {
+   "id": "HKCU_Run:Zeta",
+   "source": "HKCU_Run",
+   "name": "Zeta",
+   "command": "zeta.exe",
+   "enabled": false,
+   "can_toggle": true,
+   "approved": "03"
+  },
+  {
+   "id": "HKCU_Run:alpha",
+   "source": "HKCU_Run",
+   "name": "alpha",
+   "command": "alpha.exe",
+   "enabled": true,
+   "can_toggle": true,
+   "approved": "02"
+  },
+  {
+   "id": "HKLM_Run:Beta",
+   "source": "HKLM_Run",
+   "name": "Beta",
+   "command": "beta.exe /b",
+   "enabled": true,
+   "can_toggle": true,
+   "approved": "06"
+  },
+  {
+   "id": "Startup_User:Notes.lnk",
+   "source": "Startup_User",
+   "name": "Notes.lnk",
+   "command": "C:\\Users\\u\\Startup\\Notes.lnk",
+   "enabled": true,
+   "can_toggle": true,
+   "approved": null
+  },
+  {
+   "id": "HKCU_RunOnce:Setup",
+   "source": "HKCU_RunOnce",
+   "name": "Setup",
+   "command": "setup.exe /once",
+   "enabled": true,
+   "can_toggle": false,
+   "approved": null
+  }
+ ]
+}

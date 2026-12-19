@@ -1,0 +1,59 @@
+{
+ "status": "ok",
+ "items": [
+  {
+   "name": "Spooler",
+   "display_name": "Print Spooler",
+   "state": "running",
+   "start_type": "automatic",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\Spooler.exe",
+   "description": "Print Spooler service."
+  },
+  {
+   "name": "wuauserv",
+   "display_name": "Windows Update",
+   "state": "stopped",
+   "start_type": "manual",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\wuauserv.exe",
+   "description": "Windows Update service."
+  },
+  {
+   "name": "BITS",
+   "display_name": "Background Intelligent Transfer Service",
+   "state": "stopped",
+   "start_type": "automatic",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\BITS.exe",
+   "description": "Background Intelligent Transfer Service service."
+  },
+  {
+   "name": "gupdate",
+   "display_name": "Google Update Service",
+   "state": "stopped",
+   "start_type": "automatic",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\gupdate.exe",
+   "description": "Google Update Service service."
+  },
+  {
+   "name": "Fax",
+   "display_name": "Fax",
+   "state": "stopped",
+   "start_type": "disabled",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\Fax.exe",
+   "description": "Fax service."
+  },
+  {
+   "name": "Dhcp",
+   "display_name": "DHCP Client",
+   "state": "running",
+   "start_type": "automatic",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\Dhcp.exe",
+   "description": "DHCP Client service."
+  }
+ ]
+}

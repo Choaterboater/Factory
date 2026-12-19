@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "windows-admin-mcp"
+version = "0.1.0"
+description = "Windows admin MCP server: safe, typed read access to disk usage, services, event logs, startup items and installed updates, with allow-listed write actions."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2.3,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "hypothesis>=6.100",
+]
+
+[project.scripts]
+windows-admin-mcp = "windows_admin_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/windows_admin_mcp"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"scripts/ps" = "windows_admin_mcp/ps"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]  # descriptions/placeholders can make lines long

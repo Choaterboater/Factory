@@ -1,0 +1,26 @@
+{
+  "template": "mcp-python",
+  "kind": "mcp",
+  "vars": {
+    "project_name": "windows-admin-mcp",
+    "project_title": "windows-admin-mcp",
+    "project_module": "windows_admin_mcp",
+    "customer": "internal",
+    "description": "**Windows admin MCP server.** Lets an AI assistant safely read disk usage (reusing our 'projects/internal/disk-report'), services, event logs, startup items and installed updates on a customer's PC, w",
+    "template": "mcp-python",
+    "project_path": "projects/internal/windows-admin-mcp",
+    "project_glob": "projects/internal/windows-admin-mcp/**",
+    "workflow_file": ".github/workflows/internal-windows-admin-mcp.yml",
+    "workflow_name": "internal/windows-admin-mcp"
+  },
+  "commands": {
+    "install": "python -m pip install -e \".[dev]\"",
+    "build": "python -m ruff check . && python -m compileall -q src",
+    "test": "python -m pytest -q",
+    "run": "windows-admin-mcp"
+  },
+  "requires": [
+    "python>=3.11"
+  ],
+  "created": "2026-12-19T05:00:05Z"
+}

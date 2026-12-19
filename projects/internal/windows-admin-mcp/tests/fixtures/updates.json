@@ -1,0 +1,59 @@
+{
+ "status": "ok",
+ "items": [
+  {
+   "date": "2026-12-10T08:00:00",
+   "title": "Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.467.63.0)",
+   "operation": "install",
+   "result": "succeeded",
+   "hresult": 0,
+   "update_id": "0a598394-128b-4bbd-aa10-b36cd252510a",
+   "client_application_id": "MoUpdateOrchestrator"
+  },
+  {
+   "date": "2026-12-12T09:30:00",
+   "title": "2026-12 Cumulative Update for Windows 11 (KB5050001)",
+   "operation": "install",
+   "result": "failed",
+   "hresult": -2145124329,
+   "update_id": "0a598394-128b-4bbd-aa10-b36cd252510a",
+   "client_application_id": "MoUpdateOrchestrator"
+  },
+  {
+   "date": "2026-12-01T07:00:00",
+   "title": "9NRZT3Q9R3DL-Microsoft.WindowsAppRuntime.2",
+   "operation": "install",
+   "result": "aborted",
+   "hresult": -2147467260,
+   "update_id": "0a598394-128b-4bbd-aa10-b36cd252510a",
+   "client_application_id": "MoUpdateOrchestrator"
+  },
+  {
+   "date": "2026-12-15T11:00:00",
+   "title": "Intel - Display - 31.0.101.5000",
+   "operation": "install",
+   "result": "succeeded_with_errors",
+   "hresult": 0,
+   "update_id": "0a598394-128b-4bbd-aa10-b36cd252510a",
+   "client_application_id": "MoUpdateOrchestrator"
+  },
+  {
+   "date": "2026-12-14T10:00:00",
+   "title": "2026-12 .NET Framework Update (KB5050002)",
+   "operation": "uninstall",
+   "result": "failed",
+   "hresult": -2145124330,
+   "update_id": "0a598394-128b-4bbd-aa10-b36cd252510a",
+   "client_application_id": "MoUpdateOrchestrator"
+  },
+  {
+   "date": "2026-12-16T12:00:00",
+   "title": "Windows Malicious Software Removal Tool - KB890830",
+   "operation": "install",
+   "result": "in_progress",
+   "hresult": 0,
+   "update_id": "0a598394-128b-4bbd-aa10-b36cd252510a",
+   "client_application_id": "MoUpdateOrchestrator"
+  }
+ ]
+}

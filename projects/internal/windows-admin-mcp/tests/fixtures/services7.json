@@ -1,0 +1,68 @@
+{
+ "status": "ok",
+ "items": [
+  {
+   "name": "e",
+   "display_name": "Service E",
+   "state": "running",
+   "start_type": "automatic",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\e.exe",
+   "description": "Service E service."
+  },
+  {
+   "name": "b",
+   "display_name": "Service B",
+   "state": "running",
+   "start_type": "automatic",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\b.exe",
+   "description": "Service B service."
+  },
+  {
+   "name": "g",
+   "display_name": "Service G",
+   "state": "running",
+   "start_type": "automatic",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\g.exe",
+   "description": "Service G service."
+  },
+  {
+   "name": "a",
+   "display_name": "Service A",
+   "state": "running",
+   "start_type": "automatic",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\a.exe",
+   "description": "Service A service."
+  },
+  {
+   "name": "d",
+   "display_name": "Service D",
+   "state": "running",
+   "start_type": "automatic",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\d.exe",
+   "description": "Service D service."
+  },
+  {
+   "name": "c",
+   "display_name": "Service C",
+   "state": "running",
+   "start_type": "automatic",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\c.exe",
+   "description": "Service C service."
+  },
+  {
+   "name": "f",
+   "display_name": "Service F",
+   "state": "running",
+   "start_type": "automatic",
+   "account": "LocalSystem",
+   "binary_path": "C:\\Windows\\System32\\f.exe",
+   "description": "Service F service."
+  }
+ ]
+}
