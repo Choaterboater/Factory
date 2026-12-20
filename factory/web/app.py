@@ -97,6 +97,22 @@ def roster(conn) -> list[dict]:
     return out
 
 
+def github_auth(conn) -> dict:
+    """kv github:auth as {"ok", "checked"} for /api/status. Missing key or field -> None; detail is left out."""
+    auth = state.get(conn, "github:auth")
+    auth = auth if isinstance(auth, dict) else {}
+    return {"ok": auth.get("ok"), "checked": auth.get("checked")}
+
+
+def unshipped_count(conn) -> int:
+    """Unshipped builds still waiting on someone, in the window the daemon reships from (newest 20). A row
+    counts only if no newer build (any status) has the same branch; rows with no branch count once each."""
+    latest = {r[0]: r[1] for r in conn.execute(
+        "SELECT branch, MAX(id) FROM builds WHERE branch IS NOT NULL GROUP BY branch")}
+    return sum(1 for b in state.list_builds(conn, limit=20, status="unshipped")
+               if b["branch"] is None or latest.get(b["branch"]) == b["id"])
+
+
 def chat_view(conn, slug) -> dict:
     """The operator <-> agent conversation plus what the agent is doing right now, for the chat window.
     Viewing the thread marks the agent's replies as read."""
@@ -216,7 +232,8 @@ def create_app() -> FastAPI:
                     "heartbeat": state.get(conn, "daemon:heartbeat"),
                     "agents": [{k: v for k, v in a.items() if k != "agent"} for a in roster(conn)],
                     "board": {k: len(v) for k, v in taskq.board(conn).items()},
-                    "limited": usage.summary(conn)["limited"]}
+                    "limited": usage.summary(conn)["limited"],
+                    "github": github_auth(conn), "unshipped": unshipped_count(conn)}
 
     @app.post("/pause")
     def pause(request: Request):
