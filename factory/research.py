@@ -22,13 +22,43 @@ NAMES = {"reddit": "Reddit", "hackernews": "Hacker News", "x": "X", "firecrawl":
 UA = "software-factory/1.0 (research)"
 STOP = set("a an the app apps tool tools that which for with and or of to in on from by small working simple "
            "inspired github repo build this my your".split())
+# "Learn from trending repo owner/name: description" (Scout's trending ideas); colon and description optional
+TRENDING = re.compile(r"^(?i:Learn from trending repo) ([\w.-]+)/([\w.-]+)(?::\s*(.*))?$", re.DOTALL)
+FILLER = {"you", "re", "is", "it", "its", "are", "be", "we", "our", "own", "us"}
+UNITS = {"kb", "mb", "gb", "tb"}
+
+
+def trending_repo(text):
+    """'owner/name' for a "Learn from trending repo owner/name: ..." idea, else None."""
+    m = TRENDING.match((text or "").strip())
+    return f"{m.group(1)}/{m.group(2)}" if m else None
+
+
+def _trending_topic(m):
+    """The repo name's words, then up to 3 telling description words; 5 words at most, never the owner."""
+    split = lambda s: [w for w in re.split(r"[-_.]", s.lower()) if w]
+    name, owner = split(m.group(2))[:5], split(m.group(1))
+    seen, extra = set(name) | set(owner), []
+    for t in re.findall(r"[a-z0-9]+", (m.group(3) or "").lower()):
+        if len(name) + len(extra) >= 5 or len(extra) >= 3:
+            break
+        if t in STOP or t in FILLER or t in UNITS or t.isdigit() or len(t) == 1 or t in seen:
+            continue
+        seen.add(t)
+        extra.append(t)
+    return " ".join(name + extra)
 
 
 def topic(key):
     """Search words for a job key: the idea's main words, or the repo's name split into words.
 
     Only a leading one-word prefix ("repo:", "idea:") is stripped, never text up to a colon inside the body.
-    An idea with a **bold title** is searched by that title; markdown and backticks are removed."""
+    An idea with a **bold title** is searched by that title; markdown and backticks are removed.
+    A "Learn from trending repo owner/name: description" idea is searched by the repo name's words plus up to
+    3 description words (no owner, numbers, units or filler), 5 words at most."""
+    m = TRENDING.match(key.strip())
+    if m:
+        return _trending_topic(m)
     if key.startswith("repo:"):
         text = key.split("/", 1)[-1]
     else:

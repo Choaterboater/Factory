@@ -389,7 +389,8 @@ def scout_job(conn, a, scan=None, research_get=None) -> str:
     if new:
         try:
             out = config.home() / "research" / f"idea-{new[0]['id']}"
-            research.collect(research.topic(new[0]["text"]), out, days=30,
+            repo = _meta(new[0]).get("repo") or research.trending_repo(new[0]["text"])  # its issues are the best input
+            research.collect(research.topic(new[0]["text"]), out, days=30, repo=repo,
                              **({"get": research_get} if research_get else {}))
             state.update_idea(conn, new[0]["id"], meta={**_meta(new[0]), "research": str(out)})
         except Exception as ex:
