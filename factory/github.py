@@ -17,6 +17,7 @@ from . import config
 from .templates import slugify
 
 DEFAULT_REPO = "Choaterboater/Factory"
+NEVER_COMMIT = ("registry.json", "CATALOG.md")  # rewritten by the daily scan in every worktree; never part of a build
 
 
 def run(args, cwd=None, timeout=600):

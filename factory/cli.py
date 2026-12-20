@@ -296,12 +296,21 @@ def cmd_ship(a):
     from . import pipeline, state
     with closing(state.open_db()) as conn:
         try:
-            b = pipeline.reship(conn, a.build)
+            b = pipeline.reship(conn, a.build, force=a.force)
         except pipeline.PipelineError as ex:
             print(ex, file=sys.stderr)
             return 1
     print(f"build #{b['id']}: {b['status']} {b.get('pr_url') or b.get('error') or ''}")
     return 0 if b.get("pr_url") else 1
+
+
+def cmd_ship_audit(a):
+    """The ship-gap-audit checklist for every built build; exit 1 when a person has to act."""
+    from . import shipaudit, state
+    with closing(state.open_db()) as conn:
+        result = shipaudit.audit(conn)
+    print(json.dumps(result, indent=2) if a.json else shipaudit.format_report(result))
+    return 1 if result["needs_person"] else 0
 
 
 def cmd_retry(a):
@@ -333,7 +342,13 @@ def build_parser():
     s.add_argument("--template", help="template kind, e.g. mcp-python (default: guessed)")
     s.add_argument("--priority", type=int, default=5); s.set_defaults(fn=cmd_goal)
     s = sub.add_parser("ship", help="open the pull request for a build that finished without one")
-    s.add_argument("build", type=int); s.set_defaults(fn=cmd_ship)
+    s.add_argument("build", type=int)
+    s.add_argument("--force", action="store_true", help="skip the ship audit (conflicts with main, dirty worktree)")
+    s.set_defaults(fn=cmd_ship)
+    s = sub.add_parser("ship-audit", help="for every built build: ahead/behind main, dirty worktree, merge conflicts, "
+                       "same-branch builds, PR and gh login; exit 1 when a person has to act")
+    s.add_argument("--json", action="store_true", help="print the audit as JSON")
+    s.set_defaults(fn=cmd_ship_audit)
     s = sub.add_parser("retry", help="put a failed build back on the line")
     s.add_argument("build", type=int); s.set_defaults(fn=cmd_retry)
     s = sub.add_parser("task", help="queue a single task for one agent")

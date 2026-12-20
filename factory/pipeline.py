@@ -22,7 +22,8 @@ import sys
 import time
 from pathlib import Path
 
-from . import agents as agents_mod, config, crm, db, github, learning, research, runner, scanner, state, taskq, templates
+from . import (agents as agents_mod, config, crm, db, github, learning, research, runner, scanner, shipaudit, state,
+               taskq, templates)
 
 PIPELINE = Path(__file__).with_name("pipeline.json")
 CHECKS = ("tester", "reviewer", "security")
@@ -30,7 +31,8 @@ PRE = ("researcher", "reverse-engineer", "planner", "builder")
 THINKING = {"researcher", "reverse-engineer", "planner", "tester", "reviewer", "security"}
 REPORTS = ("GATES.md", "TESTS.md", "REVIEW.md", "SECURITY.md")
 SHIPPED = ("pass", "pass-with-notes")  # built and handed to GitHub; with notes: review items still open
-BUILT = SHIPPED + ("unshipped",)       # unshipped: built, but the push or the pull request failed
+BUILT = SHIPPED + ("unshipped", "needs-rebase")  # unshipped: built, but the push or the pull request failed;
+# needs-rebase: built, but the branch conflicts with main or left factory code uncommitted (factory ship-audit)
 RECHECK = (
     "This is a re-check, not a first look: the work was changed to answer your earlier report, quoted below. "
     "Go through your earlier findings one by one and say whether each is fixed. FAIL only when an earlier "
@@ -603,9 +605,11 @@ def run_job(conn, goal_id, *, cfg=None, engine=None, engine_factory=None, exec=g
         raise
 
 
-def reship(conn, build_id, *, cfg=None, exec=github.run) -> dict:
+def reship(conn, build_id, *, cfg=None, exec=github.run, force=False) -> dict:
     """Run only the ship step again for a build that is finished but has no pull request (GitHub was signed
-    out, the push was refused). No agent runs. Returns the builds row."""
+    out, the push was refused). No agent runs. Returns the builds row. Unless force, the build is audited
+    first (shipaudit): a branch that conflicts with main or leaves files dirty outside its project becomes
+    needs-rebase instead of a pull request that can't merge."""
     b = state.get_build(conn, build_id)
     if not b:
         raise PipelineError(f"no build #{build_id}")
@@ -619,6 +623,13 @@ def reship(conn, build_id, *, cfg=None, exec=github.run) -> dict:
     if not b.get("branch"):
         raise PipelineError(f"build #{build_id} was not built in a git worktree, so there is nothing to push")
     wt, rel = projdir.parents[2], f"projects/{b['customer']}/{b['project']}"
+    if not force:
+        repo = github.repo_root()
+        base = shipaudit.base_ref(repo, exec)
+        reason = shipaudit.blocking_reason(shipaudit.audit_build(conn, build_id, repo=repo, exec=exec, base=base), base)
+        if reason:
+            mark_needs_rebase(conn, b, reason)
+            return state.get_build(conn, build_id)
     saved = projdir / ".factory" / "pr.json"
     try:
         old = json.loads(saved.read_text(encoding="utf-8"))
@@ -649,6 +660,13 @@ def reship(conn, build_id, *, cfg=None, exec=github.run) -> dict:
                 state.event(conn, f"CRM update failed: {ex}", kind="crm", agent="ledger", level="warning")
     state.event(conn, f"Shipped {rel}: {out.get('pr_url')}", kind="ship", task_id=tid)
     return state.get_build(conn, build_id)
+
+
+def mark_needs_rebase(conn, b, reason):
+    """Hold a built build back from shipping until its branch is rebased or its worktree cleaned up."""
+    state.update_build(conn, b["id"], status="needs-rebase", error=reason)
+    state.event(conn, f"Build #{b['id']} ({b['customer']}/{b['project']}) needs a rebase before it can ship: {reason}",
+                kind="ship", task_id=b.get("task_id"), level="warning")
 
 
 def retry(conn, build_id) -> int:

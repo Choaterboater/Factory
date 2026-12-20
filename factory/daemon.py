@@ -22,7 +22,7 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 
 from . import (agents as agents_mod, collab, config, crm, cron, db, github, learning, pipeline, research, runner,
-               scanner, state, taskq, usage)
+               scanner, shipaudit, state, taskq, usage)
 
 TICK = 15
 GITHUB_CHECK_SECS = 600
@@ -216,13 +216,32 @@ class Daemon:
                         kind="ship", level="warning")
         if now["ok"] and not was.get("ok", True):
             state.event(conn, "GitHub is signed in again", kind="ship")
-            for b in state.list_builds(conn, limit=20, status="unshipped"):
-                try:
-                    pipeline.reship(conn, b["id"], cfg=self.job_opts.get("cfg"),
-                                    exec=self.job_opts.get("exec") or github.run)
-                except Exception as ex:
-                    state.event(conn, f"Could not ship build #{b['id']}: {ex}", kind="ship", level="warning")
+            self.reship_waiting(now)
         return now
+
+    def reship_waiting(self, auth):
+        """Ship up to 20 builds that are waiting for a pull request, audited first (factory ship-audit): a
+        branch that conflicts with main or leaves files dirty outside its project becomes needs-rebase
+        instead of a pull request that can't merge. Superseded builds (a newer one on the same branch) and
+        builds that already have a PR are left alone."""
+        conn, exec = self.conn, self.job_opts.get("exec") or github.run
+        try:
+            report = shipaudit.audit(conn, repo=self.job_opts.get("repo"), exec=exec, auth=auth)
+        except Exception as ex:
+            state.event(conn, f"Ship audit failed, so nothing was reshipped: {ex}", kind="ship", level="warning")
+            return
+        for row in [r for r in report["rows"] if r["kind"] == "actionable"][:20]:
+            reason = shipaudit.blocking_reason(row, report["base"])
+            try:
+                if reason:
+                    pipeline.mark_needs_rebase(conn, state.get_build(conn, row["id"]), reason)
+                elif row["problems"]:
+                    state.event(conn, f"Not shipping build #{row['id']}: {', '.join(row['problems'])} "
+                                      "(see factory ship-audit)", kind="ship", level="warning")
+                else:
+                    pipeline.reship(conn, row["id"], cfg=self.job_opts.get("cfg"), exec=exec, force=True)
+            except Exception as ex:
+                state.event(conn, f"Could not ship build #{row['id']}: {ex}", kind="ship", level="warning")
 
     def run_forever(self, once=False):
         state.setup_logging("daemon")

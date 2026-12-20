@@ -131,6 +131,7 @@ img.av.big { border-radius: 14px; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px 
 .b-fail, .b-failed, .b-error, .b-overdue, .b-cancelled, .b-lost { color: var(--bad); border-color: rgba(240, 106, 95, .35); }
 .b-running, .b-in_progress, .b-sent, .b-review, .b-unshipped { color: var(--working); border-color: rgba(242, 169, 59, .35); }
 .b-queued, .b-new, .b-planned, .b-lead, .b-draft { color: var(--waiting); border-color: rgba(76, 195, 217, .35); }
+.b-needs-rebase { color: var(--thinking); border-color: rgba(180, 140, 242, .35); }
 
 /* kanban */
 .kanban { display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
