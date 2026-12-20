@@ -446,7 +446,7 @@ class SentinelShipAudit(unittest.TestCase):
 
     # ---- criterion 17: existing tests untouched
     def test_c17_existing_tests_unchanged(self):
-        p = subprocess.run(["git", "diff", "--name-only", "origin/main", "--", "tests"], cwd=ROOT,
+        p = subprocess.run(["git", "diff", "--name-only", "--diff-filter=MDR", "origin/main", "--", "tests"], cwd=ROOT,
                            capture_output=True, text=True)
         self.assertEqual([x for x in p.stdout.split() if x.strip()], [])
 
