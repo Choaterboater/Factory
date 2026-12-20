@@ -29,8 +29,8 @@ CHECKS = ("tester", "reviewer", "security")
 PRE = ("researcher", "reverse-engineer", "planner", "builder")
 THINKING = {"researcher", "reverse-engineer", "planner", "tester", "reviewer", "security"}
 REPORTS = ("GATES.md", "TESTS.md", "REVIEW.md", "SECURITY.md")
-SHIPPED = ("pass", "pass-with-notes")  # built and handed to GitHub; with notes: review items still open
-BUILT = SHIPPED + ("unshipped",)       # unshipped: built, but the push or the pull request failed
+SHIPPED = state.SHIPPED  # built and handed to GitHub; with notes: review items still open
+BUILT = state.FINISHED   # adds unshipped: built, but the push or the pull request failed
 RECHECK = (
     "This is a re-check, not a first look: the work was changed to answer your earlier report, quoted below. "
     "Go through your earlier findings one by one and say whether each is fixed. FAIL only when an earlier "
@@ -576,7 +576,9 @@ class Job:
         db.update_task(self.conn, self.goal_id, status="done" if status in BUILT else "failed")
         taskq.set_meta(self.conn, self.goal_id, pr_url=shipped.get("pr_url"), result=status)
         if self.meta.get("idea"):
-            state.update_idea(self.conn, self.meta["idea"], status="built" if status in BUILT else "queued")
+            # built only once a build has a PR (or is merged); a finished build without one is unshipped
+            delivered, _ = state.idea_delivery(self.conn, self.goal_id)
+            state.update_idea(self.conn, self.meta["idea"], status=delivered or "queued")
         state.event(self.conn, f"Job {status.upper()}: {self.goal['title']}" + (f" ({error})" if error else ""),
                     kind="job", task_id=self.goal_id, level="info" if status in SHIPPED else "warning")
         return state.get_build(self.conn, self.build_id)
@@ -638,6 +640,9 @@ def reship(conn, build_id, *, cfg=None, exec=github.run) -> dict:
         return state.get_build(conn, build_id)
     state.update_build(conn, build_id, status=result, error="", pr_url=out.get("pr_url"))
     if tid:
+        with conn:
+            conn.execute("UPDATE ideas SET status = 'built', updated_at = ? WHERE task_id = ? "
+                         "AND status IN ('built', 'unshipped')", (state.now(), tid))
         taskq.set_meta(conn, tid, pr_url=out.get("pr_url"), result=result)
         ref = taskq.meta(db.get_task(conn, tid)).get("request")
         if ref:

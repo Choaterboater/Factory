@@ -130,6 +130,7 @@ img.av.big { border-radius: 14px; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px 
 .b-pass, .b-pass-with-notes, .b-done, .b-delivered, .b-paid, .b-ok, .b-shipped, .b-merged, .b-active { color: var(--ok); border-color: rgba(95, 207, 138, .35); }
 .b-fail, .b-failed, .b-error, .b-overdue, .b-cancelled, .b-lost { color: var(--bad); border-color: rgba(240, 106, 95, .35); }
 .b-running, .b-in_progress, .b-sent, .b-review, .b-unshipped { color: var(--working); border-color: rgba(242, 169, 59, .35); }
+.b-hold { color: var(--thinking); border-color: rgba(180, 140, 242, .4); }
 .b-queued, .b-new, .b-planned, .b-lead, .b-draft { color: var(--waiting); border-color: rgba(76, 195, 217, .35); }
 
 /* kanban */

@@ -30,7 +30,7 @@ CREATE TABLE ideas (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     text       TEXT NOT NULL,
     source     TEXT NOT NULL DEFAULT 'manual',   -- manual|scout|trending|research
-    status     TEXT NOT NULL DEFAULT 'new',      -- new|queued|built|dismissed
+    status     TEXT NOT NULL DEFAULT 'new',      -- new|queued|built|unshipped|dismissed
     task_id    INTEGER,
     meta       TEXT NOT NULL DEFAULT '{}',
     created_at TEXT NOT NULL,
@@ -44,7 +44,7 @@ CREATE TABLE builds (
     customer    TEXT,
     project     TEXT,
     kind        TEXT,
-    status      TEXT NOT NULL DEFAULT 'running',  -- running|pass|fail|error
+    status      TEXT NOT NULL DEFAULT 'running',  -- running|pass|pass-with-notes|unshipped|fail|error
     rounds      INTEGER NOT NULL DEFAULT 0,
     dir         TEXT,
     branch      TEXT,
@@ -98,6 +98,11 @@ CREATE INDEX messages_sender ON messages(sender, id);
 """)
 
 log = logging.getLogger("factory")
+
+# builds.status values. SHIPPED: built and handed to GitHub (with notes: review items still open).
+# FINISHED adds "unshipped": built, but the push or the pull request failed. pipeline.py reuses both.
+SHIPPED = ("pass", "pass-with-notes")
+FINISHED = SHIPPED + ("unshipped",)
 
 
 def now() -> str:
@@ -210,6 +215,37 @@ def list_ideas(conn, status=None) -> list[dict]:
 
 def update_idea(conn, idea_id, **fields):
     db._update(conn, "ideas", "id", idea_id, fields)
+
+
+def idea_delivery(conn, task_id) -> tuple[str | None, int | None]:
+    """(status, build_id) an idea for this task should have, from its builds:
+    ("built", id) when a build has a PR or is merged (the highest such build); ("unshipped", id) when the
+    latest build finished without one; (None, id) when the latest build is running or failed; (None, None)
+    when the task has no builds (legacy rows: leave the idea as it is)."""
+    if task_id is None:
+        return None, None
+    rows = conn.execute("SELECT id, status, pr_url, merged FROM builds WHERE task_id = ? ORDER BY id DESC",
+                        (task_id,)).fetchall()
+    if not rows:
+        return None, None
+    delivered = next((r for r in rows if (r["pr_url"] or "").strip() or r["merged"]), None)
+    if delivered:
+        return "built", delivered["id"]
+    latest = rows[0]
+    return ("unshipped" if latest["status"] in FINISHED else None), latest["id"]
+
+
+def reconcile_ideas(conn) -> list[tuple[int, str, str]]:
+    """Set every built/unshipped idea to what idea_delivery() says. Idempotent; returns (id, old, new) changes.
+    Ideas that are new, queued or dismissed are never touched."""
+    changes = []
+    for i in conn.execute("SELECT id, status, task_id FROM ideas WHERE status IN ('built', 'unshipped') "
+                          "ORDER BY id").fetchall():
+        new, _ = idea_delivery(conn, i["task_id"])
+        if new and new != i["status"]:
+            update_idea(conn, i["id"], status=new)
+            changes.append((i["id"], i["status"], new))
+    return changes
 
 
 # --- builds -----------------------------------------------------------------------------------

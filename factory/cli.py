@@ -207,6 +207,12 @@ def cmd_pause(a):
 def cmd_ideas(a):
     from . import state
     with closing(state.open_db()) as conn:
+        if a.reconcile:
+            changes = state.reconcile_ideas(conn)
+            for iid, old, new in changes:
+                print(f"#{iid} {old} -> {new}")
+            print(f"{len(changes)} ideas changed")
+            return
         if a.text:
             iid = state.add_idea(conn, " ".join(a.text))
             print(f"idea #{iid} filed" if iid else "already on file")
@@ -347,7 +353,10 @@ def build_parser():
     sub.add_parser("pause", help="pause every agent").set_defaults(fn=cmd_pause)
     sub.add_parser("resume", help="resume every agent").set_defaults(fn=cmd_pause)
     s = sub.add_parser("ideas", help="list ideas, or file one: factory ideas some idea text")
-    s.add_argument("text", nargs="*"); s.add_argument("--status"); s.set_defaults(fn=cmd_ideas)
+    s.add_argument("text", nargs="*"); s.add_argument("--status")
+    s.add_argument("--reconcile", action="store_true",
+                   help="set built ideas without a PR to unshipped (and shipped ones back to built)")
+    s.set_defaults(fn=cmd_ideas)
     sub.add_parser("status", help="daemon heartbeat, queue and live agent status").set_defaults(fn=cmd_status)
     s = sub.add_parser("chat", help="chat with an agent (no text: show the conversation)")
     s.add_argument("name"); s.add_argument("text", nargs="*")

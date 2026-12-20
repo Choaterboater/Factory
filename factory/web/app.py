@@ -648,9 +648,12 @@ def create_app() -> FastAPI:
                 atlas = atlas if isinstance(atlas, dict) else {}
                 target = daemon.idea_target(i)
                 i.update(held=bool(atlas.get("hold")), why=atlas.get("why") or "", rank=daemon.idea_rank(i),
-                         target="/".join(target) if target[1] else "")
-            # the order Atlas builds in: ranked first, then the oldest; everything already handled goes below
-            ideas.sort(key=lambda i: (i["status"] != "new", i["held"], i["rank"] is None, i["rank"] or 0,
+                         target="/".join(target) if target[1] else "",
+                         build_id=state.idea_delivery(conn, i["task_id"])[1] if i["status"] in ("built", "unshipped") else None)
+            # the order Atlas builds in: ranked first, then the oldest; then the unshipped ones waiting for a
+            # Ship press; everything else already handled goes below
+            tier = {"new": 0, "unshipped": 1}
+            ideas.sort(key=lambda i: (tier.get(i["status"], 2), i["held"], i["rank"] is None, i["rank"] or 0,
                                       i["id"] if i["status"] == "new" else -i["id"]))
             return page(request, "ideas.html", ideas=ideas, auto=bool(state.get(conn, "auto_ideas")),
                         projects=pipeline.known_projects())

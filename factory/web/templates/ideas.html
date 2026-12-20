@@ -26,13 +26,15 @@
         {% if i.text|length > 220 %}<details class="idea"><summary>{{ head[:150] }}{% if head|length > 150 %}…{% endif %}</summary><p>{{ i.text }}</p></details>
         {% else %}{{ i.text }}{% endif %}
         {% if i.target or (i.status == 'new' and (i.held or i.rank)) %}<div class="row small" style="flex-wrap:wrap;margin-top:4px">
-          {% if i.status == 'new' and i.held %}<span class="badge b-unshipped">on hold</span>{% elif i.status == 'new' and i.rank %}<span class="badge b-new">rank {{ i.rank }}</span>{% endif %}
+          {% if i.status == 'new' and i.held %}<span class="badge b-hold">on hold</span>{% elif i.status == 'new' and i.rank %}<span class="badge b-new">rank {{ i.rank }}</span>{% endif %}
           {% if i.target %}<span class="badge">adds to {{ i.target }}</span>{% endif %}
           {% if i.status == 'new' and i.why %}<span class="muted">{{ i.why }}</span>{% endif %}
         </div>{% endif %}
       </td>
       <td>{% if i.source == 'scout' %}<span class="row">{{ m.av('scout', 20) }}scout</span>{% else %}<span class="muted">{{ i.source }}</span>{% endif %}</td>
-      <td>{{ m.badge(i.status) }}{% if i.task_id %} <a class="link" href="/tasks/{{ i.task_id }}">#{{ i.task_id }}</a>{% endif %}</td>
+      <td>{{ m.badge(i.status) }}{% if i.task_id %} <a class="link" href="/tasks/{{ i.task_id }}">#{{ i.task_id }}</a>{% endif %}
+        {% if i.status == 'unshipped' and i.build_id %}<a class="link" href="/builds/{{ i.build_id }}" title="Built, but no pull request yet: open the build to ship it">Ship build #{{ i.build_id }}</a>
+        {% elif i.status == 'built' and i.build_id %}<a class="link muted" href="/builds/{{ i.build_id }}">build #{{ i.build_id }}</a>{% endif %}</td>
       <td class="muted">{{ i.created_at|ago }}</td>
       <td><div class="row">
         {% if i.status == 'new' %}
