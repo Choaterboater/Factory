@@ -12,6 +12,23 @@ and every one of them failed this checklist.
 
 ## 1. Pull the facts (one call per repo)
 
+The cheap signals are now code. `factory scan`, `factory add` and `factory list` store a
+`spam_score` and `spam_reasons` on every registry row (`scanner.spam_check`). Those signals
+are owner-year, no-language, velocity, free-api, banner-readme, enhanced-fork, tiny-size,
+same-day-cluster (same day and language, stars within 2 %, 3+ owners), unsafe-keyword,
+crypto-bait, legacy-bait, dup-description (one description shared by 2+ owners), no-forks
+(under 1 % forked) and tiny-no-forks. Rows that score 2 or more are flagged. Flagged rows are hidden from `factory list`, skipped by `factory build` (unless you pass
+`--include-spam`), left out of CATALOG.md and never filed by Scout's trending queue. Use
+`factory list --spam` to see what was flagged and why, and `factory list --all` to see everything.
+
+This checklist is now only for the **deep checks** the score can't do without an extra API call
+per repo: renamed or transferred repos, the owner's account age and repo count, and repos whose
+root has only LICENSE/README/SECURITY files.
+
+`forks` and `size_kb` are stale for rows that left the scan's search window: they are only stored
+when a scan refreshes the row, so the fork and size rules can't fire on old rows. For an old row
+that looks like a wave, check `.forks_count` and `.size` with the call below.
+
 ```bash
 gh api repos/<owner>/<repo> --jq '[.full_name,.created_at,.stargazers_count,.forks_count,.language,.license.spdx_id,.owner.type]|@tsv'
 gh api users/<owner> --jq '[.created_at,.public_repos]|@tsv'

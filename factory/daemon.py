@@ -370,18 +370,28 @@ def harvest(conn, output, agent_slug, customers=()) -> dict:
     return {"ideas": ideas, "skills": skills, "notes": notes}
 
 
-def scout_job(conn, a, scan=None, research_get=None) -> str:
+def scout_job(conn, a, scan=None, research_get=None, today: dt.date | None = None) -> str:
     """Scout: scan trending repos, file the fastest risers as ideas, research the top idea, then queue a
-    Scout task to read it all and propose IDEA:/SKILL: lines."""
-    got = 0
+    Scout task to read it all and propose IDEA:/SKILL: lines. The trending queue only takes rows still in the
+    daily window, not flagged as spam (scanner.score_registry) and not already filed as an idea (any status)."""
+    got, today = 0, today or dt.date.today()
     try:
         (scan or (lambda: scanner.cmd_scan(argparse.Namespace(period="daily", limit=30, language=None, topics=None))))()
         reg = scanner.load()
-        top = sorted(reg.items(), key=lambda kv: -(kv[1].get("stars_per_day") or 0))[:5]
-        for name, e in top:
+        scanner.score_registry(reg)
+        seen = {_meta(i).get("repo") for i in state.list_ideas(conn)}
+        window = [(k, v) for k, v in reg.items() if scanner.in_window(v, "daily", today)]
+        spam = [(k, v) for k, v in window if v["spam_score"] >= scanner.SPAM_FLAG]
+        fresh = [(k, v) for k, v in window if v["spam_score"] < scanner.SPAM_FLAG and k not in seen]
+        for name, e in sorted(fresh, key=lambda kv: -(kv[1].get("stars_per_day") or 0))[:5]:
             if state.add_idea(conn, f"Learn from trending repo {name}: {e.get('description') or ''}".strip(),
-                              source="trending", repo=name, url=e.get("html_url")):
+                              source="trending", repo=name, url=e.get("url"),
+                              spam_score=e["spam_score"], spam_reasons=e["spam_reasons"]):
                 got += 1
+        if spam:
+            shown = "; ".join(f"{k} ({','.join(v['spam_reasons'])})"
+                              for k, v in sorted(spam, key=lambda kv: -(kv[1].get("stars_per_day") or 0))[:5])
+            state.event(conn, f"Scout skipped {len(spam)} spam-flagged repo(s): {shown}", kind="cron", agent=a.slug)
     except Exception as ex:
         state.event(conn, f"Scout's scan failed: {ex}", kind="cron", agent="scout", level="warning")
     # newest "new" idea that is not on hold and has not been researched yet (research runs once per idea)

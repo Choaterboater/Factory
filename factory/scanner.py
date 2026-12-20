@@ -3,8 +3,8 @@ profile them, clone them and record how to build them. Stdlib only. See PLAN.md.
 
   factory scan [--period daily|weekly|monthly|all] [--limit 25] [--language python] [--topics t1,t2]
   factory add owner/repo [owner/repo ...]
-  factory list [--period weekly]
-  factory build [--period daily] [--max 10] [--max-mb 500] [--run] [--timeout-secs 600]
+  factory list [--period weekly] [--spam | --all]   # hides spam-flagged rows by default
+  factory build [--period daily] [--max 10] [--max-mb 500] [--run] [--timeout-secs 600] [--include-spam]
         # shallow-clone into repos/, record build recipes; --run executes build+test and records artifacts
   factory report [--top 25]                   # write CATALOG.md
   factory serve [--port 8765]                # local web dashboard (stdlib http.server)
@@ -95,6 +95,116 @@ def spammy(repo):
     return False
 
 
+# Spam score (the trending-spam-filter checklist as code; see projects/internal/spam-filter-into-scanner/SPEC.md).
+# Every registry row gets spam_score (sum of weights) and spam_reasons (slugs in SPAM_WEIGHTS order); rows with
+# score >= SPAM_FLAG are hidden from `list`, skipped by `build` and Scout's trending queue, and left out of the catalog.
+SPAM_FLAG = 2
+SPAM_CLUSTER_MIN = 3
+SPAM_TINY_KB = 50
+SPAM_TINY_STARS = 1000
+SPAM_VELOCITY = 1000
+SPAM_CLUSTER_FLOOR = 50  # clusters below this many stars are ignored (lots of real 1-star repos share a day)
+SPAM_CLUSTER_OWNERS = 3  # distinct owners a cluster needs (one org's repo family is not a farm)
+SPAM_CLUSTER_BAND_PCT = 2  # a run of stars may drift this many percent (+1 star) above its lowest; 5 % hit real repos
+SPAM_DUP_CHARS = 60  # dup-description compares this many normalised characters
+SPAM_DUP_MIN = 40  # shorter descriptions never count as duplicates
+SPAM_DUP_OWNERS = 2  # distinct owners that must share a description
+SPAM_NOFORK_STARS = 100  # no-forks needs at least this many stars
+SPAM_WEIGHTS = {"owner-year": 1, "no-language": 1, "velocity": 1, "free-api": 1, "banner-readme": 2,
+                "enhanced-fork": 2, "tiny-size": 2, "same-day-cluster": 2, "unsafe-keyword": 3,
+                "crypto-bait": 3, "legacy-bait": 3, "dup-description": 2, "no-forks": 1, "tiny-no-forks": 2}
+_OWNER_YEAR = re.compile(r"(?:19|20)\d\d$")
+_FREE_API = re.compile(r"(?i)\bfree ?(?:ai |llm ?)?api")
+_BANNER = re.compile(r"(?i)<p\s+align=|<img\s+src=")
+_ENHANCED_NAME = re.compile(r"(?i)enhanced$")
+_ENHANCED_DESC = re.compile(r"(?i)\b(?:unofficial|community) (?:enhanced )?fork of\b")
+_UNSAFE = re.compile(r"(?i)jailbreak|uncensor|refusal|abliterat|nsfw|破甲")
+_CRYPTO = re.compile(r"(?i)seed phrase|mnemonic|private key|crypto wallet|btcrecover|vanitygen|xmrig|\bminer\b"
+                     r"|mev bot|sniper bot")
+
+
+def spam_check(name, entry, cluster=False, dup=False):
+    """Score one registry row: (score, reasons). Pure: no I/O, no network, `entry` is not modified.
+    `cluster` / `dup` say the row is in a same-day cluster / shares its description with another owner
+    (both found across the registry by score_registry)."""
+    owner, _, repo = name.partition("/")
+    desc = entry.get("description") or ""
+    nm = repo.replace("-", " ").replace("_", " ")
+    size_kb = entry.get("size_kb")
+    forks, stars = entry.get("forks"), entry.get("stars") or 0
+    no_forks = forks is not None and stars >= SPAM_NOFORK_STARS and forks * 100 < stars  # under 1 % forked
+    fired = {
+        "owner-year": bool(_OWNER_YEAR.search(owner)),
+        "no-language": not entry.get("language"),
+        "velocity": (entry.get("stars_per_day") or 0) > SPAM_VELOCITY,
+        "free-api": bool(_FREE_API.search(nm + " " + desc)),
+        "banner-readme": bool(_BANNER.search(desc)),
+        "enhanced-fork": bool(_ENHANCED_NAME.search(repo) or _ENHANCED_DESC.search(desc)),
+        "tiny-size": size_kb is not None and size_kb < SPAM_TINY_KB and (entry.get("stars") or 0) > SPAM_TINY_STARS,
+        "same-day-cluster": bool(cluster),
+        "unsafe-keyword": bool(_UNSAFE.search(name + " " + desc)),
+        "crypto-bait": bool(_CRYPTO.search(nm + " " + desc)),
+        "legacy-bait": spammy({"name": repo, "description": desc}),
+        "dup-description": bool(dup),
+        "no-forks": no_forks,
+        "tiny-no-forks": no_forks and size_kb is not None and size_kb < SPAM_TINY_KB,
+    }
+    reasons = [slug for slug in SPAM_WEIGHTS if fired[slug]]
+    return sum(SPAM_WEIGHTS[r] for r in reasons), reasons
+
+
+def spam_clusters(reg):
+    """Names in a same-day cluster. Rows are grouped by (created day, language or ""), sorted by stars and cut into
+    runs that stay within SPAM_CLUSTER_BAND_PCT % + 1 star of the run's lowest. A run is a cluster when it has
+    >= SPAM_CLUSTER_MIN rows from >= SPAM_CLUSTER_OWNERS owners and its lowest star count is >= SPAM_CLUSTER_FLOOR."""
+    groups = collections.defaultdict(list)
+    for name, e in reg.items():
+        if e.get("created_at"):
+            groups[(e["created_at"][:10], e.get("language") or "")].append((e.get("stars") or 0, name))
+    runs = []
+    for rows in groups.values():
+        base = None
+        for stars, name in sorted(rows):
+            if base is None or stars * 100 > base * (100 + SPAM_CLUSTER_BAND_PCT) + 100:
+                base = stars
+                runs.append((base, []))
+            runs[-1][1].append(name)
+    found = set()
+    for base, names in runs:
+        owners = {n.split("/")[0].lower() for n in names}
+        if len(names) >= SPAM_CLUSTER_MIN and len(owners) >= SPAM_CLUSTER_OWNERS and base >= SPAM_CLUSTER_FLOOR:
+            found.update(names)
+    return found
+
+
+def dup_descriptions(reg):
+    """Names whose normalised description (lowercase, whitespace collapsed, first SPAM_DUP_CHARS chars, at least
+    SPAM_DUP_MIN long) is shared by rows from >= SPAM_DUP_OWNERS distinct owners."""
+    groups = collections.defaultdict(list)
+    for name, e in reg.items():
+        key = " ".join((e.get("description") or "").lower().split())[:SPAM_DUP_CHARS]
+        if len(key) >= SPAM_DUP_MIN:
+            groups[key].append(name)
+    return {n for names in groups.values()
+            if len({x.split("/")[0].lower() for x in names}) >= SPAM_DUP_OWNERS for n in names}
+
+
+def score_registry(reg):
+    """Write spam_score/spam_reasons on every row (re-scoring old ones); return how many rows changed."""
+    clusters, dups, changed = spam_clusters(reg), dup_descriptions(reg), 0
+    for name, e in reg.items():
+        score, reasons = spam_check(name, e, cluster=name in clusters, dup=name in dups)
+        if e.get("spam_score") != score or e.get("spam_reasons") != reasons:
+            e["spam_score"], e["spam_reasons"] = score, reasons
+            changed += 1
+    return changed
+
+
+def flagged(e):
+    """A scored row at or above SPAM_FLAG; unscored rows (old data) count as clean."""
+    return (e.get("spam_score") or 0) >= SPAM_FLAG
+
+
 def trending(period, limit, language=None, today=None, topic=None):
     # shortcut: github.com/trending has no API, so "trending" = repos created in the window, sorted by stars.
     since = (today or dt.date.today()) - dt.timedelta(days=PERIODS[period])
@@ -102,8 +212,8 @@ def trending(period, limit, language=None, today=None, topic=None):
          + (f" topic:{topic}" if topic else ""))
     query = urllib.parse.urlencode({"q": q, "sort": "stars", "order": "desc", "per_page": min(limit, 100)})
     items = gh_get(f"/search/repositories?{query}")["items"]
-    # shortcut: drops common star-farmed bait (".github" download pages, cheats, cracks); see spammy().
-    return [r for r in items if not r["fork"] and not r["archived"] and r["name"] != ".github" and not spammy(r)]
+    # only structural drops here; bait is stored and scored (score_registry) so later rule changes re-check it
+    return [r for r in items if not r["fork"] and not r["archived"] and r["name"] != ".github"]
 
 
 def capabilities(repo):
@@ -139,8 +249,12 @@ def merge(reg, repo, period, now):
                  license=(repo.get("license") or {}).get("spdx_id") or "", topics=repo.get("topics") or [],
                  created_at=repo["created_at"], pushed_at=repo.get("pushed_at") or "",
                  size_mb=round(repo.get("size", 0) / 1024),  # GitHub reports KB; it undercounts LFS
+                 size_kb=int(repo.get("size", 0)),  # raw KB, for the tiny-size spam signal
+                 homepage=repo.get("homepage") or "",
                  stars_per_day=round(repo["stargazers_count"] / max(age_days, 1), 1),
                  capabilities=capabilities(repo), models=models(repo))
+    if "forks_count" in repo:  # only when the API sent it; otherwise keep what was stored (no-forks stays silent)
+        entry["forks"] = int(repo["forks_count"])
     if period not in entry["periods"]:
         entry["periods"].append(period)
     return entry
@@ -159,6 +273,7 @@ def cmd_scan(a):
         for r in items:
             merge(reg, r, p, now)
         print(f"{p}: {len(items)} repos, {new} new")
+    score_registry(reg)
     save(reg)
     print(f"registry: {len(reg)} repos -> {REGISTRY}")
 
@@ -168,6 +283,7 @@ def cmd_add(a):
     for name in a.repos:
         merge(reg, gh_get(f"/repos/{name}"), "manual", now)
         print(f"added {name}")
+    score_registry(reg)
     save(reg)
 
 
@@ -177,9 +293,23 @@ def selected(reg, period):
 
 
 def cmd_list(a):
-    for name, e in selected(load(), a.period):
-        print(f"{e['stars']:>7}★  {name:<45} {e['language']:<12} {','.join(e['periods']):<22} "
-              f"{','.join(e.get('capabilities') or []):<28} {e['description'][:70]}")
+    reg = load()
+    if score_registry(reg):
+        save(reg)
+    hidden = 0
+    for name, e in selected(reg, a.period):
+        spam = flagged(e)
+        if not (a.all or spam == a.spam):
+            hidden += spam
+            continue
+        periods, caps = ",".join(e["periods"]), ",".join(e.get("capabilities") or [])
+        line = (f"{e['stars']:>7}★ {e['spam_score']:>2}  {name:<45} {e['language']:<12} {periods:<22} "
+                f"{caps:<28} {e['description'][:70]}")
+        if spam:
+            line += f"  [spam: {','.join(e['spam_reasons'])}]"
+        print(line)
+    if hidden and not a.spam:
+        print(f"hidden: {hidden} flagged as spam (factory list --all to show)")
 
 
 def recipe(path):
@@ -202,7 +332,15 @@ def recipe(path):
 def cmd_build(a):
     REPOS.mkdir(parents=True, exist_ok=True)
     reg = load()
-    for name, e in selected(reg, a.period)[: a.max]:
+    score_registry(reg)
+    done = 0
+    for name, e in selected(reg, a.period):
+        if done >= a.max:
+            break
+        if flagged(e) and not a.include_spam:  # before cloning: never fetch or run code from flagged repos
+            print(f"skip   {name} (spam {e['spam_score']}: {','.join(e['spam_reasons'])})")
+            continue
+        done += 1
         dest = REPOS / name.replace("/", "__")
         if not dest.exists() and e.get("size_mb", 0) > a.max_mb:
             print(f"skip   {name} ({e['size_mb']} MB > --max-mb {a.max_mb})")
@@ -317,8 +455,11 @@ def build_cell(e):
 
 
 def report(reg, top, today):
-    out = [f"# Software Factory catalog\n\nUpdated {today.isoformat()} · {len(reg)} repos in the registry · "
-           "sorted by stars per day · build recipes are detected and run on demand with `factory build --run`\n"]
+    spam = sum(flagged(e) for e in reg.values())
+    reg = {k: v for k, v in reg.items() if not flagged(v)}
+    out = [f"# Software Factory catalog\n\nUpdated {today.isoformat()} · {len(reg) + spam} repos in the registry · "
+           "sorted by stars per day · build recipes are detected and run on demand with `factory build --run`"
+           + (f" · {spam} hidden as spam" if spam else "") + "\n"]
     for p in [*PERIODS, "manual"]:
         rows = sorted(((k, v) for k, v in reg.items() if in_window(v, p, today)), key=lambda kv: -kv[1].get("stars_per_day", 0))
         if not rows:
@@ -449,11 +590,16 @@ def register(sub, include_serve=True):
     s.add_argument("--topics", help="comma-separated topics for an extra discovery pass, e.g. reverse-engineering,mcp")
     s.set_defaults(fn=cmd_scan)
     s = sub.add_parser("add"); s.add_argument("repos", nargs="+"); s.set_defaults(fn=cmd_add)
-    s = sub.add_parser("list"); s.add_argument("--period"); s.set_defaults(fn=cmd_list)
+    s = sub.add_parser("list"); s.add_argument("--period")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--spam", action="store_true", help="show only rows flagged as spam, with their reasons")
+    g.add_argument("--all", action="store_true", help="show every row, flagged ones included")
+    s.set_defaults(fn=cmd_list)
     s = sub.add_parser("build"); s.add_argument("--period"); s.add_argument("--max", type=int, default=10)
     s.add_argument("--max-mb", type=int, default=500)
     s.add_argument("--run", action="store_true", help="execute the recorded build+test on the host and record artifacts")
     s.add_argument("--timeout-secs", type=int, default=600)
+    s.add_argument("--include-spam", action="store_true", help="also clone/build rows flagged as spam")
     s.set_defaults(fn=cmd_build)
     s = sub.add_parser("report"); s.add_argument("--top", type=int, default=25); s.set_defaults(fn=cmd_report)
     if include_serve:

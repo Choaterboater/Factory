@@ -78,7 +78,10 @@ class FactoryTest(unittest.TestCase):
                  {"name": "x", "description": "Premium Account Unlocker", "fork": False, "archived": False},
                  {"name": "x", "description": "Valorant External Menu Cheat", "fork": False, "archived": False}]
         with mock.patch.object(factory, "gh_get", return_value={"items": items}):
-            self.assertEqual([r["name"] for r in factory.trending("daily", 10)], ["ok"])
+            names = [r["name"] for r in factory.trending("daily", 10)]
+        # structural drops only; bait is stored and flagged by score_registry instead of dropped
+        self.assertEqual(names, ["ok", "Game-Trainer", "mod-menu", "x", "x"])
+        self.assertEqual([factory.spammy(r) for r in items[1:2] + items[4:]], [False, True, True, True, True])
 
     def test_spam_filters_bait_patterns(self):
         items = [{"name": "ok", "fork": False, "archived": False,
@@ -93,7 +96,10 @@ class FactoryTest(unittest.TestCase):
                   "description": "ai, ml vision, llm tools, gpt agents, bot scripts"},
                  {"name": "plain", "fork": False, "archived": False}]
         with mock.patch.object(factory, "gh_get", return_value={"items": items}):
-            self.assertEqual([r["name"] for r in factory.trending("daily", 10)], ["ok", "plain"])
+            self.assertEqual([r["name"] for r in factory.trending("daily", 10)],
+                             ["ok", "dl", "port", "stuff", "frag", "plain"])
+        # spammy() itself is unchanged: it still flags the same bait (now as the legacy-bait spam reason)
+        self.assertEqual([r["name"] for r in items if factory.spammy(r)], ["dl", "port", "stuff", "frag"])
 
     def test_scan_topic_pass_merges_and_dedupes(self):
         base = {"full_name": "a/one", "name": "one", "html_url": "u", "clone_url": "c", "description": None,
