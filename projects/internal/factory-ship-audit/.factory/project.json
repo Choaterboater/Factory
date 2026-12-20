@@ -1,0 +1,7 @@
+{
+  "name": "factory-ship-audit",
+  "description": "factory ship-audit and the audit before the automatic reship. The code lives in the factory package at the repo root; this folder holds the spec and reports.",
+  "commands": {
+    "test": "cd ../../.. && python -m unittest discover -s tests"
+  }
+}
