@@ -81,6 +81,40 @@ def remove_worktree(path, repo=None, exec=run):
 
 # --- shipping -----------------------------------------------------------------------------------
 
+# Factory code a build may change besides its own projects/<customer>/<project>/ folder.
+SHARED_DIRS = ("factory", "tests", "skills", "scripts")
+# Written by the factory itself while it runs; never part of a build's commit.
+NEVER_COMMIT = ("registry.json", "CATALOG.md")
+
+
+def changed(cwd, pathspecs=(), untracked=True, exec=run) -> list[str]:
+    """Repo-relative paths changed in cwd since HEAD (optionally limited to pathspecs), plus untracked,
+    not-ignored files when `untracked`. Uses name-only listings: run() strips output, which would eat the
+    leading status column of `git status --porcelain`."""
+    tail = ["--", *pathspecs] if pathspecs else []
+    lists = [["git", "-c", "core.quotepath=off", "diff", "--name-only", "HEAD", *tail]]
+    if untracked:
+        lists.append(["git", "-c", "core.quotepath=off", "ls-files", "--others", "--exclude-standard", *tail])
+    files = []
+    for args in lists:
+        ok, msg = exec(args, cwd=cwd)
+        if ok:
+            files += [ln.strip() for ln in (msg or "").splitlines() if ln.strip() and ln.strip() not in files]
+    return files
+
+
+def build_paths(cwd, rel, workflow=None, exec=run) -> list[str]:
+    """What a build commits: its project folder, its CI workflow, and each of SHARED_DIRS it changed."""
+    cwd = Path(cwd)
+    paths = [p for p in (rel, workflow) if p and (cwd / p).exists()]
+    return paths + [d for d in SHARED_DIRS if changed(cwd, [d], exec=exec)]
+
+
+def _under(name, paths):
+    name = name.replace("\\", "/")
+    return any(name == p or name.startswith(p.rstrip("/") + "/") for p in (str(x).replace("\\", "/") for x in paths))
+
+
 def ship(cwd, branch, title, body="", cfg=None, paths=None, exec=run) -> dict:
     """Commit, push and open a PR (with auto-merge). cfg keys: enabled, repo, base, push, auto_merge,
     merge_method. Returns {committed, pushed, pr_url, auto_merge, error|skipped}."""
@@ -92,6 +126,11 @@ def ship(cwd, branch, title, body="", cfg=None, paths=None, exec=run) -> dict:
     exec(["git", "add", "-A", *(paths or [])], cwd=cwd)
     ok, msg = exec(["git", "commit", "-q", "-m", title, "-m", body[:4000] or title], cwd=cwd)
     out["committed"] = ok or "nothing to commit" in msg
+    if paths:  # a build commits only its paths: refuse to push a branch that leaves its other changes behind
+        left = [f for f in changed(cwd, untracked=False, exec=exec) if f not in NEVER_COMMIT and not _under(f, paths)]
+        if left:
+            return {**out, "error": "not pushed: tracked files outside the build's paths are still modified: "
+                                    + ", ".join(left[:20])}
     if not cfg["enabled"] or not cfg["push"]:
         return {**out, "skipped": "shipping disabled in pipeline.json"}
     ok, msg = exec(["git", "push", "-u", "origin", f"HEAD:{branch}", "--force-with-lease"], cwd=cwd)
