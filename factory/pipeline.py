@@ -485,7 +485,8 @@ class Job:
         body = self.pr_body()
         if herald:
             db.set_agent_status(self.conn, herald.slug, "working", f"shipping {self.rel}")
-        paths = [p for p in (self.rel, f".github/workflows/{self.customer}-{self.project}.yml") if (self.wt / p).exists()]
+        paths = github.build_paths(self.wt, self.rel, f".github/workflows/{self.customer}-{self.project}.yml",
+                                   exec=self.exec)
         title = f"{self.customer}/{self.project}: {self.goal['title']}"[:120]
         out = github.ship(self.wt, self.branch, title, body, self.cfg.get("ship"), paths=paths, exec=self.exec)
         (self.projdir / ".factory").mkdir(parents=True, exist_ok=True)
@@ -627,7 +628,7 @@ def reship(conn, build_id, *, cfg=None, exec=github.run) -> dict:
     title = old.get("title") or f"{b['customer']}/{b['project']}: {b['goal']}"[:120]
     body = old.get("body") or f"Built by the software factory for **{b['customer']}**.\n\nGoal: {b['goal']}\n"
     result = old.get("result") if old.get("result") in SHIPPED else "pass"
-    paths = [p for p in (rel, f".github/workflows/{b['customer']}-{b['project']}.yml") if (wt / p).exists()]
+    paths = github.build_paths(wt, rel, f".github/workflows/{b['customer']}-{b['project']}.yml", exec=exec)
     out = github.ship(wt, b["branch"], title, body, (cfg or load()).get("ship"), paths=paths, exec=exec)
     saved.parent.mkdir(parents=True, exist_ok=True)
     saved.write_text(json.dumps({"title": title, "body": body, "result": result, **out}, indent=2), encoding="utf-8")
