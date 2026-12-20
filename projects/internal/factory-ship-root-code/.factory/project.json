@@ -1,0 +1,26 @@
+{
+  "template": "scripts-powershell",
+  "kind": "scripts",
+  "vars": {
+    "project_name": "factory-ship-root-code",
+    "project_title": "factory-ship-root-code",
+    "project_module": "factory_ship_root_code",
+    "customer": "internal",
+    "description": "Make shipping commit the factory code a build actually changed. In 'pipeline.ship()' and 'reship()', add 'factory/', 'tests/', 'skills/' and 'scripts/' to 'paths' when the build changes the factory, o",
+    "template": "scripts-powershell",
+    "project_path": "projects/internal/factory-ship-root-code",
+    "project_glob": "projects/internal/factory-ship-root-code/**",
+    "workflow_file": ".github/workflows/internal-factory-ship-root-code.yml",
+    "workflow_name": "internal/factory-ship-root-code"
+  },
+  "commands": {
+    "install": "pwsh -NoProfile -File build.ps1 -Task Install",
+    "build": "pwsh -NoProfile -File build.ps1 -Task Build",
+    "test": "pwsh -NoProfile -File build.ps1 -Task Test",
+    "run": "pwsh -NoProfile -File scripts/Invoke-Report.ps1 -Path ."
+  },
+  "requires": [
+    "pwsh>=7.2"
+  ],
+  "created": "2026-12-20T13:30:02Z"
+}
