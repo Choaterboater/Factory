@@ -2,8 +2,9 @@
 
 - worktree(): every job gets its own git worktree under $FACTORY_HOME/worktrees/<name> on branch
   factory/<name>, cut from origin/main of the factory repo, so agents never trip over each other.
-- ship(): commit the job's projects/<customer>/<project>/, push the branch, open a PR into
-  Choaterboater/Factory (pipeline.json "ship") and turn on auto-merge so it lands once CI is green.
+- ship(): commit the job's projects/<customer>/<project>/ plus the factory dirs it changed (build_paths),
+  never registry.json/CATALOG.md; refuse to push when other tracked changes are left behind; else push
+  the branch, open a PR into Choaterboater/Factory (pipeline.json "ship") and turn on auto-merge so it lands once CI is green.
 - findings()/collect()/publish() are ported from PR #1: split check reports into findings and,
   when "publish" is on, push an app to its own repo and file each finding as an issue.
 
@@ -115,6 +116,23 @@ def _under(name, paths):
     return any(name == p or name.startswith(p.rstrip("/") + "/") for p in (str(x).replace("\\", "/") for x in paths))
 
 
+def _revert_runtime_files(cwd, base, exec=run):
+    """Stage the base version of each NEVER_COMMIT file an earlier commit on this branch changed, so the
+    ship commit takes that noise back out of the PR. Skipped when the base branch can't be resolved."""
+    ref = next((r for r in (f"origin/{base}", base)
+                if exec(["git", "rev-parse", "--verify", "-q", r], cwd=cwd)[0]), None)
+    if not ref:
+        return
+    ok, mb = exec(["git", "merge-base", "HEAD", ref], cwd=cwd)
+    mb = (mb or "").strip()
+    if not ok or not mb:
+        return
+    for f in NEVER_COMMIT:
+        ok, msg = exec(["git", "diff", "--name-only", mb, "HEAD", "--", f], cwd=cwd)
+        if ok and (msg or "").strip() and not exec(["git", "checkout", mb, "--", f], cwd=cwd)[0]:
+            exec(["git", "rm", "-q", "--cached", "--ignore-unmatch", "--", f], cwd=cwd)  # added by the branch
+
+
 def ship(cwd, branch, title, body="", cfg=None, paths=None, exec=run) -> dict:
     """Commit, push and open a PR (with auto-merge). cfg keys: enabled, repo, base, push, auto_merge,
     merge_method. Returns {committed, pushed, pr_url, auto_merge, error|skipped}."""
@@ -123,14 +141,17 @@ def ship(cwd, branch, title, body="", cfg=None, paths=None, exec=run) -> dict:
     out = {"branch": branch, "committed": False, "pushed": False, "pr_url": None, "auto_merge": False}
     if not branch:
         return {**out, "skipped": "not a git worktree"}
-    exec(["git", "add", "-A", *(paths or [])], cwd=cwd)
+    exec(["git", "reset", "-q"], cwd=cwd)  # drop anything staged earlier: only `paths` go in this commit
+    exec(["git", "add", "-A", "--", *(paths or ["."])], cwd=cwd)
+    for f in NEVER_COMMIT:  # unstage per file, not via ":(exclude)" pathspecs: git 2.55 then silently skips
+        exec(["git", "reset", "-q", "--", f], cwd=cwd)  # some untracked dirs (projects/internal/<x>)
+    _revert_runtime_files(cwd, cfg["base"], exec)
     ok, msg = exec(["git", "commit", "-q", "-m", title, "-m", body[:4000] or title], cwd=cwd)
     out["committed"] = ok or "nothing to commit" in msg
     if paths:  # a build commits only its paths: refuse to push a branch that leaves its other changes behind
         left = [f for f in changed(cwd, untracked=False, exec=exec) if f not in NEVER_COMMIT and not _under(f, paths)]
         if left:
-            return {**out, "error": "not pushed: tracked files outside the build's paths are still modified: "
-                                    + ", ".join(left[:20])}
+            return {**out, "error": "uncommitted changes outside the project: " + ", ".join(left[:20])}
     if not cfg["enabled"] or not cfg["push"]:
         return {**out, "skipped": "shipping disabled in pipeline.json"}
     ok, msg = exec(["git", "push", "-u", "origin", f"HEAD:{branch}", "--force-with-lease"], cwd=cwd)
