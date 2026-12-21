@@ -1,0 +1,24 @@
+{
+  "template": "none",
+  "kind": "cli",
+  "vars": {
+    "project_name": "btbattery",
+    "project_title": "bluetooth-battery-report-windows",
+    "project_module": "btbattery",
+    "customer": "internal",
+    "description": "Bluetooth battery report for Windows, published over MQTT with Home Assistant discovery.",
+    "project_path": "projects/internal/bluetooth-battery-report-windows",
+    "project_glob": "projects/internal/bluetooth-battery-report-windows/**"
+  },
+  "commands": {
+    "install": "python -m pip install -e \".[dev]\"",
+    "build": "python -m ruff check . && python -m compileall -q src",
+    "test": "python -m pytest -q",
+    "run": "btbattery --help"
+  },
+  "requires": [
+    "python>=3.11",
+    "Windows 10/11 for live Bluetooth reads (tests run anywhere)"
+  ],
+  "created": "2026-12-21T00:00:00Z"
+}

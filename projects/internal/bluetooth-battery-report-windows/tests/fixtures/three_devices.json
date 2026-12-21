@@ -1,0 +1,5 @@
+[
+  {"address": "d0491656cd69", "name": "MX Master 3S", "battery": 50, "source": "pnp", "connected": false},
+  {"address": "e99a984fde0b", "name": "MX Keys Mac", "battery": 5, "source": "pnp", "connected": false},
+  {"address": "f46ad7328a72", "name": "Xbox Wireless Controller", "battery": 100, "source": "pnp", "connected": true}
+]

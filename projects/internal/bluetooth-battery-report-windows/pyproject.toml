@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "btbattery"
+version = "0.1.0"
+description = "Publish the Bluetooth battery levels Windows knows to MQTT with Home Assistant discovery."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "paho-mqtt>=2.0",
+    "winrt-runtime; sys_platform == 'win32'",
+    "winrt-Windows.Devices.Enumeration; sys_platform == 'win32'",
+    "winrt-Windows.Foundation; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "hypothesis>=6",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+btbattery = "btbattery.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/btbattery"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
