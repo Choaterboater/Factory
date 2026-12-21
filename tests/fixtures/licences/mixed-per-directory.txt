@@ -1,0 +1,10 @@
+Licensing
+
+This repository contains components under different terms.
+
+- core/      see core/LICENSE
+- plugins/   each plugin carries the licence chosen by its author
+- assets/    third-party artwork; see assets/CREDITS for the original owners
+
+If a directory has no licence file of its own, contact the maintainers
+before reusing anything from it.

@@ -3,16 +3,17 @@ profile them, clone them and record how to build them. Stdlib only. See PLAN.md.
 
   factory scan [--period daily|weekly|monthly|all] [--limit 25] [--language python] [--topics t1,t2]
   factory add owner/repo [owner/repo ...]
-  factory list [--period weekly]
+  factory list [--period weekly] [--licence ok|ideas-only|block|review]
   factory build [--period daily] [--max 10] [--max-mb 500] [--run] [--timeout-secs 600]
         # shallow-clone into repos/, record build recipes; --run executes build+test and records artifacts
   factory report [--top 25]                   # write CATALOG.md
   factory serve [--port 8765]                # local web dashboard (stdlib http.server)
 """
-import argparse, collections, datetime as dt, html, http.server, json, os, re, subprocess, threading, urllib.parse, urllib.request
+import argparse, base64, collections, datetime as dt, html, http.server, json, os, re, subprocess, threading, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 from . import config
+from .licence import VERDICTS, entry_check, licence_verdict
 
 HERE = config.home()  # FACTORY_HOME, else the checkout root; pip installs keep data out of site-packages
 REGISTRY = HERE / "registry.json"
@@ -67,6 +68,11 @@ RECIPES = [
     (".claude/skills/*", "skill-pack", "", ""),
     (".mcp.json", "mcp-server", "", ""),
 ]
+# Licence check (see factory/licence.py): NOASSERTION entries have their LICENSE file read, at most
+# LICENCE_FETCH_CAP per scan (unauthenticated GitHub allows 60 requests an hour), cached LICENCE_MAX_AGE_DAYS.
+LICENCE_FETCH_CAP = 20
+LICENCE_MAX_AGE_DAYS = 14
+FETCH_LICENCE = None  # tests replace this (or pass a.fetch) so scans make no network calls
 NODE_LOCKS = {"pnpm-lock.yaml": "pnpm", "yarn.lock": "yarn", "bun.lockb": "bun", "bun.lock": "bun"}
 
 
@@ -146,6 +152,70 @@ def merge(reg, repo, period, now):
     return entry
 
 
+def fetch_licence(full_name, get=None):
+    """(path, text) of a repo's licence file via GET /repos/{r}/license, or None. A 404 means "no licence file
+    found": GitHub gives it both for a live repo without one and for a deleted repo."""
+    try:
+        d = (get or gh_get)(f"/repos/{full_name}/license")
+        raw = d.get("content") or ""
+        text = base64.b64decode(raw).decode("utf-8", "replace") if d.get("encoding", "base64") == "base64" else raw
+        return d.get("path") or "LICENSE", text
+    except (urllib.error.URLError, ValueError, TypeError, AttributeError):  # HTTPError is a URLError
+        return None
+
+
+def _check(v, now, path=None, stamp=True):
+    lc = {k: v[k] for k in ("verdict", "category", "reason", "source", "spdx")}
+    lc["path"] = path
+    if stamp:
+        lc["checked_at"] = now
+    return lc
+
+
+def _needs_fetch(entry, now):
+    lc = entry.get("licence_check")
+    if not isinstance(lc, dict) or not lc.get("checked_at") or lc.get("spdx") != entry.get("license"):
+        return True
+    try:
+        age = dt.datetime.fromisoformat(now) - dt.datetime.fromisoformat(lc["checked_at"])
+    except (TypeError, ValueError):
+        return True
+    return age > dt.timedelta(days=LICENCE_MAX_AGE_DAYS)
+
+
+def check_licences(reg, now, fetch=None, cap=LICENCE_FETCH_CAP, names=None):
+    """Store entry["licence_check"] for registry entries. SPDX ids other than NOASSERTION are classified
+    without a fetch; NOASSERTION entries have their LICENSE read (cached, at most `cap` reads). Returns the
+    number of fetches made."""
+    fetch = fetch or FETCH_LICENCE or fetch_licence
+    fetched = 0
+    # fastest risers first: they are the ones Scout files as ideas, so the fetch cap goes to them
+    order = names if names is not None else sorted(reg, key=lambda k: -(reg[k].get("stars_per_day") or 0))
+    for name in order:
+        e = reg[name]
+        spdx = e.get("license") or ""
+        if spdx != "NOASSERTION":
+            lc = e.get("licence_check")
+            if not (isinstance(lc, dict) and lc.get("spdx") == spdx and lc.get("source") == "spdx"):
+                e["licence_check"] = _check(licence_verdict(spdx), now)
+            continue
+        if not _needs_fetch(e, now):
+            continue
+        if fetched >= cap:  # left for the next scan: no checked_at, so it is picked up again
+            e["licence_check"] = _check({"verdict": "review", "category": "unknown", "spdx": spdx, "source": "none",
+                                         "reason": "licence file not read yet"}, now, stamp=False)
+            continue
+        fetched += 1
+        got = fetch(name)
+        if got is None:
+            e["licence_check"] = _check({"verdict": "review", "category": "unknown", "spdx": spdx, "source": "none",
+                                         "reason": "licence file not found (404 or fetch error)"}, now)
+        else:
+            path, text = got
+            e["licence_check"] = _check(licence_verdict(spdx, text), now, path=path)
+    return fetched
+
+
 def cmd_scan(a):
     reg, now = load(), dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     topics = [t.strip() for t in (a.topics or "").split(",") if t.strip()]
@@ -159,6 +229,8 @@ def cmd_scan(a):
         for r in items:
             merge(reg, r, p, now)
         print(f"{p}: {len(items)} repos, {new} new")
+    n = check_licences(reg, now, fetch=getattr(a, "fetch", None))
+    print(f"licences: {n} licence file(s) read")
     save(reg)
     print(f"registry: {len(reg)} repos -> {REGISTRY}")
 
@@ -177,8 +249,12 @@ def selected(reg, period):
 
 
 def cmd_list(a):
+    want = getattr(a, "licence", None)
     for name, e in selected(load(), a.period):
-        print(f"{e['stars']:>7}★  {name:<45} {e['language']:<12} {','.join(e['periods']):<22} "
+        verdict = entry_check(e)["verdict"]
+        if want and verdict != want:
+            continue
+        print(f"{e['stars']:>7}★  {name:<45} {e['language']:<12} {verdict:<10} {','.join(e['periods']):<22} "
               f"{','.join(e.get('capabilities') or []):<28} {e['description'][:70]}")
 
 
@@ -271,8 +347,8 @@ def cell(text):
 
 def table(rows, top):
     """Markdown table for one catalog section; caps/models tolerate entries predating tagging."""
-    out = ["| # | Repo | ★ | ★/day | Language | License | Caps | Models | Build | Description |",
-           "|---:|---|---:|---:|---|---|---|---|---|---|"]
+    out = ["| # | Repo | ★ | ★/day | Language | License | Verdict | Caps | Models | Build | Description |",
+           "|---:|---|---:|---:|---|---|---|---|---|---|---|"]
     for i, (name, e) in enumerate(rows[:top], 1):
         r = e.get("recipe") or {}
         build = f"`{cell(r['build'])}`" if r.get("build") else r.get("system", "not cloned")
@@ -285,7 +361,7 @@ def table(rows, top):
             n = len(br.get("artifacts") or [])
             build += f" {mark}" + (f" ({n} artifact{'s' if n != 1 else ''})" if n else "")
         out.append(f"| {i} | [{name}]({e['url']}) | {e['stars']} | {e.get('stars_per_day', '')} | {cell(e['language'])} "
-                   f"| {cell(e.get('license', ''))} | {cell(','.join(e.get('capabilities') or []))} "
+                   f"| {cell(e.get('license', ''))} | {entry_check(e)['verdict']} | {cell(','.join(e.get('capabilities') or []))} "
                    f"| {cell(','.join(e.get('models') or []))} | {build} | {cell(e['description'])} |")
     return out
 
@@ -348,10 +424,11 @@ a{color:#06c;text-decoration:none}#status{color:#666;margin-left:8px}
 .b-ok{color:#1a7f37}.b-failed{color:#cf222e}.b-timeout{color:#9a6700}
 details pre{max-height:180px;overflow:auto;background:#f6f8fa;padding:6px;font-size:12px;white-space:pre-wrap}
 .art{font:12px ui-monospace,Consolas,monospace}
+.v-block{color:#cf222e;font-weight:bold}.v-ideas-only,.v-review{color:#9a6700}.v-ok{color:#1a7f37}
 </style>
 <h1>Software Factory <small>__COUNT__ repos in registry · <a href="catalog">CATALOG.md</a><span id="status"></span></small></h1>
 <p><input id="q" placeholder="search name / description"><select id="cap"><option value="">all capabilities</option>__CAPS__</select></p>
-<table id="t"><thead><tr><th>Repo</th><th data-s="1">★</th><th data-s="2">★/day</th><th>Lang</th><th>License</th>
+<table id="t"><thead><tr><th>Repo</th><th data-s="1">★</th><th data-s="2">★/day</th><th>Lang</th><th>License</th><th>Verdict</th>
 <th>Caps</th><th>Models</th><th>Build</th><th>Periods</th><th>Description</th></tr></thead>
 <tbody>__ROWS__</tbody></table>
 <script>
@@ -378,12 +455,15 @@ def dashboard(reg):
     for name, e in sorted(reg.items(), key=lambda kv: -kv[1]["stars"]):
         caps = e.get("capabilities") or []
         desc = str(e.get("description") or "")
+        lc = entry_check(e)
         text = html.escape(f"{name} {desc}", quote=True)
         rows.append(f'<tr data-caps="{html.escape(",".join(caps), quote=True)}" data-text="{text}">'
                     f'<td><a href="{html.escape(e.get("url") or "#", quote=True)}">{html.escape(name)}</a></td>'
                     f'<td data-v="{e["stars"]}">{e["stars"]}</td>'
                     f'<td data-v="{e.get("stars_per_day", "")}">{e.get("stars_per_day", "")}</td>'
                     f'<td>{html.escape(str(e.get("language") or ""))}</td><td>{html.escape(str(e.get("license") or ""))}</td>'
+                    f'<td class="v-{lc["verdict"]}" title="{html.escape(str(lc.get("reason") or ""), quote=True)}">'
+                    f'{lc["verdict"]}</td>'
                     f'<td>{html.escape(",".join(caps))}</td><td>{html.escape(",".join(e.get("models") or []))}</td>'
                     f'<td>{build_cell(e)}</td><td>{html.escape(",".join(e.get("periods") or []))}</td>'
                     f'<td>{html.escape(str(e.get("description") or ""))}</td></tr>')
@@ -449,7 +529,9 @@ def register(sub, include_serve=True):
     s.add_argument("--topics", help="comma-separated topics for an extra discovery pass, e.g. reverse-engineering,mcp")
     s.set_defaults(fn=cmd_scan)
     s = sub.add_parser("add"); s.add_argument("repos", nargs="+"); s.set_defaults(fn=cmd_add)
-    s = sub.add_parser("list"); s.add_argument("--period"); s.set_defaults(fn=cmd_list)
+    s = sub.add_parser("list"); s.add_argument("--period")
+    s.add_argument("--licence", choices=VERDICTS, help="only entries with this licence verdict")
+    s.set_defaults(fn=cmd_list)
     s = sub.add_parser("build"); s.add_argument("--period"); s.add_argument("--max", type=int, default=10)
     s.add_argument("--max-mb", type=int, default=500)
     s.add_argument("--run", action="store_true", help="execute the recorded build+test on the host and record artifacts")

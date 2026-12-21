@@ -333,5 +333,119 @@ class FactoryTest(unittest.TestCase):
         self.assertIn("`cargo build --release` ✓ built, tests ✓ (1 artifact)", md)
 
 
+
+def _noassert(i, spd=1.0):
+    return {"full_name": f"n/r{i:02d}", "name": f"r{i:02d}", "html_url": f"https://github.com/n/r{i:02d}",
+            "clone_url": "c", "description": None, "language": "Go", "stargazers_count": 5,
+            "created_at": "2026-12-01T00:00:00Z", "license": {"spdx_id": "NOASSERTION"}, "topics": [],
+            "fork": False, "archived": False}
+
+
+class LicenceScanTest(unittest.TestCase):
+    """Idea #32: the scan reads NOASSERTION licence files (capped, cached) and stores a verdict per entry."""
+    MIT = ("LICENSE", "Permission is hereby granted, free of charge, to any person obtaining a copy")
+
+    def scan(self, reg, repos, fetch):
+        with mock.patch.object(factory, "trending", return_value=repos), \
+                mock.patch.object(factory, "load", return_value=reg), mock.patch.object(factory, "save"), \
+                mock.patch.object(factory, "FETCH_LICENCE", fetch), \
+                mock.patch.object(factory, "gh_get", side_effect=AssertionError("network call in a test")):
+            factory.main(["scan", "--period", "daily"])
+
+    def test_c7_fetch_cap_is_20_and_next_scan_reads_the_rest(self):
+        reg, calls = {}, []
+        repos = [_noassert(i) for i in range(25)]
+        fetch = lambda name: calls.append(name) or self.MIT
+        self.scan(reg, repos, fetch)
+        self.assertEqual(len(calls), 20)
+        left = [k for k, e in reg.items() if k not in calls]
+        self.assertEqual(len(left), 5)
+        for k in left:
+            lc = reg[k]["licence_check"]
+            self.assertEqual((lc["verdict"], lc["reason"], lc["source"]), ("review", "licence file not read yet", "none"))
+            self.assertNotIn("checked_at", lc)
+        for k in calls:
+            self.assertEqual(reg[k]["licence_check"]["verdict"], "ok")
+            self.assertEqual(reg[k]["licence_check"]["path"], "LICENSE")
+        calls.clear()
+        self.scan(reg, repos, fetch)
+        self.assertEqual(sorted(calls), sorted(left))
+
+    def test_c7_cap_goes_to_fastest_risers_first(self):
+        now = "2026-12-21T00:00:00+00:00"
+        reg = {f"n/r{i}": {"license": "NOASSERTION", "stars_per_day": i} for i in range(5)}
+        calls = []
+        factory.check_licences(reg, now, fetch=lambda n: calls.append(n) or self.MIT, cap=2)
+        self.assertEqual(calls, ["n/r4", "n/r3"])
+
+    def test_c8_fourteen_day_cache_and_spdx_entries_never_fetched(self):
+        now = dt.datetime.now(dt.timezone.utc)
+        ago = lambda d: (now - dt.timedelta(days=d)).isoformat(timespec="seconds")
+        fresh = {"verdict": "ok", "category": "permissive", "reason": "r", "source": "file", "spdx": "NOASSERTION",
+                 "path": "LICENSE", "checked_at": ago(3)}
+        reg = {"n/fresh": {"license": "NOASSERTION", "periods": ["daily"], "licence_check": fresh},
+               "n/stale": {"license": "NOASSERTION", "periods": ["daily"], "licence_check": {**fresh, "checked_at": ago(15)}},
+               "n/changed": {"license": "NOASSERTION", "periods": ["daily"], "licence_check": {**fresh, "spdx": "MIT"}},
+               "n/gpl": {"license": "GPL-3.0", "periods": ["daily"]}}
+        calls = []
+        self.scan(reg, [], lambda name: calls.append(name) or self.MIT)
+        self.assertEqual(sorted(calls), ["n/changed", "n/stale"])
+        self.assertEqual(reg["n/fresh"]["licence_check"]["checked_at"], ago(3))
+        self.assertEqual(reg["n/gpl"]["licence_check"]["verdict"], "ideas-only")
+        self.assertEqual(reg["n/gpl"]["licence_check"]["source"], "spdx")
+
+    def test_c9_fetch_returning_none_gives_review_not_found(self):
+        reg = {}
+        self.scan(reg, [_noassert(1)], lambda name: None)
+        lc = reg["n/r01"]["licence_check"]
+        self.assertEqual(lc["verdict"], "review")
+        self.assertIn("not found", lc["reason"])
+        self.assertIn("checked_at", lc)
+
+    def test_c9_fetch_licence_decodes_and_maps_errors_to_none(self):
+        import base64
+        body = {"path": "LICENSE.md", "encoding": "base64", "content": base64.b64encode(b"MIT text").decode(),
+                "license": {"spdx_id": "NOASSERTION"}}
+        self.assertEqual(factory.fetch_licence("a/b", get=lambda p: body), ("LICENSE.md", "MIT text"))
+        def e404(path):
+            raise urllib.error.HTTPError(path, 404, "Not Found", {}, None)
+        def offline(path):
+            raise urllib.error.URLError("offline")
+        self.assertIsNone(factory.fetch_licence("philschmidd/veyra-wallet", get=e404))
+        self.assertIsNone(factory.fetch_licence("a/b", get=offline))
+
+    def test_c13_list_licence_filter_and_report_verdict_columns(self):
+        base = {"url": "u", "stars": 1, "language": "", "description": "", "periods": ["daily"],
+                "created_at": "2026-12-20T00:00:00Z", "stars_per_day": 1}
+        reg = {"v/ok": {**base, "license": "MIT"},
+               "v/ideas": {**base, "license": "GPL-3.0"},
+               "v/blocked": {**base, "license": "NOASSERTION", "licence_check": {"verdict": "block", "reason": "MITNC"}},
+               "v/review": {**base, "license": "NOASSERTION"}}
+        import contextlib, io, os
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"FACTORY_HOME": d}), \
+                mock.patch.object(factory, "REGISTRY", Path(d) / "registry.json"), \
+                mock.patch.object(factory, "CATALOG", Path(d) / "CATALOG.md"):
+            factory.save(reg)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                factory.main(["list", "--licence", "block"])
+            lines = out.getvalue().splitlines()
+            self.assertEqual(len(lines), 1)
+            self.assertIn("v/blocked", lines[0])
+            self.assertIn("block", lines[0])
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                factory.main(["list", "--licence", "ideas-only"])
+            self.assertEqual([l.split()[1] for l in out.getvalue().splitlines()], ["v/ideas"])
+            with contextlib.redirect_stdout(io.StringIO()):
+                factory.main(["report"])
+            md = (Path(d) / "CATALOG.md").read_text(encoding="utf-8")
+        self.assertIn("| License | Verdict |", md)
+        self.assertRegex(md, r"\[v/blocked\]\(u\) .*\| NOASSERTION \| block \|")
+        page = factory.dashboard(reg)
+        self.assertIn("<th>License</th><th>Verdict</th>", page)
+        self.assertIn('class="v-block"', page)
+
+
 if __name__ == "__main__":
     unittest.main()

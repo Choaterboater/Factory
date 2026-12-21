@@ -1,0 +1,8 @@
+{
+  "name": "licence-check-scanner-before",
+  "customer": "internal",
+  "kind": "factory-change",
+  "commands": {
+    "test": "cd ../../.. && python -m unittest discover -s tests && python -m pytest tests -q"
+  }
+}

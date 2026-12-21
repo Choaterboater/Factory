@@ -1,0 +1,5 @@
+## License
+
+This curated list of Claude Code skills, hooks and MCP servers is licensed
+under CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0
+International). Each linked project keeps its own licence.

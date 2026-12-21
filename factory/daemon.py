@@ -21,8 +21,8 @@ import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
-from . import (agents as agents_mod, collab, config, crm, cron, db, github, learning, pipeline, research, runner,
-               scanner, state, taskq, usage)
+from . import (agents as agents_mod, collab, config, crm, cron, db, github, learning, licence, pipeline, research,
+               runner, scanner, state, taskq, usage)
 
 TICK = 15
 GITHUB_CHECK_SECS = 600
@@ -335,9 +335,30 @@ NOTE_RE = re.compile(r"^\s*[-*]?\s*NOTE:\s*(?:([A-Za-z0-9][A-Za-z0-9-]*):\s+)?(.
 
 def harvest(conn, output, agent_slug, customers=()) -> dict:
     """IDEA: lines become ideas; 'SKILL: name: what it does' lines become shared skills; for agents
-    dedicated to customers, 'NOTE: <customer>: text' lines go into that customer's CRM activity."""
+    dedicated to customers, 'NOTE: <customer>: text' lines go into that customer's CRM activity.
+    Licence gate: a line naming a registry repo whose licence verdict is block is dropped (with an event);
+    a skill from an ideas-only or review repo is created with a "technique only" licence line."""
+    reg = None
+    if IDEA_RE.search(output or "") or SKILL_RE.search(output or ""):
+        try:
+            reg = scanner.load()
+        except (OSError, ValueError) as ex:
+            reg = {}
+            state.event(conn, f"Licence gate could not read the registry: {ex}", kind="licence", agent=agent_slug,
+                        level="warning")
+
+    def blocked(kind, line):
+        repo = licence.blocked_repo(line, reg or {})
+        if repo:
+            why = (reg[repo].get("licence_check") or {}).get("reason") or "licence verdict block"
+            state.event(conn, f"Licence gate: {agent_slug}'s {kind} line names {repo} ({why}), so it was not filed",
+                        kind="licence", agent=agent_slug, level="warning")
+        return repo
+
     ideas = []
     for line in IDEA_RE.findall(output or ""):
+        if blocked("IDEA", line):
+            continue
         tag = IDEA_TAG_RE.match(line.strip())  # "IDEA: [customer/project] ..." is work on that project
         iid = (state.add_idea(conn, tag.group(2), source=agent_slug, project=tag.group(1).lower()) if tag
                else state.add_idea(conn, line.strip(), source=agent_slug))
@@ -358,10 +379,19 @@ def harvest(conn, output, agent_slug, customers=()) -> dict:
                         level="warning")
     skills = []
     for name, desc in SKILL_RE.findall(output or ""):
+        if blocked("SKILL", f"{name}: {desc}"):
+            continue
         d = agents_mod.shared_skills_dir() / agents_mod.slugify(name)
         if not d.exists():
+            body = desc.strip()
+            for repo in licence.repo_refs(f"{name}: {desc}", reg or {}):
+                lc = licence.entry_check(reg[repo])
+                if lc["verdict"] in ("ideas-only", "review"):
+                    body += (f"\n\nLicence: {reg[repo].get('license') or 'none'} ({lc['verdict']}): "
+                             "technique only, never copy code.")
+                    break
             d.mkdir(parents=True)
-            (d / "SKILL.md").write_text(agents_mod.skill_md(agents_mod.slugify(name), desc.strip(), desc.strip(),
+            (d / "SKILL.md").write_text(agents_mod.skill_md(agents_mod.slugify(name), desc.strip(), body,
                                                             [agent_slug]), encoding="utf-8")
             skills.append(name.strip())
     if notes:
@@ -372,20 +402,47 @@ def harvest(conn, output, agent_slug, customers=()) -> dict:
 
 def scout_job(conn, a, scan=None, research_get=None) -> str:
     """Scout: scan trending repos, file the fastest risers as ideas, research the top idea, then queue a
-    Scout task to read it all and propose IDEA:/SKILL: lines."""
+    Scout task to read it all and propose IDEA:/SKILL: lines. Licence gate: new ideas for repos whose licence
+    verdict is block are dismissed, blocked repos are never filed, and every filed idea carries its verdict."""
     got = 0
     try:
         (scan or (lambda: scanner.cmd_scan(argparse.Namespace(period="daily", limit=30, language=None, topics=None))))()
         reg = scanner.load()
-        top = sorted(reg.items(), key=lambda kv: -(kv[1].get("stars_per_day") or 0))[:5]
-        for name, e in top:
-            if state.add_idea(conn, f"Learn from trending repo {name}: {e.get('description') or ''}".strip(),
-                              source="trending", repo=name, url=e.get("html_url")):
+        for i in state.list_ideas(conn, status="new"):  # stale ideas for repos we must not learn from
+            m = _meta(i)
+            e = reg.get(m.get("repo") or "")
+            if _held(i) or e is None:
+                continue
+            lc = licence.entry_check(e)
+            if lc["verdict"] == "block":
+                lic = {k: lc.get(k) for k in ("verdict", "category", "reason")}
+                state.update_idea(conn, i["id"], status="dismissed", meta={**m, "licence": lic})
+                state.event(conn, f"Licence gate dismissed idea #{i['id']} ({m['repo']}): {lc.get('reason')}",
+                            kind="licence", agent="scout", level="warning")
+        have = {_meta(i).get("repo") for i in state.list_ideas(conn)}
+        considered = 0
+        for name, e in sorted(reg.items(), key=lambda kv: -(kv[1].get("stars_per_day") or 0)):
+            if considered >= 5:
+                break
+            lc = licence.entry_check(e)
+            if lc["verdict"] == "block":
+                state.event(conn, f"Licence gate skipped trending repo {name}: {lc.get('reason')}", kind="licence",
+                            agent="scout", level="warning")
+                continue
+            if name in have:  # already an idea, whatever its status
+                continue
+            considered += 1
+            text = f"Learn from trending repo {name}: {e.get('description') or ''}".strip()
+            if lc["verdict"] in ("ideas-only", "review"):
+                text += f" (licence {e.get('license') or 'none'}: {lc['verdict']}, don't copy code)"
+            if state.add_idea(conn, text, source="trending", repo=name, url=e.get("url"),
+                              licence={k: lc.get(k) for k in ("verdict", "category", "reason")}):
                 got += 1
     except Exception as ex:
         state.event(conn, f"Scout's scan failed: {ex}", kind="cron", agent="scout", level="warning")
     # newest "new" idea that is not on hold and has not been researched yet (research runs once per idea)
-    new = [i for i in state.list_ideas(conn, status="new") if not _held(i) and not _meta(i).get("research")][:1]
+    new = [i for i in state.list_ideas(conn, status="new") if not _held(i) and not _meta(i).get("research")
+           and (_meta(i).get("licence") or {}).get("verdict") != "block"][:1]
     if new:
         try:
             out = config.home() / "research" / f"idea-{new[0]['id']}"
