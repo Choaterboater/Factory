@@ -1,0 +1,17 @@
+{
+  "kind": "python",
+  "vars": {
+    "project_name": "add-factory-sync-merge",
+    "customer": "internal",
+    "project_path": "projects/internal/add-factory-sync-merge",
+    "description": "factory sync: merge origin/main's registry.json with the local one. Code lives at the repo root (factory/scanner.py, tests/test_sync.py)."
+  },
+  "commands": {
+    "install": "python -c \"import sys; assert sys.version_info >= (3, 11), sys.version\"",
+    "build": "cd ../../.. && python factory.py sync --help",
+    "test": "cd ../../.. && python -m unittest discover -s tests",
+    "run": "cd ../../.. && python factory.py sync --dry-run"
+  },
+  "requires": ["python>=3.11", "git"],
+  "created": "2026-12-22T00:00:00Z"
+}
