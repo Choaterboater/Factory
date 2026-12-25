@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "registry-audit"
+version = "0.1.0"
+description = "Offline, read-only CLI that audits a factory registry.json for farm clusters, same-second transfers and same-second renames, and lists each finding with its reasons as JSON or a short text summary."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+registry-audit = "registry_audit.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/registry_audit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]  # descriptions/placeholders can make lines long
