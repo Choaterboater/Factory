@@ -1,0 +1,24 @@
+# Copy to nudge.toml (git-ignored) and edit. Secrets never go here:
+# set NUDGE_NTFY_TOKEN / NUDGE_MQTT_PASSWORD in the environment instead.
+
+[nudge]
+db = "D:/factory/factory.db"
+# state = "C:/Users/you/.factory-nudge/state.json"
+interval_min = 5
+threshold_min = 30      # a build must be stuck this long before it alerts
+min_gap_min = 60        # a changed count re-alerts at most this often
+remind_after_h = 24     # same count re-alerts after this long; 0 = never
+stale_after_min = 15    # heartbeat older than this = daemon silent
+publisher = "ntfy"      # or "mqtt"
+
+[ntfy]
+server = "https://ntfy.sh"
+topic = "replace-with-a-long-random-topic-name"
+
+[mqtt]
+host = "homeassistant.local"
+port = 1883
+username = "factory"
+client_id = "factory-nudge"
+tls = false
+topic_prefix = "factory/nudge"

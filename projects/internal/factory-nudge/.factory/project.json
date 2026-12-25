@@ -1,0 +1,19 @@
+{
+  "kind": "python",
+  "vars": {
+    "project_name": "factory-nudge",
+    "project_module": "factory_nudge",
+    "customer": "internal",
+    "project_path": "projects/internal/factory-nudge",
+    "project_glob": "projects/internal/factory-nudge/**",
+    "workflow_file": ".github/workflows/internal-factory-nudge.yml",
+    "workflow_name": "internal/factory-nudge"
+  },
+  "commands": {
+    "install": "python -m pip install -e \".[dev]\"",
+    "build": "python -m ruff check .",
+    "test": "python -m pytest -q",
+    "run": "python -m factory_nudge --once --dry-run"
+  },
+  "requires": ["python>=3.12"]
+}

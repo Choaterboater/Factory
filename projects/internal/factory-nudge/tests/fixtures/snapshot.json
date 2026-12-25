@@ -1,0 +1,236 @@
+{
+  "source": "D:/factory/factory.db: builds id<=26, kv github:auth + daemon:heartbeat, events id 232; captured 2026-12-25",
+  "builds": [
+    {
+      "id": 1,
+      "key": "internal/shortlinks-api",
+      "status": "pass",
+      "error": "",
+      "started_at": "2026-12-10T03:57:33+00:00",
+      "finished_at": "2026-12-10T04:24:42+00:00"
+    },
+    {
+      "id": 2,
+      "key": "internal/notes-mcp",
+      "status": "fail",
+      "error": "checks still failing after 3 fix round(s)",
+      "started_at": "2026-12-10T03:57:33+00:00",
+      "finished_at": "2026-12-10T04:29:08+00:00"
+    },
+    {
+      "id": 3,
+      "key": "internal/disk-report",
+      "status": "pass",
+      "error": "",
+      "started_at": "2026-12-10T04:24:52+00:00",
+      "finished_at": "2026-12-10T04:44:29+00:00"
+    },
+    {
+      "id": 4,
+      "key": "internal/factory-status-light",
+      "status": "pass",
+      "error": "",
+      "started_at": "2026-12-19T01:01:52+00:00",
+      "finished_at": "2026-12-19T01:38:55+00:00"
+    },
+    {
+      "id": 5,
+      "key": "internal/notes-mcp",
+      "status": "pass",
+      "error": "",
+      "started_at": "2026-12-19T01:01:57+00:00",
+      "finished_at": "2026-12-19T01:23:32+00:00"
+    },
+    {
+      "id": 6,
+      "key": "nes-project/nes-cart-jukebox",
+      "status": "error",
+      "error": "interrupted: the factory service stopped",
+      "started_at": "2026-12-19T02:00:03+00:00",
+      "finished_at": "2026-12-19T02:43:35+00:00"
+    },
+    {
+      "id": 7,
+      "key": "nes-project/nes-cart-jukebox",
+      "status": "pass",
+      "error": "",
+      "started_at": "2026-12-19T02:43:47+00:00",
+      "finished_at": "2026-12-19T02:51:31+00:00"
+    },
+    {
+      "id": 8,
+      "key": "internal/nes-pad-usb",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-19T03:00:09+00:00",
+      "finished_at": "2026-12-19T03:27:55+00:00"
+    },
+    {
+      "id": 9,
+      "key": "internal/ha-mqtt-button",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-19T03:30:03+00:00",
+      "finished_at": "2026-12-19T03:48:42+00:00"
+    },
+    {
+      "id": 10,
+      "key": "internal/model-safety-check",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-19T04:00:09+00:00",
+      "finished_at": "2026-12-19T04:34:17+00:00"
+    },
+    {
+      "id": 11,
+      "key": "internal/windows-admin-mcp",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-19T05:00:05+00:00",
+      "finished_at": "2026-12-19T05:57:01+00:00"
+    },
+    {
+      "id": 12,
+      "key": "internal/shop-status-panel",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-19T06:00:01+00:00",
+      "finished_at": "2026-12-19T06:15:29+00:00"
+    },
+    {
+      "id": 13,
+      "key": "nes-project/nes-cart-jukebox",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-19T06:30:07+00:00",
+      "finished_at": "2026-12-19T07:15:33+00:00"
+    },
+    {
+      "id": 14,
+      "key": "internal/spam-filter-into-scanner",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-19T07:30:05+00:00",
+      "finished_at": "2026-12-19T07:47:56+00:00"
+    },
+    {
+      "id": 15,
+      "key": "internal/fix-search-words-learn",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-19T13:30:15+00:00",
+      "finished_at": "2026-12-19T13:41:33+00:00"
+    },
+    {
+      "id": 16,
+      "key": "internal/spam-filter-into-scanner",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-19T14:00:04+00:00",
+      "finished_at": "2026-12-19T14:16:54+00:00"
+    },
+    {
+      "id": 17,
+      "key": "internal/factory-status-light",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-19T14:30:10+00:00",
+      "finished_at": "2026-12-19T14:54:42+00:00"
+    },
+    {
+      "id": 18,
+      "key": "internal/mark-ideas-built-not",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-19T15:00:02+00:00",
+      "finished_at": "2026-12-19T15:17:23+00:00"
+    },
+    {
+      "id": 19,
+      "key": "internal/factory-ship-root-code",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-20T13:30:02+00:00",
+      "finished_at": "2026-12-20T13:57:11+00:00"
+    },
+    {
+      "id": 20,
+      "key": "internal/factory-ship-audit",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-20T14:00:05+00:00",
+      "finished_at": "2026-12-20T15:13:40+00:00"
+    },
+    {
+      "id": 21,
+      "key": "internal/licence-check-scanner-before",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-21T13:30:01+00:00",
+      "finished_at": "2026-12-21T14:01:04+00:00"
+    },
+    {
+      "id": 22,
+      "key": "internal/bluetooth-battery-report-windows",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-21T14:30:05+00:00",
+      "finished_at": "2026-12-21T15:17:02+00:00"
+    },
+    {
+      "id": 23,
+      "key": "internal/tests-hunt-layer-s",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-21T15:30:05+00:00",
+      "finished_at": "2026-12-21T15:55:20+00:00"
+    },
+    {
+      "id": 24,
+      "key": "internal/add-factory-sync-merge",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-22T13:30:03+00:00",
+      "finished_at": "2026-12-22T13:58:51+00:00"
+    },
+    {
+      "id": 25,
+      "key": "internal/slop-check",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-23T13:30:05+00:00",
+      "finished_at": "2026-12-23T13:46:53+00:00"
+    },
+    {
+      "id": 26,
+      "key": "internal/registry-audit",
+      "status": "unshipped",
+      "error": "pr create failed: HTTP 401: Requires authentication (https://api.github.com/graphql)\nTry authenticating with:  gh auth login",
+      "started_at": "2026-12-25T13:30:09+00:00",
+      "finished_at": "2026-12-25T13:42:41+00:00"
+    }
+  ],
+  "kv": [
+    {
+      "key": "daemon:heartbeat",
+      "value": "\"2026-12-25T14:05:02+00:00\"",
+      "updated_at": "2026-12-25T14:05:02+00:00"
+    },
+    {
+      "key": "github:auth",
+      "value": "{\"ok\": false, \"detail\": \"- The token in default is invalid.\", \"checked\": \"2026-12-25T13:55:53+00:00\"}",
+      "updated_at": "2026-12-25T13:55:53+00:00"
+    }
+  ],
+  "events": [
+    {
+      "id": 232,
+      "ts": "2026-12-19T00:23:37+00:00",
+      "level": "warning",
+      "kind": "ship",
+      "agent": null,
+      "task_id": null,
+      "message": "GitHub is signed out, so builds cannot open pull requests: - The token in default is invalid."
+    }
+  ]
+}
