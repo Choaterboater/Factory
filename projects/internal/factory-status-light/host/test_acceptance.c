@@ -1,6 +1,6 @@
 /* Sentinel's acceptance tests for core/ (SPEC.md protocol rules 1-6 and criteria 6-18).
  * Independent of test_core.c: a differential fuzz of accumulator + parser against a small reference
- * model written straight from the SPEC text, plus boundary cases. Exit code is the failure count. */
+ * model written straight from the SPEC text, plus boundary cases. Release 3 adds count=<0..99>. Exit code is the failure count. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,7 +29,7 @@ static int ref_line(const char *raw, size_t raw_len, app_status_t *out)
     memcpy(line, raw, len);
     line[len] = '\0';
     if (len < 2 || line[0] != 'S' || line[1] != ' ') return 0; /* rule 2 */
-    app_status_t s = {0, 0, 0, 1, 0};                    /* rule 5 (release 2: blocked defaults to 0) */
+    app_status_t s = {0, 0, 0, 1, 0, APP_COUNT_NONE};    /* rule 5 (r2: blocked=0; r3: count=NONE) */
     char *p = line + 2;
     while (*p) {
         if (*p == ' ') { p++; continue; }
@@ -39,6 +39,14 @@ static int ref_line(const char *raw, size_t raw_len, app_status_t *out)
         char *eq = memchr(tok, '=', tlen);
         if (!eq || eq == tok) return 0; /* rule 2: token without "=" (or "key=value" with no key) */
         size_t klen = (size_t)(eq - tok), vlen = tlen - klen - 1;
+        if (klen == 5 && !memcmp(tok, "count", 5)) {    /* release 3: value must fully match 0|[1-9][0-9]? */
+            const char *v = eq + 1;
+            if (vlen == 1 && v[0] >= '0' && v[0] <= '9') s.count = (uint8_t)(v[0] - '0');
+            else if (vlen == 2 && v[0] >= '1' && v[0] <= '9' && v[1] >= '0' && v[1] <= '9')
+                s.count = (uint8_t)(10 * (v[0] - '0') + (v[1] - '0'));
+            else return 0;
+            continue;
+        }
         uint8_t *f = NULL;
         if (klen == 7 && !memcmp(tok, "running", 7)) f = &s.running;
         else if (klen == 6 && !memcmp(tok, "paused", 6)) f = &s.paused;
@@ -73,7 +81,7 @@ static unsigned rnd(unsigned n)
 
 static const char *PIECES[] = {"running=", "paused=", "failed=", "daemon=", "blocked=", "limited=", "foo=",
                                "0", "1", "2", "", " ", " ", "x", "=", "bar", "running", "blocked", "\r", "S",
-                               "11"};
+                               "11", "count=", "count", "07", "100", "-1", "99", "count=1.0"};
 
 static size_t gen_line(char *buf)
 {
@@ -88,14 +96,23 @@ static size_t gen_line(char *buf)
             memcpy(buf + n, pc, l);
             n += l;
         } else {
-            static const char *KEYS[] = {"running=", "paused=", "failed=", "daemon=", "blocked=", "pad="};
-            const char *k = KEYS[rnd(6)];
+            static const char *KEYS[] = {"running=", "paused=", "failed=", "daemon=", "blocked=", "pad=",
+                                         "count="};
+            const char *k = KEYS[rnd(7)];
             size_t l = strlen(k);
             memcpy(buf + n, k, l);
             n += l;
             if (k[0] == 'p' && k[1] == 'a' && k[2] == 'd') {
                 unsigned pad = rnd(40);
                 for (unsigned j = 0; j < pad; j++) buf[n++] = 'z';
+            } else if (k[0] == 'c') { /* count: mostly 0..99, sometimes a bad form */
+                static const char *BAD[] = {"07", "100", "-1", "", "x", "1.0", "00", "+5"};
+                if (rnd(6)) n += (size_t)sprintf(buf + n, "%u", rnd(100));
+                else {
+                    const char *v = BAD[rnd(8)];
+                    memcpy(buf + n, v, strlen(v));
+                    n += strlen(v);
+                }
             } else {
                 buf[n++] = rnd(8) ? (char)('0' + rnd(2)) : '7';
             }
@@ -116,11 +133,11 @@ static void test_differential_fuzz(void)
 {
     app_line_t acc;
     app_line_init(&acc);
-    int accepted = 0, rejected = 0, mismatches = 0, blocked_seen = 0, blocked_mode = 0;
+    int accepted = 0, rejected = 0, mismatches = 0, blocked_seen = 0, blocked_mode = 0, count_seen = 0;
     for (int iter = 0; iter < 200000; iter++) {
         char raw[256];
         size_t len = gen_line(raw);
-        app_status_t want, got = {9, 9, 9, 9, 9};
+        app_status_t want, got = {9, 9, 9, 9, 9, 9};
         int want_ok = ref_line(raw, len, &want);
         app_line_result_t r = APP_LINE_NONE;
         for (size_t i = 0; i < len; i++) {
@@ -148,13 +165,15 @@ static void test_differential_fuzz(void)
             }
             blocked_seen += want.blocked;
             blocked_mode += m == APP_MODE_BLOCKED;
+            count_seen += want.count != APP_COUNT_NONE;
         }
         want_ok ? accepted++ : rejected++;
     }
-    printf("     fuzz: %d accepted, %d rejected, %d mismatches; %d accepted with blocked=1, %d in BLOCKED mode\n",
-           accepted, rejected, mismatches, blocked_seen, blocked_mode);
+    printf("     fuzz: %d accepted, %d rejected, %d mismatches; %d accepted with blocked=1, %d in BLOCKED mode;"
+           " %d accepted with a count\n", accepted, rejected, mismatches, blocked_seen, blocked_mode, count_seen);
     CHECK(mismatches == 0);
     CHECK(blocked_seen > 1000 && blocked_mode > 500); /* the generator exercised the new key and row */
+    CHECK(count_seen > 1000);                          /* release 3: and the count key */
     CHECK(accepted > 10000 && rejected > 10000); /* the generator hit both sides */
 }
 
@@ -181,7 +200,7 @@ static void test_rule6_overlong_does_not_feed(void)
 static void test_wrap_window(void)
 {
     app_state_t st;
-    app_status_t s = {0, 0, 0, 1, 0};
+    app_status_t s = {0, 0, 0, 1, 0, APP_COUNT_NONE};
     app_state_init(&st);
     app_status_feed(&st, 0xFFFFF000u, s);
     CHECK(app_status_mode(&st, 0xFFFFF000u) == APP_MODE_IDLE);
@@ -207,7 +226,7 @@ static void test_pulse_formula(void)
 static void test_priority_over_time(void)
 {
     app_state_t st;
-    app_status_t s = {1, 1, 1, 0, 1};
+    app_status_t s = {1, 1, 1, 0, 1, 18};
     app_state_init(&st);
     app_status_feed(&st, 0, s);
     for (uint32_t t = 0; t < 4000; t++) {

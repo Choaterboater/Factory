@@ -21,7 +21,7 @@ import status_bridge as sb  # noqa: E402
 NOW = datetime(2026, 12, 18, 12, 0, 0, tzinfo=timezone.utc)
 STATUS = {"paused": False, "heartbeat": (NOW - timedelta(seconds=5)).isoformat(),
           "agents": [], "board": {"running": 0}}
-LINE = b"S running=0 paused=0 failed=0 daemon=1 blocked=0\n"
+LINE = b"S running=0 paused=0 failed=0 daemon=1 blocked=0 count=0\n"
 
 
 class Port:
@@ -55,6 +55,13 @@ class Port:
             raise serial.SerialException("WriteFile failed (device unplugged)")
         self.world.written.append(data)
         return len(data)
+
+    in_waiting = 0  # release 3: the board sends nothing back in these tests
+
+    def read(self, n):
+        assert self.is_open, "read on a port that is not open"
+        self.log.append(("read", n))
+        return b""
 
     def close(self):
         self.log.append(("close",))

@@ -1,63 +1,63 @@
 PASS
 
-# REVIEW: factory-status-light, release 2 (`blocked=1`)
+# REVIEW: factory-status-light, release 3 (counted blinks + BOOT acknowledge)
 
-Sentinel, 2026-12-19. Checked against SPEC.md (release 2) criteria 1-27. This replaces the release-1
-re-check of 2026-12-18. It builds and passes the PC tests. No board was attached, so B8-B10 (magenta on a
-real LED) are still open in the README.
+Sentinel, 2026-12-25. Checked against SPEC.md (release 3), criteria 1-32. This replaces the release 2
+review. It builds and passes the PC tests. Nobody has flashed it to a board, so B11-B15 stay open in the
+README.
 
-## Gates re-run for this review
+## What I checked myself
 
-| Check | Result |
-|-------|--------|
-| `pio run` (`GIT_CEILING_DIRECTORIES=C:/Users/choat`) | `[SUCCESS]`, no `warning:` lines |
-| CTest (fresh `host/build`) | 2/2 pass (`core`, `acceptance`) |
-| `python -m pytest tools -q` | 430 passed |
-| repo root: `python -m unittest discover -s tests -p test_web.py` | 12 passed |
-| `grep -rE "esp_\|freertos\|driver/" core/` | no output (exit 1) |
+- Core tests (AGENTS.md CTest command): 3/3 pass (`core`, `acceptance`, `acceptance_r3`). No compiler
+  warnings in the MSVC build.
+- Bridge: `python -m pytest tools -q` gives **523 passed**, more than the 445 required.
+- Endpoint, from the repo root: `python -m unittest discover -s tests -p test_web.py` ran **15** tests, OK.
+- `grep -rE "esp_|freertos|driver/" core/` prints nothing.
+- `git diff de0182f -- tools/tests/test_r2_docs.py` is empty.
+- I did not run `pio run` again. TESTS.md records a clean `[SUCCESS]` with 0 `warning:` lines, and
+  `src/` has not changed since then.
 
-## What I checked beyond TESTS.md
+## Code read against the SPEC
 
-- **Firmware (`core/src/status.c`).** `blocked` is a known key and goes through the same `val_len == 1`
-  and `0`/`1` check as the other keys, so `blocked=2`, `blocked=` and `blocked=10` are rejected. The
-  default is 0. `APP_MODE_BLOCKED` comes after DAEMON_DOWN and before FAILED in both the enum and
-  `app_status_mode`. The blink uses `now_ms % 4000 < 2000`, which is correct across the uint32 wrap
-  because 4000 is used directly and not derived from a difference. `app_mode_name` has the new case.
-  `main.c` only changes a log string.
-- **Endpoint (`factory/web/app.py:100-113`).**
-  - `github_auth` copies only `ok` and `checked`, so `detail` can't leak, and it treats a non-dict kv
-    value as missing.
-  - `unshipped_count` uses `MAX(id)` per non-null branch across **all** builds, so a newer build of any
-    status supersedes an older one, as the SPEC requires. It reads the same `list_builds(limit=20,
-    status="unshipped")` window that `daemon.check_github` reships from (`factory/daemon.py:219`).
-    `list_builds` orders by `id DESC`, so the window is the newest 20.
-- **Where the kv value comes from.** `github.auth_status` returns `"ok": bool(ok)` (`factory/github.py:37`),
-  so the bridge's `is False` test matches what the daemon actually writes.
-- **README "skipped in config" claim.** `pipeline.reship` treats `out.get("skipped")` as a problem and sets
-  `unshipped` (`factory/pipeline.py:634-636`). The README is correct that such a build keeps the light
-  magenta.
-- **Other readers of `github:auth`.** The dashboard banner (`app.py:172`) still reads the raw kv value.
-  It is unaffected because the new fields are only added to `/api/status`.
-- **Fixture vs. endpoint.** The fixture's top-level keys and `github` keys match the endpoint's.
-  `test_web.py` locks this (criterion 23).
-- **The diff** keeps every release-1 exact-line assertion, widened to 5 fields. `.factory/project.json`
-  is unchanged.
+- **Parser** (`core/src/status.c:53-61`): `count` matches `0|[1-9][0-9]?` exactly, and a bad value
+  rejects the whole line before `*out` is written. The default is `APP_COUNT_NONE`.
+- **Ack rules** (`status.c:91-104`): the feed applies the three rules in SPEC order (blocked=0 clears
+  the ack, a rise re-arms, a fall or equal count lowers the mark). A press is accepted only in `BLOCKED`.
+  STALE and DAEMON_DOWN never touch the ack, so once those modes end the light comes back `QUIET`.
+  Priority rows 1 and 2 are checked before `acked` (`status.c:107-109`).
+- **Encoder** (`status.c:160-176`): the timings match the table for 1-8 flashes and for 9 or more
+  (8 short flashes, a long one from 4800 to 5700, an 8000 ms cycle). Counts 0 and NONE fall back to
+  release 2's 4000 ms blink.
+- **Debounce** (`status.c:184-201`): this is the SPEC's own algorithm. The subtraction is wrap-safe, and
+  a button held at boot gives no event.
+- **Ack line**: `snprintf` truncates safely. `main.c` prints it with `printf` and `fflush`, so the line
+  has no ESP_LOG prefix, and it goes out on the same UART0 console as the logs (`sdkconfig.defaults`).
+- **Endpoint** (`factory/web/app.py` `failed_builds_count`): it takes the 20 newest `fail`/`error` rows,
+  then keeps only those that are the newest build of their branch (the MAX(id) is over all statuses).
+  Rows with a null branch count once each. The test suite also checks it against a reference model.
+- **Bridge**: `_count_field` rejects bools, floats, strings and values ≤ 0. `count` is capped at 99.
+  `blocked` is now `github ok is False or count > 0`. `read_acks` only calls `read(in_waiting)`, checks
+  the whole line with `fullmatch`, strips `\r`, drops partial lines over 256 bytes, and closes the port
+  on `OSError`. In `run()` it is called after the send succeeds and never in `--dry-run`.
+- **Pins/docs**: GPIO0 is in `board.h` and in the WIRING.md row, with the strapping-pin warning.
+  `button.c` uses `driver/gpio.h` `gpio_config`, and `esp_driver_gpio` is in `src/CMakeLists.txt`. The
+  README has the counting section, the dependency note, the `gh auth login` note and B11-B15.
 
-No problems that fail the review.
+## For the next step (ship)
+
+- SPEC task 6: the repo-root `factory/web/app.py` and `tests/test_web.py` are still uncommitted
+  (`git status --short -- factory tests skills scripts` lists only those two). They must be in the
+  branch commit, like dc4f600 last round. Shipping also needs `gh auth login` first (SPEC "Dependency").
+  Releases 2 and 3 go out as one PR.
 
 ## Later
 
-- `factory/daemon.py:217-219` only reships automatically when the login goes from bad to good. A build
-  that is `unshipped` for another reason while the login is fine keeps the light magenta until someone
-  ships it from its build page. The README's "Clearing magenta" step 2 covers this ("or ship them straight
-  away"), but it could say so outright.
-- The same reship loop also retries superseded unshipped rows (such as #14 on the live DB), which the
-  light no longer counts. This is harmless, but it opens a PR for an outdated build. It belongs to the
-  daemon, not this project.
-- An unshipped build drops out of the count once 20 newer unshipped rows exist. This is by SPEC (it is the
-  daemon's window), so magenta can clear without anyone acting in a very busy factory.
-- Line endings: several changed files are CRLF in the working copy (`app.py`, `status.c`, `status.h`,
-  `test_acceptance.c`, `GATES.md`), and git will normalise them to LF. Check that the commit diff isn't a
-  whole-file rewrite.
-- Still needs a board: B8 (`ok BLOCKED` plus a slow magenta blink), B9 (telling magenta from red at a
-  glance), and B10 (end to end with an invalid token, after merging).
+- `failed_builds_count` makes two separate queries with no transaction around them. If a build is
+  inserted between the two, the count can be off by one for one poll. This doesn't matter for a
+  2 s status light.
+- `read_acks`: while it is discarding an over-long line, bytes still build up in `_rx` until they pass
+  256 again. This is harmless (the over-long line is dropped either way), but a plain "skip until the
+  next newline" would be easier to follow.
+- A count change mid-cycle can cut the flashes short for one cycle. The SPEC accepts this.
+- `APP_COLOUR_MAGENTA_DIM (30,0,30)` may be hard to tell apart from off or dim white on the real LED.
+  That is B15's job, so retune it after the board check.

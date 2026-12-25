@@ -2,6 +2,103 @@ PASS
 
 # TESTS: factory-status-light
 
+## Release 3 (counted blinks + BOOT acknowledge): Sentinel, 2026-12-25
+
+Checked against SPEC.md (release 3) criteria 1-32 on this PC (Windows 11, MSVC, PlatformIO 6.2 with
+ESP-IDF 6.1.1, Python 3.14, pytest 9.0.3). No board attached. **Verdict: PASS.** It builds and passes the
+PC tests. Nobody has seen counted blinks or pressed BOOT on a board: B11-B15 stay open in the README.
+
+### Suites (run by me, not copied from GATES.md)
+
+| Check | Command | Result |
+|-------|---------|--------|
+| Firmware, clean build | `pio run -t clean; pio run` (`GIT_CEILING_DIRECTORIES=C:/Users/choat`) | `[SUCCESS]`, exit 0, **0** `warning:` lines in the whole log. RAM 4.9 %, flash 2.7 % |
+| Core tests | AGENTS.md CTest command | **3/3** pass: `core`, `acceptance`, and my new `acceptance_r3`. No MSVC `/W4` warnings |
+| Bridge tests | `python -m pytest tools -q` | **523 passed** (builder's 493 + my 30) |
+| Endpoint | repo root: `python -m unittest discover -s tests -p test_web.py` | **15** tests, OK |
+| Live DB, read-only | `failed_builds_count` / `unshipped_count` on `file:D:/factory/factory.db?mode=ro` | `failed_builds` **0**, `unshipped` **18**; my reference from the SPEC rule also gives 0 |
+
+### What I added (my acceptance tests)
+
+- `host/test_acceptance_r3.c` (+ 5 lines in `host/CMakeLists.txt`, CTest name `acceptance_r3`).
+  Model-based testing: 4,000 random runs of 120 actions (status line, count nudge up or down, BOOT press,
+  short wait, wait around the 30 s stale edge; a quarter of the runs cross the 32-bit wrap). After every
+  step it compares the mode, and the colour at random points over the next 10 s, with a reference written
+  only from the SPEC tables and ack rules. Last run: 480,000 steps, 32,629 acks, 115,572 `QUIET` checks,
+  13,262 re-arms on a rise, **0 mismatches**. It also checks the encoder against the table for every count
+  0..99 and `APP_COUNT_NONE`, at every phase (edges, flash count, lit time, ≥ 2 s dark pause), checks
+  `app_ack_format` for every count and buffer sizes 1-20 (no write past `size`), and runs 2,000 random
+  bouncy button traces plus exact-timing checks at 10 ms and 1 ms sampling.
+- `tools/tests/test_acceptance_r3.py` (30 tests): criterion 27 through the **real command**
+  (`--once --dry-run` subprocess against a fake dashboard, 23 payloads) plus 3,000 random payloads against
+  the rule; criterion 29 as a fuzz (1,500 random board outputs with near-miss lines, CRLF/LF, cut into
+  random chunks) against a reference; reopen after `OSError` does not glue the old half line to new bytes;
+  criterion 30 with a strict fake serial that fails if `read(n)` is ever called with `n > in_waiting`.
+- **Mutation check** (temp copies, app code untouched). Core, 7 planted bugs, all caught by
+  `acceptance_r3`: falling count re-arms, mark not lowered, press accepted in `QUIET`, `daemon=0` clears the
+  ack, long flash 800 ms, `APP_COUNT_NONE` stored as the mark, debounce at 29 ms. The last one needed the
+  1 ms-sampling check: at 10 ms sampling, 29 and 30 ms act the same. Bridge, 7 planted bugs, all caught:
+  `search` instead of `fullmatch`, no `\r` strip, `close()` keeps the half line, `read(4096)`, bools
+  counted, no 99 cap, ack read before the write.
+
+### Criteria
+
+| # | Criterion | Result | Evidence |
+|---|-----------|--------|----------|
+| 1 | `pio run` SUCCESS, no `warning:` from core/ or src/ | PASS | clean build, 0 `warning:` lines in total |
+| 2 | Core tests pass, a `pass` line for each `test_r3_NN` (7-21) | PASS | 3/3; `test_core` prints all 15 `pass test_r3_07` … `test_r3_21` |
+| 3 | Bridge ≥ 445 tests, no test function deleted, exact lines only gain ` count=<n>` | PASS | 493 before my file, 523 with it. Compared `def test_` names at HEAD and now in every `tools/tests/*.py`: none missing. Note: in `test_blocked.py` one parametrize case (`unshipped: 0.5`) moved from "blocked" to "not blocked". This is required by the SPEC's new int-only rule, and the function stays |
+| 4 | test_web.py ≥ 14 tests | PASS | 15 run, OK |
+| 5 | `grep -rE "esp_\|freertos\|driver/" core/` empty | PASS | no output |
+| 6 | `test_r2_docs.py` passes, unmodified since de0182f | PASS | `git diff de0182f -- tools/tests/test_r2_docs.py` empty; passes in the suite |
+| 7 | parse `count=18/0/99/9` | PASS | `test_r3_07`; the `acceptance` fuzz (8,062 accepted lines with a count, 0 mismatches) |
+| 8 | no count → `APP_COUNT_NONE`, old defaults | PASS | `test_r3_08`; fuzz reference default |
+| 9 | bad counts rejected, `*out` untouched | PASS | `test_r3_09`; fuzz generator emits `07`, `100`, `-1`, `count=`, `count`, `1.0` |
+| 10 | 57-char line accepted | PASS | `test_r3_10` |
+| 11 | `app_blink_cycle_ms` values | PASS | `test_r3_11`; `acceptance_r3` checks every count |
+| 12 | blink edges, flash counts, lit time | PASS | `test_r3_12`; `acceptance_r3` table check, all phases |
+| 13 | colour through `app_status_colour`, count 3 and the release 2 rule | PASS | `test_r3_13`; model sequences check the colour at random times |
+| 14 | priority, `QUIET` name, 8 distinct names | PASS | `test_r3_14`; model |
+| 15 | press acks, `(30,0,30)`, second press ignored | PASS | `test_r3_15`; model (32,629 acks) |
+| 16 | press ignored in IDLE/RUNNING/STALE/DAEMON_DOWN | PASS | `test_r3_16`; model |
+| 17 | re-arm on rise, incl. 19 → 99 | PASS | `test_r3_17`; model (13,262 re-arms); mutation `falling_rearms` caught |
+| 18 | falling count stays quiet and lowers the mark | PASS | `test_r3_18`; mutation `no_lower_mark` caught |
+| 19 | `blocked=0` clears; STALE and DAEMON_DOWN keep the ack | PASS | `test_r3_19`; mutation `daemon_clears_ack` caught |
+| 20 | `app_ack_format` | PASS | `test_r3_20`; `acceptance_r3` all counts × sizes 1-20 |
+| 21 | debounce | PASS | `test_r3_21`; `acceptance_r3` random traces + 1 ms exactness, wrap |
+| 22 | acceptance fuzz knows `count`, 0 mismatches, > 1,000 with a count | PASS | `fuzz: 43828 accepted, 156172 rejected, 0 mismatches; … 8062 accepted with a count` |
+| 23 | `failed_builds` 0 / 3 / 2 | PASS | `test_api_status_failed_builds_count` |
+| 24 | window of 20 | PASS | `test_api_status_failed_builds_window_is_newest_20` |
+| 25 | 300 random histories vs. reference | PASS | `test_api_status_failed_builds_matches_spec_reference_model`. I read its reference: it is written from the rule (any later build on the branch supersedes), not from the SQL. Live DB cross-check agrees (0) |
+| 26 | fixture key, shape test, int | PASS | fixture has `"failed_builds": 1`; shape test asserts `isinstance(..., int)` |
+| 27 | `build_line` count / blocked | PASS | builder's `test_count_ack.py`; my real-command subprocess tests and 3,000 random payloads |
+| 28 | conftest six-field check | PASS | `LINE_RE` is exactly the SPEC regex, ≤ 64 chars, autouse wrapper |
+| 29 | `read_acks` | PASS | builder's tests for the exact byte cases; my chunked fuzz, over-long, `OSError` |
+| 30 | `run()` logs the ack, never blocks, dry-run never reads | PASS | strict fake serial; ack in the same poll after the write; dry-run opens no port |
+| 31 | README docs | PASS | 7 colour rows; row 3 has counted blinks and `QUIET (30,0,30)`; `### Counting the magenta blinks` has every point required (one per build, long 9th = 9+, `gh auth login`, BOOT, rise re-arms, press only after the light is on / download mode); six-field protocol line; "Releases 2 and 3 ship together" note; Status says builds and passes the PC tests, not seen on a board |
+| 32 | `BOARD_BOOT_BUTTON_GPIO 0`, WIRING row, B11-B15 | PASS | `src/board.h`, `hardware/WIRING.md` GPIO 0 row, README B11-B15 |
+| B11-B15 | on the board | SKIPPED | no board attached; they stay in the README's "Check on the board" list |
+
+### Review notes (no failures)
+
+- `src/button.c` uses `driver/gpio.h` `gpio_config` (pull-up, no interrupt), `esp_driver_gpio` is in
+  `src/CMakeLists.txt`, and `main.c` prints the ack with `printf` + `fflush` (no log prefix), as the SPEC
+  says. I could not check on this PC that `printf` and the UART driver used for `console_in` share UART0
+  cleanly; that is what B12/B14 check.
+- The live DB now has `unshipped` 18 (the SPEC said 19 while planning); the light would show 9+.
+
+### For the shipper
+
+**Nothing from release 2 or 3 is committed yet.** The whole build is uncommitted on
+`factory/internal-factory-status-light`. Stage all of it, including the files outside this folder:
+- repo root: `factory/web/app.py`, `tests/test_web.py` (the only changes under `factory`/`tests`, as
+  SPEC task 6 requires);
+- untracked: `src/button.c`, `src/button.h`, `tools/tests/test_count_ack.py`, and my
+  `host/test_acceptance_r3.c`, `tools/tests/test_acceptance_r3.py` (plus the edited `host/CMakeLists.txt`).
+
+Shipping also needs `gh auth login` first. Without it the PR fails with HTTP 401 again, as #17 did.
+
+
 ## Release 2 (`blocked=1`): Sentinel, 2026-12-19
 
 Checked against SPEC.md criteria 1-27 on this PC (Windows 11, MSVC, PlatformIO with ESP-IDF 6.1.1,

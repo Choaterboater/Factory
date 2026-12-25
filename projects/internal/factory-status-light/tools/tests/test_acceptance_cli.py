@@ -101,7 +101,7 @@ def test_requirements_pin_pyserial_and_pytest():  # criterion 32
 def test_c20_board_failed_ignored_exact_line():
     r = line_for(status(board={"running": 0, "failed": 7}))
     assert r.returncode == 0, r.stderr
-    assert r.stdout == "S running=0 paused=0 failed=0 daemon=1 blocked=0\n"
+    assert r.stdout == "S running=0 paused=0 failed=0 daemon=1 blocked=0 count=0\n"
 
 
 def test_c21_running_from_board_or_agent():

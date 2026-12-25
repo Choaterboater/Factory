@@ -21,3 +21,9 @@ add_test(NAME core COMMAND test_core)
 add_executable(test_acceptance test_acceptance.c ../core/src/app_core.c ../core/src/status.c)
 target_include_directories(test_acceptance PRIVATE ../core/include)
 add_test(NAME acceptance COMMAND test_acceptance)
+
+# Sentinel's release 3 acceptance tests: model-based random sequences (feed / press / time) against a
+# reference written from the SPEC tables and ack rules, plus encoder, ack line and debounce checks.
+add_executable(test_acceptance_r3 test_acceptance_r3.c ../core/src/app_core.c ../core/src/status.c)
+target_include_directories(test_acceptance_r3 PRIVATE ../core/include)
+add_test(NAME acceptance_r3 COMMAND test_acceptance_r3)

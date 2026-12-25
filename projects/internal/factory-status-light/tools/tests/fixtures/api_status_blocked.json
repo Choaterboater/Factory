@@ -9,5 +9,6 @@
   "board": {"queued": 2, "running": 1, "review": 0, "done": 14, "failed": 3},
   "limited": {},
   "github": {"ok": false, "checked": "2026-12-19T14:30:56+00:00"},
-  "unshipped": 9
+  "unshipped": 9,
+  "failed_builds": 1
 }

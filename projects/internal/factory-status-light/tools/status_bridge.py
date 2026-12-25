@@ -3,10 +3,14 @@ board's serial port.
 
 Line format (see SPEC.md "The line protocol"):
 
-    S running=<0|1> paused=<0|1> failed=<0|1> daemon=<0|1> blocked=<0|1>\\n
+    S running=<0|1> paused=<0|1> failed=<0|1> daemon=<0|1> blocked=<0|1> count=<0..99>\\n
 
+count is how many builds wait on you: `unshipped` + `failed_builds` from /api/status, capped at 99.
 blocked=1 means "finished, but waiting on you": the dashboard's stored GitHub login check failed
-(`github.ok` is exactly false) or a build is waiting to be shipped (`unshipped` > 0).
+(`github.ok` is exactly false) or count > 0.
+
+The board answers a BOOT-button acknowledge with a bare "ACK count=<n>" line; the bridge reads those
+without blocking once per poll and logs them.
 
 Usage:
     python tools/status_bridge.py --port COM5
@@ -21,6 +25,7 @@ import argparse
 import http.client
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -33,6 +38,9 @@ FETCH_TIMEOUT_S = 1.5
 HEARTBEAT_MAX_AGE_S = 120.0
 BAUDRATE = 115200
 BACKOFF_S = (2, 4, 8, 16, 30)  # then 30 for ever
+COUNT_MAX = 99
+ACK_RE = re.compile(rb"ACK count=(0|[1-9][0-9]?)")
+RX_LINE_MAX = 256  # a partial line from the board longer than this is thrown away
 
 # Errors a fetch may raise that mean "no usable status this poll". URLError, timeouts and connection
 # errors are OSError; bad JSON and bad bytes are ValueError; truncated responses are HTTPException.
@@ -72,6 +80,11 @@ def _parse_heartbeat(value: Any) -> Optional[datetime]:
     return stamp
 
 
+def _count_field(value: Any) -> int:
+    """A build count from /api/status: an int (not a bool) above 0, else 0."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
+
+
 def github_signed_out(github: Any) -> bool:
     """True only for {"ok": false}. A missing check, null, or any other value is not treated as signed out,
     as the daemon does (`was.get("ok", True)`), so a fresh install does not start out blocked."""
@@ -100,10 +113,11 @@ def build_line(status: Any, now: datetime) -> Optional[str]:
     stamp = _parse_heartbeat(status.get("heartbeat"))
     daemon = stamp is not None and (now - stamp).total_seconds() <= HEARTBEAT_MAX_AGE_S
 
-    blocked = github_signed_out(status.get("github")) or _is_positive_number(status.get("unshipped"))
+    count = min(COUNT_MAX, _count_field(status.get("unshipped")) + _count_field(status.get("failed_builds")))
+    blocked = github_signed_out(status.get("github")) or count > 0
 
     return (f"S running={int(running)} paused={int(paused)} failed={int(failed)} daemon={int(daemon)}"
-            f" blocked={int(blocked)}\n")
+            f" blocked={int(blocked)} count={count}\n")
 
 
 def poll_once(fetch: Callable[[], Any], now: Callable[[], datetime]) -> Optional[str]:
@@ -133,6 +147,8 @@ class SerialLink:
         self.serial_factory = serial_factory
         self.ser = None
         self.failures = 0
+        self._rx = bytearray()   # bytes from the board after the last newline
+        self._discarding = False  # inside an over-long line: drop bytes until the next newline
 
     def _open(self):
         # Build the port closed, set DTR/RTS low before open() so the devkit's auto-reset circuit is
@@ -160,12 +176,47 @@ class SerialLink:
         self.failures = 0
         return True
 
+    def read_acks(self) -> list[int]:
+        """Read whatever the board has sent, without waiting, and return the counts of its complete
+        "ACK count=<n>" lines (the whole line must match; log lines are ignored). On a serial error close
+        the port and return []."""
+        if self.ser is None:
+            return []
+        try:
+            waiting = self.ser.in_waiting
+            data = self.ser.read(waiting) if waiting > 0 else b""
+        except SERIAL_ERRORS as exc:
+            log(f"serial {self.port}: {exc}")
+            self.close()
+            return []
+        acks = []
+        *lines, rest = bytes(data).split(b"\n")
+        for i, chunk in enumerate(lines):
+            if i == 0:
+                line, discard = bytes(self._rx) + chunk, self._discarding
+                self._rx.clear()
+                self._discarding = False
+                if discard:
+                    continue
+            else:
+                line = chunk
+            m = ACK_RE.fullmatch(line[:-1] if line.endswith(b"\r") else line)
+            if m:
+                acks.append(int(m.group(1)))
+        self._rx += rest  # while discarding, this is dropped with the rest of the over-long line
+        if len(self._rx) > RX_LINE_MAX:
+            self._rx.clear()
+            self._discarding = True
+        return acks
+
     def next_backoff(self) -> float:
         delay = BACKOFF_S[min(self.failures, len(BACKOFF_S) - 1)]
         self.failures += 1
         return delay
 
     def close(self) -> None:
+        self._rx.clear()
+        self._discarding = False
         ser, self.ser = self.ser, None
         if ser is not None:
             try:
@@ -195,6 +246,9 @@ def run(port: Optional[str], fetch: Callable[[], Any], *, interval: float = DEFA
                     return 1
                 sleep(link.next_backoff())
                 continue
+            if link is not None:
+                for count in link.read_acks():
+                    log(f"board acknowledged count={count}")
             if once:
                 return 0
             sleep(interval)

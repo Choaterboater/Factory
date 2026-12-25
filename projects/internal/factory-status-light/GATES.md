@@ -2,7 +2,7 @@ PASS
 
 # Gates
 
-## install: `pio pkg install && python -m pip install -r tools/requirements.txt` -> exit 0 (5.4s)
+## install: `pio pkg install && python -m pip install -r tools/requirements.txt` -> exit 0 (7.6s)
 ```
 ********************************************************************************
 Obsolete PIO Core v6.2.0 is used (previous was 6.2.1)
@@ -24,7 +24,7 @@ Requirement already satisfied: pygments>=2.7.2 in C:\Python314\Lib\site-packages
 [notice] To update, run: python.exe -m pip install --upgrade pip
 ```
 
-## build: `pio run` -> exit 0 (8.4s)
+## build: `pio run` -> exit 0 (13.0s)
 ```
 ********************************************************************************
 Obsolete PIO Core v6.2.0 is used (previous was 6.2.1)
@@ -61,12 +61,12 @@ Building in release mode
 Retrieving maximum program size .pio\build\esp32s3\firmware.elf
 Checking size .pio\build\esp32s3\firmware.elf
 Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
-RAM:   [          ]   4.9% (used 16108 bytes from 327680 bytes)
-Flash: [          ]   2.7% (used 224009 bytes from 8388608 bytes)
-========================= [SUCCESS] Took 7.71 seconds =========================
+RAM:   [          ]   4.9% (used 16172 bytes from 327680 bytes)
+Flash: [          ]   2.7% (used 230273 bytes from 8388608 bytes)
+========================= [SUCCESS] Took 12.06 seconds =========================
 ```
 
-## test: `cmake -S host -B host/build && cmake --build host/build --config Release && ctest --test-dir host/build -C Release --output-on-failure && python -m pytest tools -q` -> exit 0 (17.8s)
+## test: `cmake -S host -B host/build && cmake --build host/build --config Release && ctest --test-dir host/build -C Release --output-on-failure && python -m pytest tools -q` -> exit 0 (19.9s)
 ```
 -- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26300.
 -- Configuring done (0.0s)
@@ -74,23 +74,28 @@ Flash: [          ]   2.7% (used 224009 bytes from 8388608 bytes)
 -- Build files have been written to: D:/factory/worktrees/internal-factory-status-light/projects/internal/factory-status-light/host/build
 MSBuild version 17.14.23+b0019275e for .NET Framework
 
+  1>Checking Build System
+  Building Custom Rule D:/factory/worktrees/internal-factory-status-light/projects/internal/factory-status-light/host/CMakeLists.txt
   test_acceptance.vcxproj -> D:\factory\worktrees\internal-factory-status-light\projects\internal\factory-status-light\host\build\Release\test_acceptance.exe
+  Building Custom Rule D:/factory/worktrees/internal-factory-status-light/projects/internal/factory-status-light/host/CMakeLists.txt
   test_core.vcxproj -> D:\factory\worktrees\internal-factory-status-light\projects\internal\factory-status-light\host\build\Release\test_core.exe
+  Building Custom Rule D:/factory/worktrees/internal-factory-status-light/projects/internal/factory-status-light/host/CMakeLists.txt
 Test project D:/factory/worktrees/internal-factory-status-light/projects/internal/factory-status-light/host/build
     Start 1: core
-1/2 Test #1: core .............................   Passed    0.01 sec
+1/2 Test #1: core .............................   Passed    0.02 sec
     Start 2: acceptance
-2/2 Test #2: acceptance .......................   Passed    0.08 sec
+2/2 Test #2: acceptance .......................   Passed    0.09 sec
 
 100% tests passed out of 2
 
-Total Test time (real) =   0.10 sec
-........................................................................ [ 16%]
-........................................................................ [ 33%]
-........................................................................ [ 50%]
-........................................................................ [ 67%]
-........................................................................ [ 84%]
-.................................................................        [100%]
-425 passed in 16.28s
+Total Test time (real) =   0.12 sec
+........................................................................ [ 14%]
+........................................................................ [ 29%]
+........................................................................ [ 43%]
+........................................................................ [ 58%]
+........................................................................ [ 73%]
+........................................................................ [ 87%]
+..................s..........................................            [100%]
+492 passed, 1 skipped in 17.15s
 ```
 

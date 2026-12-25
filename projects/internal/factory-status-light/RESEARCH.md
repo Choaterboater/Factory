@@ -1,158 +1,131 @@
-# RESEARCH: a "needs you" colour (`blocked=1`) for the factory status light
+# RESEARCH: show *how many* builds need you (blink count + BOOT-button acknowledge)
 
-Scout, 2026-12-19. No code in this file. The first release's research (who wants a status light at all,
-CI build lights, the agent-light wave) is in git history: `git show 4856383:projects/internal/factory-status-light/RESEARCH.md`.
+Scout, 2026-12-25. No code in this file. Earlier research is in git history: release 1 (why a status
+light at all) in `git show 4856383:projects/internal/factory-status-light/RESEARCH.md`, release 2 (the
+magenta "needs you" colour) in `git show de0182f:projects/internal/factory-status-light/RESEARCH.md`.
 
-## Evidence quality: research/ was thin, and the real evidence is in our own database
+## Read this first: the dependency, and what today's data says
 
-`research/SOURCES.md` searched for the literal phrase "needs you colour". Hacker News returned 40 items
-about football video, pixel art and politics, none of them relevant. Stack Overflow returned 0. Reddit and
-Bluesky returned 403, and X and Firecrawl were skipped (no keys). Only GitHub returned anything useful: 4
-"similar repo" hits, two of them on topic (see Existing tools). I added two web searches and `gh api`
-checks on those repos.
+1. **Release 2 is not on `main`, but it is already on this branch.** Build #17 (release 2, magenta
+   `blocked=1`) is `unshipped`: `pr create failed: HTTP 401`. This build, #28, runs on the **same branch**
+   `factory/internal-factory-status-light`, which is 2 commits ahead of `origin/main`, and the endpoint
+   code release 2 added (`unshipped_count()` and `github_auth()` in `factory/web/app.py`) is in this worktree.
+   So the build step can extend release 2 directly; there's nothing to wait for before writing code.
+   **Shipping** still depends on #17's fix: `gh auth status` says *"The token in default is invalid"* right
+   now, so this build will end `unshipped` too unless someone runs `gh auth login` first. Release 2 and
+   release 3 will ship as one PR from this branch. Put that in the README and in the build's notes.
+2. **The live count today is 18, so a cap of 9 would show "9".** The branch's `unshipped_count()` run on a
+   read-only copy of the live `factory.db` returns **18**. 18 of 22 branches have an `unshipped` newest
+   build, and every one has the same error (`HTTP 401`). `github:auth` is `ok: false` (checked
+   14:56 UTC). Release 2 would show magenta, and release 3 as specified would blink 9 times, which only
+   tells you "lots". Recommendation 1 deals with this.
+3. **"Failed" has no source yet.** `/api/status` on the running dashboard (`main`) has only
+   `agents, board, heartbeat, limited, paused, version`. There's no `last_finished` (the README's known
+   gap: solid red never fires) and no failed count. The `builds.status` values in the DB are `pass`, `fail`,
+   `error`, `running`, `unshipped`. Note that it's `fail`, not `failed`, and that `error` is separate.
+   Today no branch's newest build is `fail`/`error`, so the failed count would be 0. The build has to
+   **define and add** a failed count to the endpoint (Recommendation 4); otherwise half of "unshipped or
+   failed" never fires, just like `failed=1`.
+4. **The link back from the board already exists but nobody reads it.** UART0 (GPIO43/44, the port
+   marked UART) carries status lines in and `ESP_LOG` output out (`src/board.h`, `src/main.c`).
+   `tools/status_bridge.py` only writes: no `read`, `readline` or `in_waiting` anywhere. "Send an acknowledge
+   over the existing link" therefore means a new line from board to PC, mixed in with the log output, and
+   new reading code in the bridge.
 
-What decides this job is the factory itself. I read `factory/web/app.py`, `factory/daemon.py`,
-`factory/pipeline.py` and `factory/state.py`, and queried the live `D:/factory/factory.db` and
-`http://127.0.0.1:8765/api/status` at about 14:30 UTC today.
+## Evidence quality: research/ was empty of anything relevant
+
+`research/SOURCES.md` searched for "show how many builds need user". Hacker News returned 18 items (a
+startup workflow tool, nonograms, an iPad notes app, Nvidia), none about status lights, blink codes or
+acknowledging alerts. GitHub and Stack Overflow returned 0, Reddit and Bluesky returned 403, and X and
+Firecrawl were skipped (no keys). That's the sixth time the query wording has emptied a research folder.
+I did three web searches myself (blink-code readability, Raspberry Pi flash codes, PagerDuty
+acknowledge semantics) and measured the factory's own DB and endpoint, which is what decides this job.
 
 ## Who wants this and why
 
-- **The factory operator (us).** The light exists so you don't have to open the dashboard. Its colours
-  cover "the factory is doing something" (blue), "nothing to do" (green) and "it broke" (red). Nothing
-  covers "it finished the work, but it is waiting on **you**". That gap is the most expensive one. Today
-  Herald's GitHub token went invalid, every finished build became `unshipped`, and the light would have
-  shown blue or green the whole time. The daemon will reship all of them by itself once someone runs
-  `gh auth login` (`factory/daemon.py:216-223`), so the fix takes one command. The light just never said so.
-- **The wider group, people running coding agents unattended.** Jevzza/status-colors (below) has a
-  "Blocked" state defined as *"cannot go on until you act outside the chat, for example a permission it
-  needs or a sign-in"*. That matches our case exactly and shows the need isn't unique to us.
+- **The factory operator (us).** Magenta tells you *that* something waits on you. It doesn't say whether
+  that's one build you forgot to ship or the whole factory stuck on a dead token. Those need different
+  responses: ship one build from its page, or run `gh auth login`. A count also shows whether you're making
+  progress as you ship builds one at a time.
+- **The same operator, after acting.** Once you've seen the light and decided to deal with it later, a
+  magenta blink in the corner of your eye for hours is noise, and noise teaches you to ignore the light. The
+  acknowledge exists so the light stays trustworthy. On-call tools solved the same problem long ago
+  (PagerDuty below).
 
-## What the live system shows (the most important section)
+## Pain points and requests (with sources)
 
-| Check | Result | What it means for this job |
+| # | Pain point | Evidence |
 |---|---|---|
-| `curl /api/status` keys | `agents, board, heartbeat, limited, paused, version` | **No `github:auth`, no builds, no `last_finished`.** The bridge only reads `/api/status`, so it can't compute `blocked=1` from today's response. |
-| kv `github:auth` | `{"ok": false, "detail": "- The token in default is invalid.", "checked": "2026-12-19T14:29:55+00:00"}` | The "needs you" condition is true **right now**. |
-| `builds` by status | `unshipped` 9, `pass` 5, `fail` 1, `error` 1, `running` 1 | 9 builds (#8 to #16) are waiting, all with `pr create failed: HTTP 401`. |
-| `python tools/status_bridge.py --once --dry-run` | `S running=1 paused=0 failed=0 daemon=1` | The light shows a blue pulse while the factory is blocked. |
+| P1 | One cause (an invalid token) fans out into many blocked builds; a count of 18 says "token", a count of 1 says "this build". | Live DB: 18 newest-of-branch builds `unshipped`, all `pr create failed: HTTP 401`; `gh auth status`; kv `github:auth` `ok: false`. |
+| P2 | Long blink counts are hard to read. Products that encode numbers use long+short groups or a fixed pause, not 18 equal flashes. | Raspberry Pi ACT LED: "a number of long flashes … then a number of short flashes … repeat after a 2-second gap" ([itsfoss](https://itsfoss.com/raspberry-pi-status-led/), [PiShop](https://support.pishop.ca/article/33-raspberry-pi-act-led-error-patterns)). A patent on counted blinks suggests a fixed pause between counts and identical timing frames for every indicator ([US 10001513](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/10001513)). |
+| P3 | Blinks must be slow enough to count; interpretation needs roughly 10 Hz or less, and different rates need about an octave of separation to avoid confusion. | [US 7782017](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/7782017); [US 7264166](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/7264166) prefers 5–10 Hz. |
+| P4 | An acknowledge that silences forever hides new problems. On-call tools keep the incident open and **re-trigger** on new events or after a timeout. | PagerDuty: acknowledging "only pauses escalation"; at the acknowledgement timeout the incident returns to triggered ([PagerDuty docs](https://support.pagerduty.com/docs/incidents), [community thread](https://community.pagerduty.com/ask-a-product-question-2/how-to-re-alert-on-acknowedged-alert-after-incident-remains-unresolved-708)); incident.io offers repeating acknowledged escalations ([docs](https://docs.incident.io/on-call/repeating-acknowledged-escalations)). |
+| P5 | Phone apps' "acknowledge" that actually only snoozes confuses users: the word must match the behaviour. | [PagerDuty community: "acknowledge button on iOS seems to only snooze"](https://community.pagerduty.com/ask-a-product-question-2/acknowledge-button-on-ios-seems-to-only-snooze-733). |
+| P6 | "Failed" isn't wired: the job counts failed builds, but the endpoint has no failed field (README "Known gap"). | `curl /api/status` keys above; README § "Known gap: `failed=1` still can't fire". |
 
-**The same trap already caught `failed=1`.** The bridge reads `last_finished` (`tools/status_bridge.py:88`).
-The SPEC said adding it to `/api/status` was "a separate factory task for Bolt" (SPEC.md:76, :211), but
-nobody did it. So `failed=1` has **never** fired in production. The tests pass only because the mocked
-payloads include a `last_finished` that the real endpoint doesn't send. If `blocked=1` is built the same way,
-with a hand-written mock and no server change, it will pass CTest and pytest and still never light up.
-The job asks for tests "with a mocked `/api/status`", so **the plan must pin the mock to a shape the real
-endpoint actually returns, and add that shape to the endpoint in the same change.**
+## Existing tools and patterns people use
 
-Other facts from the code that the plan needs:
-
-- **`github:auth` shape** (`factory/github.py:32-37`, `daemon.py:211-213`): `{"ok": bool, "detail": str,
-  "checked": iso}`. It is checked every 600 s (`GITHUB_CHECK_SECS`). A **missing** key means "not checked
-  yet". The daemon treats missing as OK (`was.get("ok", True)`), and the bridge should too, or a fresh
-  install would start out blocked.
-- **Build statuses** (`pipeline.py:32-33`): `pass`, `pass-with-notes`, `unshipped`, `fail`, `error`,
-  `running`. Note the spelling: builds use `fail`, while tasks and the board use `failed`.
-- **`unshipped` has two causes** (`pipeline.py:570-572` and `:634-636`): GitHub refused (401, push
-  rejected), **or** shipping was skipped (`out["skipped"]`, for example shipping turned off in config).
-  The second kind never clears on its own, so the light would stay magenta until someone ships or deletes
-  the build. That is the same "red for ever" problem SPEC [R2] avoided for `board.failed`.
-- **Duplicates and superseded rows.** Builds #14 and #16 share the branch
-  `factory/internal-spam-filter-into-scanner`. Build #13 is the `unshipped` retry of build #6 (`error`) on
-  the same branch. A later successful ship of one row doesn't touch the others. The dashboard has no
-  "dismiss" action for an unshipped build (grep of `factory/web/` finds none). So "any build is
-  `unshipped`" can stay true after the user has fixed things.
-- **The daemon only auto-reships the newest 20 unshipped builds** (`list_builds(limit=20, status="unshipped")`).
-  The endpoint should use the same window, so the light and the auto-fix agree.
-- **Line length is fine.** `S running=1 paused=1 failed=1 daemon=1 blocked=1` is 48 characters, and the
-  limit is 64.
-- **Old firmware ignores unknown keys** (`core/src/status.c:61`), so a new bridge with old firmware is
-  safe. A new firmware with an old bridge gets `blocked` defaulting to 0. Rolling out in either order is safe.
-- **Tests that will break on purpose.** `test_c20_*` in `tools/tests/test_status_bridge.py` and
-  `test_acceptance_cli.py` assert the exact 4-field line. They need the 5th field, not deletion.
-  `host/test_core.c` test_08 uses `limited=1` as its "unknown key" example, which is still valid.
-- **CI.** `.github/workflows/internal-factory-status-light.yml` runs on `ubuntu-latest`, path-filtered to
-  this project. A change to `factory/web/app.py` triggers `factory.yml` (no path filter) instead, which runs
-  `tests/test_web.py`. That test only checks that `/api/status` returns 200, so the new fields need their
-  own assertion there.
-
-## Top pain points and feature requests
-
-1. **"Idle" or "working" while it's actually waiting on me.** That is the job's own case: 5 hours of green
-   or blue with 7 (now 9) builds stuck. Source: live `factory.db`, and the job text. Status Colors gives
-   the same reason for its Blocked state ([README](https://github.com/Jevzza/status-colors)).
-2. **A failed push or ship must not look like "done".** Status Colors: *"A push that was refused or
-   failed does not [go inactive]: it stays Ready, so you see it."*
-   ([README](https://github.com/Jevzza/status-colors)). For us, `unshipped` has to count as attention.
-3. **Colour only when something needs attention.** agents-statusline's pitch is *"colour only when
-   something needs attention"* ([repo](https://github.com/hybrid2102/agents-statusline)). An alert that
-   never clears trains you to ignore it, which is why superseded and skipped unshipped rows matter.
-4. **A "which session needs you" signal on an ambient device.** larrylamp shows *"live ring colour, which
-   Claude Code session needs you"* on a physical lamp
-   ([repo](https://github.com/nixfred/larrylamp.omarchy)). It's a tiny repo (0★), but it is the same
-   idea on hardware.
-5. **Don't rely on colour alone.** Red/magenta and red/green confusion affect roughly 8% of men. Use the
-   blink pattern as a second cue ([application note, low authority](https://industrialmonitordirect.com/blogs/knowledgebase/ws2812b-led-status-indication-voltage-level-shifting-and-implementation)).
-   That matters here because "daemon stopped" is already a red blink, and magenta is red plus blue.
-
-## Existing tools people use or compare
-
-| Tool | What it does well | Weakness for us |
+| Tool / pattern | What it does well | Weakness for us |
 |---|---|---|
-| [Jevzza/status-colors](https://github.com/Jevzza/status-colors) (5★, TS, created 2026-12-06) | 15 states, a clear "Blocked = act outside the chat" rule, documented precedence ("a question always wins over Blocked"), attention colours pulse for 2 min and then can be marked seen | Screen strip only, per Claude Code session. Infers "blocked" from reply wording, not from system state. Uses red for Blocked, Error and Usage limit alike, which is hard to tell apart |
-| [hybrid2102/agents-statusline](https://github.com/hybrid2102/agents-statusline) (1★) | Colour only when attention is needed | Terminal status line, about budget and context, not shipping |
-| [nixfred/larrylamp.omarchy](https://github.com/nixfred/larrylamp.omarchy) (0★, QML) | A physical lamp ring for "needs you" | Desktop widget for one setup; nothing to reuse |
-| [BuildBlink](https://www.github.com/brettswift/BuildBlink) (blink(1)) and BuildStatus (BlinkStick), via [web search](https://awesome.ecosyste.ms/projects/github.com%2Fbrettswift%2Fbuildblink) | The classic build light: green, red, yellow/pulsing for building, "police lights" for a newly failed build | CI pass/fail only; no "waiting on a human" state |
-| The factory dashboard banner (`base.html:66`, uses `gh_auth`) | Already says "Finished builds wait as unshipped and ship on their own once it works" | You have to be looking at the dashboard, which is the problem the light solves |
+| **Raspberry Pi ACT LED codes** | Long flashes = tens-like group, short flashes = units, 2 s gap. Encodes up to about 4 long × 8 short reliably. | Needs a lookup table; overkill for a single 1–20 number. |
+| **Counted-blink indicators** (patent above, BIOS/POST beep codes, car check-engine codes) | Fixed pause marks the end of a count; same frame timing for every value. | Above about 5 equal blinks people miscount; nobody documents a reliable maximum (search found none). |
+| **PagerDuty / incident.io acknowledge** | Ack stops the noise but keeps the incident visible; re-triggers on timeout; a new incident pages again. | Server-side; but the semantics (ack ≠ resolve, re-arm on new events) are exactly what our state machine needs. |
+| **Release 2 of this light** (our own) | One slow magenta blink (2 s on, 2 s off), clearly different from the 1 s red blink; `unshipped` already counted with the daemon's newest-20 window and rebuilt branches skipped. | Binary: no count, no way to quiet it. |
+| **The dashboard** | Shows every unshipped build and the GitHub banner. | You have to open it, which is what the light is meant to avoid. |
 
-None of these define a standard "needs you" colour; each project picks its own
-([search summary](https://microsoft.github.io/devicescript/developer/status-light) and the above). So
-magenta is a free choice. It just has to be documented and different from the red blink.
+No off-the-shelf firmware or library to reuse: the blink encoder and the ack logic are a few dozen lines of
+`core/` C each, and the project's rule is that they live there with host tests.
 
-## Recommendations (what we must build for this to be worth having)
+## Recommendations (what we must build to be worth using)
 
-1. **Put the data in `/api/status` in the same change, and test it there.** Without this, `blocked=1`
-   never fires, just like `failed=1` today. Add a small additive field to `factory/web/app.py:213`, for
-   example:
-   `"github": {"ok": <bool|null>, "checked": <iso|null>}` (`null` when the key is missing) and
-   `"unshipped": <int>`. The count should be unshipped builds in the newest 20, collapsed to one per
-   `branch`, ignoring a row when a newer build on the same branch has a `pr_url`. Assert both fields in
-   `tests/test_web.py`. The project's pytest mock must use exactly that shape, copied from a real
-   response. Strongly consider adding `last_finished` in the same edit (one query) so `failed=1`
-   finally works too. If the plan decides not to touch `factory/`, it must say in the README that
-   `blocked` (and `failed`) are inert until the endpoint changes, not claim the feature works.
-2. **Bridge rule: `blocked = (github.ok is False) or unshipped > 0`.** A missing or `null` `github`
-   means "unknown", which is **not** blocked (the daemon uses the same default). A non-number, a negative
-   or a bool `unshipped` counts as 0 (reuse `_is_positive_number`). Always send the 5th field:
-   `S running=.. paused=.. failed=.. daemon=.. blocked=..`. Tests: the job's case
-   (`ok:false` with 9 unshipped gives `blocked=1`), each half alone, `ok:true` with 0, a missing key, junk
-   types, and the exact 5-field idle line.
-3. **Firmware: parse `blocked`, new mode `APP_MODE_BLOCKED` between `DAEMON_DOWN` and `FAILED`.** Order:
-   STALE > DAEMON_DOWN > BLOCKED > FAILED > PAUSED > RUNNING > IDLE. Missing defaults to 0, and
-   `blocked=2` or `blocked=` is rejected like the other known keys. Add a CTest case per row of the new
-   priority table, plus parser cases for `blocked=1` and `blocked=0`, the missing-key default, and the
-   reject values. `app_mode_name` returns `"BLOCKED"`.
-4. **Make "slow magenta blink" clearly different from "red blink" in timing as well as colour.** Daemon
-   down is 1 s on and 1 s off (2 s period). Use a clearly slower rhythm for blocked, such as 2 s on and
-   2 s off (4 s period, a new `APP_BLOCKED_PERIOD_MS`), with magenta about `(120,0,120)` (about the same
-   brightness as red `(150,0,0)`). Test the on/off edges at 0, 1999, 2000 and 3999 ms and the 32-bit
-   wrap-around, the same way the existing blink is tested. Add a "Check on the board" item (B8): magenta
-   blink vs red blink, both distinguishable at a glance, including by someone with red-weak vision if
-   possible.
-5. **Keep it from turning into "magenta for ever".** If recommendation 1's per-branch collapse is
-   skipped, at least write down in the README how to clear the light: run `gh auth login`, then wait up to
-   10 minutes for the daemon's next check and auto-reship, or ship from the build page. Also note that
-   a build whose shipping was *skipped* by config will keep it magenta. Blocked outranks the blue
-   "running" pulse, so the light won't show that agents are working while it's blocked. That is the
-   intended trade-off (you need to act), and the README table should say so.
-6. **Report honestly.** Done means: CTest passes, `pytest tools` passes, `tests/test_web.py` passes
-   with the new fields, `pio run` builds, and `python tools/status_bridge.py --once --dry-run` against the
-   live dashboard prints `blocked=1` (it should today, while the token is invalid). Nothing about the
-   colour on the LED is verified until someone flashes the board.
+1. **Send the true count, cap only the display, and make 9 visibly "9 or more".** Add `count=<0..99>`
+   (uncapped by the bridge up to 99) to the line; the firmware caps the blinks at 9. Compare acks against
+   the **uncapped** count, so 18 → 19 re-arms the light even though both show 9 blinks. Because today's real
+   value is 18, give "9 or more" its own look so it can't be misread as exactly 9. Simplest: blinks 1–8
+   normal, the 9th blink long (as in Pi codes, long = "more"). The README should say "9+ blinks usually means
+   the GitHub login, run `gh auth login`".
+2. **Timing that can be counted and still reads as magenta.** Short blinks around 250–300 ms on / 300–400 ms
+   off (about 1.5–2 Hz, well under the 10 Hz limit), then a pause of at least 2 s (the Pi's gap) with the
+   LED **off**, repeat. Keep blinks faster than the daemon-down red (1 s on/1 s off) so the two still differ
+   by rhythm, and keep `count=0` with `blocked=1` (signed out, nothing built yet) as release 2's single slow
+   blink so old behaviour stays. Host tests: the encoder's on/off at every ms boundary of one cycle for
+   counts 0, 1, 2, 8, 9, 18 and 99, and the 32-bit ms wrap (the acceptance fuzz already has wrap
+   machinery to reuse).
+3. **The acknowledge is "seen", not "fixed", and it lives on the board.** Put the ack state machine in
+   `core/` (inputs: debounced button event, current count, now_ms; output: quiet yes/no). Rules:
+   (a) a press while blinking stores the current count and goes quiet; (b) the count **rising** above the
+   stored value re-arms (a new build needs you); (c) a **falling** count stays quiet but lowers the stored
+   value, so you aren't nagged while shipping builds one by one, and a later rise is still caught. A plain
+   "count changed" re-arm, as the job words it, would also re-blink each time a build ships, and after
+   rebuilding #17's branch, which drops the count by one; (d) count 0 or `blocked=0` clears the ack;
+   (e) STALE and DAEMON_DOWN always show, ack or not. "Quiet" should be **solid dim magenta, no blinks**,
+   not the underlying green/blue, so the light never claims "all fine" while 18 builds wait (P4/P5: ack ≠
+   resolve). Consider an ack expiry (PagerDuty-style re-trigger, e.g. 4 h) and say in the SPEC whether it
+   was chosen. Doing it on the board means no round trip and no bridge change is needed for the light to
+   go quiet. A board reboot forgets the ack and blinks again, which fails loud and is acceptable.
+4. **Add a failed count to the endpoint, defined like `unshipped`.** `failed` = branches whose **newest**
+   build has status `fail` or `error` (both exist in the DB), in the same newest-20 window as
+   `unshipped_count()`, rows without a branch counted once. Send `count = unshipped + failed`. Lock the new
+   key to the bridge fixture through `tests/test_web.py`, as release 2 did, so this doesn't become a second
+   `last_finished`. Root tests use `unittest discover`, so write TestCase classes.
+5. **Board → PC acknowledge: one tagged line, read without blocking.** On a press the firmware prints a
+   distinctive line, e.g. `ACK count=18`, separate from `ESP_LOG` (which prefixes `I (…) tag:`), so the
+   bridge can find it among log output. The bridge reads non-blocking (`in_waiting`) once per poll, logs
+   the ack, and ignores every other line. It mustn't stall the 2 s poll or break the existing backoff tests
+   (the 303 serial-link tests use a fake serial object, which now needs a read side). Forwarding the ack to
+   the dashboard is out of scope; note it as a follow-up.
+6. **BOOT button: GPIO0, read only after boot, debounced in core.** GPIO0 is a strapping pin (AGENTS.md):
+   holding it **during reset** enters download mode, so document "press after the light is on". Reading it
+   at runtime is the normal use of the DevKitC-1's BOOT button: input, internal pull-up, active low. Define
+   it in `src/board.h` and `hardware/WIRING.md` in the same change, put the debounce (e.g. 30 ms stable,
+   one event per press) in `core/` with tests, and keep a tiny `src/button.c` driver modelled on `led.c`
+   using `driver/gpio.h`.
 
-## Sources
+**Protocol budget:** the longest line today is 48 characters; ` count=99` adds 9, giving 57 ≤ 64. Old
+firmware ignores the unknown `count` key (release-2 rule), and new firmware reading a line without
+`count` should treat it as release 2 (single slow blink), so mixed versions stay safe.
 
-- Live checks: `GET http://127.0.0.1:8765/api/status`, `D:/factory/factory.db` (`builds`, `kv`), `tools/status_bridge.py --once --dry-run`, all on 2026-12-19
-- Code: `factory/web/app.py:212-219`, `factory/daemon.py:28,206-223`, `factory/github.py:32-37`, `factory/pipeline.py:32-33,570-572,634-636`, `factory/state.py:234-238`, `tools/status_bridge.py:88`, `core/src/status.c`, `SPEC.md:73-76,211`
-- [Jevzza/status-colors](https://github.com/Jevzza/status-colors) · [hybrid2102/agents-statusline](https://github.com/hybrid2102/agents-statusline) · [nixfred/larrylamp.omarchy](https://github.com/nixfred/larrylamp.omarchy)
-- [BuildBlink](https://www.github.com/brettswift/BuildBlink) · [BuildBlink on awesome.ecosyste.ms](https://awesome.ecosyste.ms/projects/github.com%2Fbrettswift%2Fbuildblink) · [DeviceScript status light](https://microsoft.github.io/devicescript/developer/status-light) · [WPILib status light reference](https://docs.wpilib.org/en/latest/docs/hardware/hardware-basics/status-lights-ref.html)
-- [WS2812B status indication and colour-blindness note](https://industrialmonitordirect.com/blogs/knowledgebase/ws2812b-led-status-indication-voltage-level-shifting-and-implementation) (low-authority blog)
+**Still needs a board** (add to README "Check on the board"): blinks countable at a glance from across the
+room for 1, 5 and 9+; BOOT press quiets the light and logs `ACK`; the bridge logs the ack; a new unshipped
+build re-arms it; holding BOOT through a reset enters download mode (expected, documented).
+

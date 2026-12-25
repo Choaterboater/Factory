@@ -21,7 +21,7 @@ from test_acceptance_cli import FakeDashboard, run_bridge  # noqa: E402
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "api_status_blocked.json"
 NOW = datetime(2026, 12, 19, 14, 31, 0, tzinfo=timezone.utc)
-BLOCKED_LINE = "S running=1 paused=0 failed=0 daemon=1 blocked=1\n"
+BLOCKED_LINE = "S running=1 paused=0 failed=0 daemon=1 blocked=1 count=10\n"  # r3: unshipped 9 + failed_builds 1
 
 
 def fixture(now: datetime = NOW) -> dict:
@@ -33,12 +33,14 @@ def fixture(now: datetime = NOW) -> dict:
 
 def blocked(payload) -> str:
     line = sb.build_line(payload, NOW)
-    return line.split()[-1]
+    return next(w for w in line.split() if w.startswith("blocked="))  # release 3 added count= after it
 
 
 def with_fields(github="KEEP", unshipped="KEEP") -> dict:
-    """The fixture with `github` / `unshipped` replaced; the string "DROP" removes the key."""
+    """The fixture with `github` / `unshipped` replaced; the string "DROP" removes the key. Release 3:
+    `failed_builds` is set to 0 so only these two fields decide blocked (test_count_ack.py covers it)."""
     payload = fixture()
+    payload["failed_builds"] = 0
     for key, value in (("github", github), ("unshipped", unshipped)):
         if value == "DROP":
             del payload[key]
@@ -68,7 +70,6 @@ def test_r2_c15_fixture_gives_exact_blocked_line():
     ({"ok": True, "checked": "2026-12-19T14:30:56+00:00"}, 1),
     ({"ok": False, "checked": None}, "DROP"),  # signed out, older dashboard without the count
     ("DROP", 2),                                # count, but the login has not been checked yet
-    ({"ok": True, "checked": None}, 0.5),       # any positive number
 ])
 def test_r2_c16_each_half_alone_gives_blocked_1(github, unshipped):
     assert blocked(with_fields(github, unshipped)) == "blocked=1"
@@ -95,6 +96,7 @@ OK_GITHUB = {"ok": True, "checked": "2026-12-19T14:30:56+00:00"}
     (OK_GITHUB, "9"),
     (OK_GITHUB, None),
     (OK_GITHUB, [1]),
+    ({"ok": True, "checked": None}, 0.5),  # release 3: only an int counts (it was "any positive number")
 ])
 def test_r2_c17_not_blocked(github, unshipped):
     assert blocked(with_fields(github, unshipped)) == "blocked=0"
@@ -109,7 +111,7 @@ def test_r2_c17_blocked_does_not_change_other_fields():
 def test_r2_daemon_down_still_reported_alongside_blocked():
     payload = fixture()
     payload["heartbeat"] = (NOW - timedelta(seconds=300)).isoformat()
-    assert sb.build_line(payload, NOW) == "S running=1 paused=0 failed=0 daemon=0 blocked=1\n"
+    assert sb.build_line(payload, NOW) == "S running=1 paused=0 failed=0 daemon=0 blocked=1 count=10\n"
 
 
 # ---- criterion 18: the first release's idle payload -------------------------------------------------------
@@ -117,7 +119,7 @@ def test_r2_daemon_down_still_reported_alongside_blocked():
 def test_r2_c18_idle_payload_exact_line():
     payload = {"paused": False, "heartbeat": (NOW - timedelta(seconds=10)).isoformat(), "agents": [],
                "board": {"running": 0, "failed": 7}}
-    assert sb.build_line(payload, NOW) == "S running=0 paused=0 failed=0 daemon=1 blocked=0\n"
+    assert sb.build_line(payload, NOW) == "S running=0 paused=0 failed=0 daemon=1 blocked=0 count=0\n"
 
 
 # ---- criterion 19: every line is a valid 5-field line (conftest checks all tests; this covers all 32
@@ -134,15 +136,15 @@ def test_r2_c19_every_combination_is_a_valid_line(bits):
     line = sb.build_line(payload, NOW)
     conftest.assert_protocol_line(line)
     assert line == (f"S running={running} paused={paused} failed={failed} daemon={daemon} "
-                    f"blocked={block}\n")
+                    f"blocked={block} count=0\n")
 
 
 def test_r2_c19_longest_line_is_48_characters():
     payload = fixture()
     payload.update(paused=True, last_finished={"status": "failed"})
     line = sb.build_line(payload, NOW)
-    assert line == "S running=1 paused=1 failed=1 daemon=1 blocked=1\n"
-    assert len(line) - 1 == 48 <= conftest.LINE_MAX
+    assert line == "S running=1 paused=1 failed=1 daemon=1 blocked=1 count=10\n"
+    assert len(line) - 1 == 57 <= conftest.LINE_MAX  # release 3: 48 + " count=10"
 
 
 def test_r2_c19_conftest_wrapper_sees_lines():
