@@ -181,3 +181,84 @@ def format_text(report: dict) -> str:
     for d in report["duplicates"]:
         lines.append(f"{d['kind']}: keep {d['keep']}, drop {d['drop']} ({d['created_at']})")
     return "\n".join(lines)
+
+
+def _is_small(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and value <= 1
+
+
+def star_packs(reg: dict, min_group: int = 5) -> dict:
+    """Find star-packs: ``min_group`` or more rows first seen on the same day with the same stars.
+
+    Rows are grouped by ``(first_seen[:10], stars)``. A row is skipped (and counted) when it is
+    not a dict, its key is not a ``str`` containing ``/``, ``first_seen`` is not a string of at
+    least 10 characters, or ``stars`` is not an ``int`` (``bool`` excluded). ``created_at`` is not
+    required. A group is ``strong`` when at least 80 % of its members have ``size_mb <= 1``.
+    Pure: no I/O, never mutates ``reg``. Raises ``ValueError`` if ``min_group < 2``.
+    """
+    if min_group < 2:
+        raise ValueError("min_group must be >= 2")
+
+    buckets: dict[tuple[str, int], list[tuple[str, dict]]] = {}
+    skipped = 0
+    for key, row in reg.items():
+        if not isinstance(row, dict) or not isinstance(key, str) or "/" not in key:
+            skipped += 1
+            continue
+        first_seen = row.get("first_seen")
+        stars = row.get("stars")
+        if not isinstance(first_seen, str) or len(first_seen) < 10:
+            skipped += 1
+            continue
+        if not isinstance(stars, int) or isinstance(stars, bool):
+            skipped += 1
+            continue
+        buckets.setdefault((first_seen[:10], stars), []).append((key, row))
+
+    groups: list[dict] = []
+    for (day, stars), members in buckets.items():
+        size = len(members)
+        if size < min_group:
+            continue
+        small = sum(1 for _, row in members if _is_small(row.get("size_mb")))
+        owners = {_split(key)[0].lower() for key, _ in members}
+        groups.append(
+            {
+                "kind": "star-pack",
+                "first_seen": day,
+                "stars": stars,
+                "size": size,
+                "small": small,
+                "owners": len(owners),
+                "confidence": "strong" if small * 5 >= size * 4 else "weak",
+                "repos": sorted(key for key, _ in members),
+                "reasons": ["same-first-seen-day", f"stars:{stars}", f"size<=1mb:{small}/{size}"],
+            }
+        )
+    groups.sort(key=lambda g: (-g["size"], g["first_seen"], g["stars"]))
+
+    strong = sum(1 for g in groups if g["confidence"] == "strong")
+    return {
+        "min_group": min_group,
+        "rows": len(reg),
+        "skipped": skipped,
+        "summary": {
+            "groups": len(groups),
+            "repos": sum(g["size"] for g in groups),
+            "strong": strong,
+            "weak": len(groups) - strong,
+        },
+        "groups": groups,
+    }
+
+
+def format_star_packs(result: dict) -> str:
+    """Render a ``star_packs()`` result as a header line plus one ASCII line per group."""
+    s = result["summary"]
+    lines = [f"{s['groups']} star-packs / {s['repos']} repos: {s['strong']} strong, {s['weak']} weak"]
+    for g in result["groups"]:
+        lines.append(
+            f"star-pack ({g['confidence']}) x{g['size']} {g['first_seen']} stars={g['stars']} "
+            f"small={g['small']}/{g['size']}: {', '.join(g['repos'])}"
+        )
+    return "\n".join(lines)

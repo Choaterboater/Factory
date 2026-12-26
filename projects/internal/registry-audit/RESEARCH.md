@@ -1,117 +1,142 @@
-# RESEARCH: registry-audit
+# RESEARCH: registry-audit `star-pack` check
 
-Scout, 2026-12-25. **Read "Blockers for the build step" first.**
+Scout, 2026-12-26. This replaces the 2026-12-25 research for the first build. That build's findings
+(chained 5 s grouping, 17 groups / 61 repos) are still covered by its tests and are not repeated here.
+**Read "Blockers for the build step" first.**
 
 ## Blockers for the build step
 
-1. **Use the right registry for acceptance.** The worktree's committed `registry.json` (daily scan
-   `304a61d`) has **680** rows and is **missing `ABurakk/paywall-expert` and `adaptyteam/paywall-expert`**.
-   The local daemon's `D:/factory/registry.json` has **691** rows. Run against the 680-row file, the
-   acceptance check gives 16 groups and 3 same-second pairs and fails. Against the 691-row file it gives 17
-   groups and 4 pairs. This is the two-writer problem again. The pytest fixture must not depend on either
-   file: copy the groups listed below into `tests/fixtures/registry_sample.json`.
-2. **"At least 17 clusters" only holds if every group counts.** At a 5 s gap there are **17 groups covering
-   61 repos**: **12 farm clusters** (51 repos), **4 same-second transfer/rename pairs**, and **1 same-owner
-   burst** (`xuejiy666-ai/assetcrypt` and `xuejiy666-ai/xuejiyvm`, 5 s apart, so not a rename). Report
-   `groups: 17` with `farm_clusters: 12`, `duplicates: 4` and `unclassified/bursts: 1`. Don't call 17 the
-   farm count, because that's wrong, and don't invent clusters to reach 17.
-3. **Grouping rule:** use single linkage on `created_at` sorted ascending, and start a new group when the
-   gap to the *previous* repo is more than 5 s. A fixed 5 s window from the first repo gives 19 groups. It
-   splits the 13-repo wave (which spans 22 s) and drops the Flux-Local-Ai trio (which spans 6 s). Only
-   chaining reproduces 17 groups and 61 repos.
+1. **Acceptance only holds on the daemon's registry, not on the worktree's.** I checked both files
+   (two-writer check):
 
-## research/ was empty, so the evidence comes from the registry itself
+   | file | rows | groups of ≥5 | repos |
+   |---|---|---|---|
+   | `D:/factory/registry.json` (daemon, modified at 07:00 today, uncommitted) | **719** | **9** | **102** |
+   | worktree `registry.json` (committed daily scan) | 680 | 7 | 62 |
+   | `tests/fixtures/registry_2026-12-25.json` | 691 | 8 | 89 |
 
-`research/SOURCES.md` shows Reddit, GitHub and Bluesky failing with 403, HN and Stack Overflow returning
-0 items, and X and Firecrawl skipped. The topic line was the generic "standalone cli registry audit reads
-registry". That's the fifth empty folder caused by the query builder dropping the key nouns
-(farm, created_at, transfer). I ran two web searches myself (sources below). The main evidence is a
-measurement of today's registry with a prototype of the three checks (scratch script, not committed).
+   The 9 / 102 / 133★@12-26 / 256★@12-21 numbers come only from the 719-row file. The existing
+   acceptance test (`test_ac2_test_count_and_no_live_registry`) **forbids `D:/` paths and
+   `registry.json"` strings in tests**. So copy the 719-row file into a new fixture,
+   `tests/fixtures/registry_2026-12-26.json` (about 676 KB; keep its JSON as is), and assert against that
+   fixture. Don't read the live file from tests.
+2. **Don't break the existing exact-output tests.** `test_core.py:147` asserts
+   `len(format_text(report).splitlines()) == 1 + 17 + 4`. `test_acceptance.py` asserts
+   `r["summary"] == SAMPLE_SUMMARY`, and several tests assert the header line exactly. The
+   12-25 snapshot already holds 8 star packs, so if `audit()`/`format_text()` start emitting them, those
+   tests fail. **Recommended shape:** a separate pure function `star_packs(reg, min_group=5) -> dict` and
+   `format_star_packs(...) -> str` in `core.py`. `_cmd_check` puts them together: text prints the existing
+   block unchanged, then the star-pack block, and JSON adds a top-level `"star_packs"` key. `summary`
+   stays unchanged. Then every existing test passes untouched.
+3. **`size_mb` is an int on all 719 rows** (`size_kb` exists on 0 rows), so `size_mb <= 1` means 0 or 1 MB.
+   All of `first_seen`, `stars` and `size_mb` are present on 719/719 rows. Still handle a missing or
+   non-int value (see rec. 2), but there's no coverage gap to worry about today.
+4. **The 80 % boundary is hit by real data.** `2026-12-09 / 6★` has 5 repos, 4 of them ≤1 MB: exactly 80 %,
+   so it's `strong`. Use integer math (`small * 5 >= size * 4`), not `small / size >= 0.8`, so a float
+   rounding never flips it.
+
+## research/ was empty, so the evidence is a measurement of the registry
+
+`research/SOURCES.md`: Reddit and Bluesky failed with 403, HN, GitHub and Stack Overflow returned 0 items,
+and X and Firecrawl were skipped. The topic line, "add equal stars check registry audit", is an internal
+job title, so no public discussion was going to match it. That's the sixth empty folder from the query
+builder. I ran one web search for prior art (below) and measured the registry with a scratch script
+(not committed).
 
 ## Who wants this and why
 
-- **Scout (daily scan)**: before any API-based check, I need a check that costs nothing. `spam_score` is
-  empty on all 691 rows on `main`, because the #26 scorer hasn't merged. A pure check on stored fields
-  works today, with no API calls and while `gh` auth is broken.
-- **Atlas / the idea queue**: transfer and rename duplicates show up as two "trending" repos, and the
-  research step can turn both into ideas. Example: `QuixiAI/nvdriver` and `nvdriver/nvdriver` (6,331 and
-  9,369 stars), or `wrong-nebula/forma` and `wrong-nebula/sculta` (11,735 and 31,616 stars).
-- **The `factory scan` maintainers (#15/#26)**: they want a tested, pure function to move in later, with
-  output reasons that use the same style as `spam_reasons` slugs.
-- Outside the factory, the same problem exists for anyone ranking GitHub repos: the CMU StarScout study
-  estimates [6.0M suspected fake stars across 18,617 repos](https://arxiv.org/abs/2412.13459) and found
-  [campaigns peaking at 16% of repos in July 2024](https://www.cs.cmu.edu/news/2025/fake-github-stars).
-  Tools that sync repos by name keep both the old and the new name after a rename
-  ([Jenkins JENKINS-46068](https://issues.jenkins.io/browse/JENKINS-46068)).
+- **Scout / the daily scan.** Trending candidates become ideas and skills. A bought star pack makes a
+  1 MB template repo look like a 256★-a-day tool. Today's 13 repos at 133★ (first seen 2026-12-26) are
+  **invisible to every existing check**: none of them appear in the 5-second-gap output, because they
+  were created over 15 hours (`2026-12-25T00:29:41Z` to `15:41:03Z`). The 26 at 256★ were created over
+  2 h 41 min, and the 14 at 133★ on 12-19 over almost 4 h. Chained 5 s grouping can't see packs like that.
+- **Atlas / whoever filters ideas.** They need a machine-readable list (`--json`) of repos to drop or
+  down-rank before an idea is filed.
+- **The scanner (pending #26, `factory/scanner.py` on `factory/spam-filter-into-scanner`).** I grepped
+  its `spammy`, `spam_check` and `spam_clusters`: **it has no equal-stars rule**. So this check is new
+  coverage, not a duplicate, and could be ported there later.
 
-## Pain points / requirements (with evidence)
+## What the data shows (719-row registry, `min_group=5`)
 
-| # | Pain | Evidence |
-|---|------|----------|
-| 1 | Farm waves get past name- and description-based checks | The 12 farm clusters use different names, languages and descriptions (crypto bots, `-Enhanced` forks, GTA6 "research", numbered-year owners like `narirysu1971`). They show up only as `created_at` landing within seconds. |
-| 2 | Transfers and renames double-count trending repos | 4 same-second pairs: nvdriver, forma/sculta, larp (`gamingwithhomie`→`larpcity`), paywall-expert (`ABurakk`→`adaptyteam`). GitHub redirects old names ([GitHub blog](https://github.blog/news-insights/product-news/repository-redirects-are-here/), [API change](https://developer.github.com/changes/2015-07-21-automatic-redirects-for-renamed-repositories)), so the scanner saves both. |
-| 3 | The pending scorer misses the duplicate case and part of the farm case | I ran the #26 branch's `spam_clusters`/`spam_check` (worktree `internal-spam-filter-into-scanner`) on the 691-row registry. It flags 46 of our 61 repos as same-day-cluster. It misses 5 farm repos (`Archmorattle/ExplorerPatcher-Enhanced`, `ampdonortrolley/antimicrox-Enhanced`, `NinjaStation/phonebox-pro`, `eltirera1986/tumblewick-sim`, `specenlahi1972/clearspan`), though other signals still score those ≥2. All 10 pair or burst repos score <2, which is correct (they aren't spam) but means they're never de-duplicated. |
-| 4 | False positives at wider windows | Groups by gap: 0 s→16, 5 s→17, 10 s→20, 30 s→33, 60 s→37. Above 5 s, random collisions grow quickly. At a 5 s gap, the chance level among ~650 recent repos is about **0.6 random pairs**, so a lone 2-repo, 2-owner group is weak evidence on its own. |
-| 5 | Which duplicate to keep | In all 4 pairs, the newer name has a later `first_seen`, a later `last_seen` and more stars. Keep the later `first_seen` and break ties with `last_seen`. Note: the registry has no stable repo `id`/`node_id`. A [GitHub Community thread](https://github.community/t/inconsistent-handling-of-moved-repositories-using-api-v4/13947) suggests the node ID as the durable key, which is worth adding to the scanner later. |
+| first_seen | stars | repos | ≤1 MB | owners | confidence |
+|---|---|---|---|---|---|
+| 2026-12-21 | 256 | 26 | 26 | 26 | strong |
+| 2026-12-07 | 112 | 14 | 14 | 14 | strong |
+| 2026-12-19 | 133 | 14 | 14 | 14 | strong |
+| 2026-12-26 | 133 | 13 | 13 | 13 | strong |
+| 2026-12-09 | 1 | 12 | 4 | 12 | weak |
+| 2026-12-06 | 112 | 8 | 8 | 8 | strong |
+| 2026-12-04 | 209 | 5 | 5 | 5 | strong |
+| 2026-12-09 | 6 | 5 | 4 | 5 | strong (exactly 80 %) |
+| 2026-12-23 | 513 | 5 | 5 | 5 | strong |
 
-## Existing tools and how they compare
+That's **9 groups, 102 repos, 8 strong and 1 weak**. Every group has one repo per owner, so the check
+can't be explained by one prolific author.
 
-| Tool | What it does | Weakness for us |
-|------|--------------|-----------------|
-| [StarScout (CMU)](https://arxiv.org/html/2412.13459v2) | Finds low-activity and lockstep starring across GH Archive events, 2019–2024 | Needs the full GH Archive event history, works per stargazer, and runs as a research pipeline, not a CLI. Its own authors call the results "suspected". |
-| [starsift (PyPI)](https://pypi.org/project/starsift) | Checks whether a repo's stargazer accounts look real against a control group | Makes an API call for each stargazer, which our 60-calls-per-hour unauthenticated budget can't cover. Unverified. |
-| #26 `spam_clusters` (our branch) | Groups by same created *day* and language, with a star band of 2% + 1, ≥3 owners and ≥50 stars | Day-level, so it can't see transfer/rename pairs or 2-repo farms. Not merged. Writes into the registry (which `registry-audit` must never do). |
-| `created-at-cluster-check` skill | The manual Python loop this CLI turns into a tool | A manual step that isn't repeatable or tested. |
+- **Overlap with the existing check:** only 15 of the 102 also appear in a 5 s group. 87 are new findings,
+  and 46 repos in 5 s groups aren't star packs. The two checks complement each other, so neither replaces
+  the other.
+- **The `weak` group is the honest false-positive case.** `2026-12-09 / 1★` was the scanner's first big
+  day (119 rows first seen). Twelve repos with 1 star is normal for a seed scan, and 8 of them are over
+  1 MB. That's why `weak` must be reported but clearly marked as weaker.
+- **Sensitivity:** `min_group=4` gives 15 groups / 126 repos, `3` gives 21 / 144, and `6` gives
+  6 / 87. The default of 5 matches the job and the `equal-stars-bucket-check` skill.
+- Same-date packs reuse round star counts across days (112★ on 12-06 and 12-07, 133★ on 12-19 and
+  12-26). That fits a seller with fixed pack sizes. This is evidence the grouping is right, **not** a
+  reason to merge days: the job says same stars on different days must not be flagged.
 
-Nobody else offers an offline, second-level `created_at` grouping that also separates transfers and renames
-from farms. That's this tool's reason to exist. It complements the #26 scorer and doesn't compete with it.
+## Existing tools and prior art
 
-## Recommendations (what to build)
+| tool | what it does | weakness for us |
+|---|---|---|
+| **StarScout** (CMU, He, Kästner et al., [arXiv 2412.13459 v2](https://arxiv.org/html/2412.13459v2), [CMU news](https://www.cs.cmu.edu/news/2025/fake-github-stars)) | Finds "lockstep" (many accounts starring the same repos in a short window) and "low-activity" stargazers across GH Archive. Reports 6.0 M suspected fake stars in 18,617 repos, with a 2024 spike. | Needs per-stargazer event data (GH Archive / BigQuery). We only have one star count per repo and 60 unauthenticated API calls an hour. |
+| **starsift** ([PyPI](https://pypi.org/project/starsift)) | Lockstep check on a single repo's stargazers. | Per repo, needs API calls for each stargazer page, and I found no independent validation. |
+| **Our scanner #26** (`spam_clusters`) | `created_at` 5 s clusters, description duplicates. | Misses packs created minutes or hours apart (measured above), and is unmerged. |
+| **registry-audit `check`** (this project) | Chained 5 s farm/transfer/rename groups. | Same blind spot: 0 of the 13 repos at 133★ today. |
 
-1. **One pure function: `audit(reg: dict, gap_s: int = 5) -> dict`** in `core.py`. It takes no I/O, makes
-   no network calls and never modifies `reg` (the test should deep-copy the input and assert it's unchanged).
-   It sorts by `created_at`, chains on gaps ≤ `gap_s`, then classifies each group:
-   - `farm`: ≥2 distinct owners **and** ≥2 distinct names (lowercase).
-   - `transfer`: within a group, two repos with the same name (case-insensitive), different owners and the
-     **identical** `created_at` second.
-   - `rename`: same owner, different name, identical second.
-   - anything else (like the xuejiy666 5 s burst) is `burst`, reported but not flagged.
-   A group can contain a pair *and* other repos. Classify pairs first, then decide on farm using the rest.
-   Skip rows with a missing or unparseable `created_at` and count them in `skipped`. Use
-   `datetime.fromisoformat` after replacing `Z`.
-2. **Reasons in plain words plus slugs, matching the `spam_reasons` style.** Example: `{"kind": "farm",
-   "repos": [...], "owners": 9, "span_s": 3, "start": "2026-12-10T23:55:23Z", "reasons":
-   ["created-within-5s", "distinct-owners:9", "distinct-names:9"]}`. Pairs carry `keep` (later
-   `first_seen`, tie-break `last_seen`) and `drop`. Add a short `confidence: "weak"` note on 2-repo farm groups
-   (chance level is about 0.6 pairs per day's registry).
-3. **CLI: `registry-audit check [PATH] [--gap 5] [--json]`.** `PATH` defaults to `./registry.json`. The
-   text summary is one header line (`17 groups / 61 repos: 12 farm, 3 transfer, 1 rename, 1 burst`) plus one
-   line per group. Exit 0 when the run succeeds (findings aren't failures), 2 for a missing file or bad
-   JSON (message on stderr), and 1 only for an unexpected error. Remove the template's `greet` and `report`.
-   Open the file read-only. Writing a JSON report to stdout is enough, so add no `--fix` and no write mode.
-4. **Fixture from today's real groups** in `tests/fixtures/registry_sample.json`, using real field values
-   from `D:/factory/registry.json`: the 9 `-Enhanced` repos (`2026-12-10T23:55:23Z`–`:26Z`), both
-   `paywall-expert` rows, `wrong-nebula/forma` and `wrong-nebula/sculta`, and an innocent pair a few hours
-   apart. Add `xuejiy666-ai/*` as the burst case and the Flux-Local-Ai trio (6 s span, needs chaining).
-   Tests should assert: 1 farm of 9, 1 transfer, 1 rename, 1 burst, Flux grouped as one 3-repo group,
-   innocent repos in no group, input unchanged, `--json` parses, missing file → 2.
-5. **Acceptance run against `D:/factory/registry.json` (691 rows)**: expect `groups=17`, `repos=61`,
-   `farm=12`, `transfer=3` (nvdriver, larp, paywall-expert), `rename=1` (forma/sculta), `burst=1`. Note in the
-   README that the committed 680-row copy gives 16/3 because the paywall-expert entries aren't committed
-   yet.
-6. **Keep it ready to merge into `factory scan`**: no dependencies, no module state, and plain-dict output so
-   #26 can feed `farm` membership into `same-day-cluster` (it adds the 5 repos the scorer misses) and use
-   `drop` to remove duplicates. Don't add `spam_score` fields here.
+Our angle is that StarScout's lockstep idea, reduced to the only data we store, becomes "many new repos
+from different owners reach the **identical** star count on the **same** first-seen day". That costs no
+API calls, needs no network and runs offline on the registry, which is exactly what this tool promises.
+
+## Recommendations (what the build must do)
+
+1. **A pure `star_packs(reg, min_group=5)` in `core.py`, kept apart from `audit()`.** Group rows by
+   `(str(first_seen)[:10], stars)` and keep groups with `size >= min_group`. Each group should look like
+   `{"kind": "star-pack", "first_seen": "2026-12-26", "stars": 133, "size": 13, "small": 13,
+   "owners": 13, "confidence": "strong", "repos": [sorted keys], "reasons": ["same-first-seen-day",
+   "stars:133", "size<=1mb:13/13"]}`. `confidence` is `strong` iff `small * 5 >= size * 4`. Sort groups by
+   size descending, then date, then stars, so output is deterministic. Return
+   `{"min_group", "summary": {"groups", "repos", "strong", "weak"}, "groups", "skipped"}`.
+2. **Skip rows the check can't judge, but don't let it crash.** Skip a row whose value isn't a dict, whose
+   key has no `/`, whose `first_seen` is missing or empty, or whose `stars` isn't an `int` (exclude `bool`).
+   Count them in the star-pack `skipped`, not the existing one. A missing or non-numeric `size_mb` counts
+   as **not small** (conservative: it can only lower confidence). The existing `audit()` skips rows
+   without `created_at`. That's independent, so a row lacking `created_at` can still join a star pack.
+3. **CLI: `--min-group N` on `check`, default 5.** `N < 2` returns exit 2 with a stderr message, like
+   `--gap < 0` does. Text output: the existing lines byte-for-byte, then a header
+   `9 star-packs / 102 repos: 8 strong, 1 weak`, then one line per group, for example
+   `star-pack (strong) x13 2026-12-26 133★: a/b, c/d, …`. Spell it `133 stars` if you want to avoid
+   non-ASCII on a Windows console (cp1252 can't encode ★, and `print` raises `UnicodeEncodeError`).
+   **I recommend `stars=133`.** JSON: add a top-level `"star_packs"` object, and keep `summary` unchanged.
+4. **Acceptance test against `tests/fixtures/registry_2026-12-26.json`** (copied from the 719-row daemon
+   file): 9 groups, 102 repos. The `(2026-12-26, 133)` group has 13 members and the `(2026-12-21, 256)`
+   group has 26. **None of the 13 appear in `audit(reg)["groups"][*]["repos"]`.** Also assert 8 strong /
+   1 weak, and that `(2026-12-09, 6)` is `strong` (the 80 % boundary). Optionally assert the 12-25 fixture
+   gives 8 groups / 89 repos.
+5. **Unit tests with made-up rows** (the job requires these): 4 of a kind → no group; 5 repos at
+   `size_mb: 50` → one `weak` group; 5 at the same stars split across two dates → no group. Add: exactly
+   4 of 5 small → `strong`; one of 5 with non-int stars → no group, `skipped == 1`; and
+   `--min-group 1` → exit 2. Keep the overall `def test_` count rising (AC2 requires ≥12).
+6. **Update README** ("What it checks" table, `--min-group`, and the JSON shape). Say plainly that
+   `star-pack` is evidence, not proof: the `weak` 1★ seed-day group is the known false-positive case.
 
 ## Sources
 
-- [Six Million (Suspected) Fake Stars on GitHub (arXiv 2412.13459)](https://arxiv.org/abs/2412.13459) · [HTML v2](https://arxiv.org/html/2412.13459v2)
-- [CMU News: Fraudsters use fake stars to game GitHub](https://www.cs.cmu.edu/news/2025/fake-github-stars)
-- [heise: 3.1 million fake stars](https://heise.de/-10223665)
-- [starsift on PyPI](https://pypi.org/project/starsift)
-- [GitHub: repository redirects are here](https://github.blog/news-insights/product-news/repository-redirects-are-here/)
-- [GitHub API: automatic redirects for renamed repositories](https://developer.github.com/changes/2015-07-21-automatic-redirects-for-renamed-repositories)
-- [GitHub Community: moved repositories in API v4](https://github.community/t/inconsistent-handling-of-moved-repositories-using-api-v4/13947)
-- [Jenkins JENKINS-46068: renamed repos detected under the old name](https://issues.jenkins.io/browse/JENKINS-46068)
-- Local: `D:/factory/registry.json` (691 rows, 07:00), worktree `registry.json` (680 rows, `304a61d`),
-  `worktrees/internal-spam-filter-into-scanner/factory/scanner.py` (`spam_clusters`, `spam_check`).
+- Registry measurement: `D:/factory/registry.json` (719 rows), worktree `registry.json` (680),
+  `tests/fixtures/registry_2026-12-25.json` (691), and `audit()` from this project's `core.py`, all run
+  2026-12-26.
+- Pending scanner: `worktrees/internal-spam-filter-into-scanner/factory/scanner.py` (grep for the rule).
+- He, Kästner et al., "Six Million (Suspected) Fake Stars on GitHub", https://arxiv.org/html/2412.13459v2
+  (v1, with 4.5 M figures: https://arxiv.org/abs/2412.13459)
+- CMU news, "Fraudsters Use Fake Stars To Game GitHub", https://www.cs.cmu.edu/news/2025/fake-github-stars
+- starsift, https://pypi.org/project/starsift

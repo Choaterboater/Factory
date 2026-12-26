@@ -2,7 +2,7 @@ PASS
 
 # Gates
 
-## install: `python -m pip install -e ".[dev]"` -> exit 0 (7.9s)
+## install: `python -m pip install -e ".[dev]"` -> exit 0 (7.2s)
 ```
 :///D:/factory/worktrees/internal-registry-audit/projects/internal/registry-audit
   Installing build dependencies: started
@@ -25,8 +25,8 @@ Requirement already satisfied: pygments>=2.15 in d:\factory\worktrees\internal-r
 Building wheels for collected packages: registry-audit
   Building editable for registry-audit (pyproject.toml): started
   Building editable for registry-audit (pyproject.toml): finished with status 'done'
-  Created wheel for registry-audit: filename=registry_audit-0.1.0-py3-none-any.whl size=4160 sha256=c55fda89b4329fc31b39fbd6dc358ff2db86390c3a283e413cf55feee590ccf7
-  Stored in directory: C:\Users\choat\AppData\Local\Temp\pip-ephem-wheel-cache-5rvxilfi\wheels\3d\9e\1b\9b110cfdfb2d17ee36ffcae7c085f60e3c9780827e280b215f
+  Created wheel for registry-audit: filename=registry_audit-0.1.0-py3-none-any.whl size=6060 sha256=2c3874f3f932838c384cce510d9fe8263328d8a01924e19a225f74ed9074ac48
+  Stored in directory: C:\Users\choat\AppData\Local\Temp\pip-ephem-wheel-cache-5s1hxm4f\wheels\3d\9e\1b\9b110cfdfb2d17ee36ffcae7c085f60e3c9780827e280b215f
 Successfully built registry-audit
 Installing collected packages: registry-audit
   Attempting uninstall: registry-audit
@@ -44,9 +44,10 @@ Successfully installed registry-audit-0.1.0
 All checks passed!
 ```
 
-## test: `python -m pytest -q` -> exit 0 (0.6s)
+## test: `python -m pytest -q` -> exit 0 (3.5s)
 ```
-...........................                                              [100%]
-27 passed in 0.19s
+........................................................................ [ 93%]
+.....                                                                    [100%]
+77 passed in 3.08s
 ```
 

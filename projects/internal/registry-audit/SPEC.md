@@ -1,182 +1,144 @@
-# SPEC: registry-audit
+# SPEC: registry-audit, release 2: `star-pack` check
 
-Owner of the plan: Atlas · Builder: next pipeline step · Date: 2026-12-25 · Template: `cli-python` (scaffold already present)
+Owner of the plan: Atlas · Builder: next pipeline step · Date: 2026-12-26 · Template: `cli-python` (project already built, release 1 on this branch)
 
-Read `RESEARCH.md` → "Blockers for the build step" first. Every number below was re-measured by Atlas
-with a throwaway script on 2026-12-25 against `D:/factory/registry.json` (691 rows).
+Release 1 (chained 5 s farm/transfer/rename groups) is specified in git history (`git show e17e401:projects/internal/registry-audit/SPEC.md`)
+and enforced by the existing `tests/test_acceptance.py`, `test_core.py` and `test_cli.py`. **They must keep passing unchanged.**
+Read `RESEARCH.md` → "Blockers for the build step" first.
+
+**Branch:** build on `factory/internal-registry-audit` (this worktree). The project is not on `main` yet: release 1 is unshipped
+because of the `gh` 401 error. Don't rebase onto `main` and don't recreate the project.
+
+**Fixture already made:** while planning, Atlas copied the 719-row daemon registry (`D:/factory/registry.json`, mtime 2026-12-26 07:00)
+to `tests/fixtures/registry_2026-12-26.json`. Its SHA-256 is
+`fb4ef1705739b5be1943faf76430faad5001f20672640bdd2fa92466b7efd5bd`. Every number below comes from that file. The builder must
+commit it as it is and must **not** re-copy the live file, which changes every scan. Atlas re-measured every number with a
+throwaway prototype, and they match RESEARCH.md.
 
 ## What it does and who it is for
 
-`registry-audit` is an offline, read-only Python CLI that loads the factory's `registry.json` (a JSON object
-keyed `"owner/name"`), sorts the repos by `created_at`, chains repos whose creation times are no more than
-5 s apart into groups, and classifies each group: a **farm** (different owners, different names), a
-**transfer** (same name, different owner, identical second), a **rename** (same owner, different name,
-identical second) or a **burst** (anything else, reported but not flagged). For each transfer/rename it says
-which entry to **keep** and which to **drop**. It prints a short text summary, or full JSON with
-`--json`, and never writes to the registry or touches the network. It is for Scout's daily scan (a
-zero-API spam check that works while `gh` auth is broken and `spam_score` is empty on every row), for
-Atlas's idea queue (stop one repo becoming two "trending" ideas), and for the `factory scan` maintainers,
-who will move `audit()` into the scanner once #15/#26 merge.
+`registry-audit check` gets a second, independent check. It groups registry rows by the date part of `first_seen` plus their
+exact `stars` value. Any group of `--min-group` (default 5) or more repos is a **star-pack**, a sign that someone bought a
+fixed-size pack of stars for a batch of new repos. The group is `strong` when at least 80 % of its repos have `size_mb <= 1`
+and `weak` otherwise. This catches packs whose repos were created minutes or hours apart, which the 5-second `created_at`
+check can't see. Today's 13 repos at 133★ (first seen 2026-12-26) are an example: none of them is in any 5 s group. The text
+output prints the star-pack block after the existing block, and `--json` adds a top-level `star_packs` object. Users: Scout's
+daily scan and Atlas's idea filter, which both need a zero-API, offline list of repos to drop or down-rank. The scanner can
+port it later.
 
 ## Language, framework, how it runs
 
-- Python ≥ 3.11, **stdlib only** at runtime (`argparse`, `json`, `datetime`, `pathlib`). `dependencies = []` stays empty.
-- Package `registry_audit` under `src/`, console script `registry-audit` (already wired in `pyproject.toml`).
-- Install `python -m pip install -e ".[dev]"` · Lint/build `python -m ruff check . && python -m compileall -q src`
-  · Test `python -m pytest -q` · Run `registry-audit check [PATH] [--gap N] [--json]`.
-- Cross-platform (`pathlib`, no shell tricks); must pass on Windows here.
+- Python ≥ 3.11, stdlib only (`dependencies = []` stays empty). Package `registry_audit` under `src/`, console script `registry-audit`.
+- Install `python -m pip install -e ".[dev]"` (in `.venv`) · Build `python -m ruff check . && python -m compileall -q src`
+  · Test `python -m pytest -q` · Run `registry-audit check [PATH] [--gap N] [--min-group N] [--json]`.
+- Cross-platform. Output is **ASCII only** in the new block (write `stars=133`, never `★`, because cp1252 consoles raise `UnicodeEncodeError`).
 
 ## Features
 
-1. **`audit(reg, gap_s=5) -> dict`** in `core.py`: a pure function. No I/O, no module state, does not mutate
-   `reg`. Grouping is **single linkage**: sort by (`created_at`, key); a repo joins the current group when its
-   gap to the *previous* repo is `<= gap_s` seconds, otherwise it starts a new group. Only groups of ≥ 2
-   repos are reported. Parse with `datetime.fromisoformat(s.replace("Z", "+00:00"))`.
-   Rows are **skipped** (and counted in `skipped`) when the value is not a dict, the key has no `/`, or
-   `created_at` is missing or unparseable.
-2. **Classification** of each group, in this order:
-   - Within each set of repos sharing the identical `created_at` second, every pair with the same name
-     (case-insensitive) and different owners (case-insensitive) is a **transfer**; every pair with the same
-     owner and a different name is a **rename**. Each becomes an entry in `duplicates`.
-   - Remove repos that are in a duplicate pair. If the remainder has ≥ 2 distinct owners **and** ≥ 2 distinct
-     names (lowercased), the group's `kind` is `farm`.
-   - Else, if the group contains a duplicate pair, `kind` is that pair's kind (`transfer` or `rename`; if
-     both, `transfer`).
-   - Else `kind` is `burst`.
-   - `keep`/`drop` for a pair: keep the later `first_seen`; tie → later `last_seen`; tie → the key that sorts
-     last. Missing `first_seen`/`last_seen` sort as earliest.
-3. **Reasons** as `spam_reasons`-style slugs. Every group carries `created-within-<gap>s`,
-   `distinct-owners:<n>`, `distinct-names:<n>`. Duplicates carry `same-created-second` plus
-   `same-name-different-owner` (transfer) or `same-owner-different-name` (rename). Bursts carry
-   `same-owner-burst` when all repos share one owner. Farm groups of exactly 2 repos get
-   `"confidence": "weak"` (chance level ≈ 0.6 random pairs per registry); larger farms get `"strong"`;
-   non-farm groups get `null`.
-4. **CLI `registry-audit check [PATH] [--gap N] [--json]`** in `cli.py`. `PATH` defaults to `registry.json`
-   in the current directory. The file is opened read-only. Text output: one header line, then one line per
-   group, then one line per duplicate. `--json` prints the report (below) with `"source"` added. Exit codes:
-   `0` run succeeded (findings are **not** failures), `2` missing file / invalid JSON / top level not an
-   object / negative `--gap` (message on stderr, nothing on stdout), `1` unexpected error. The template's
-   `greet` and `report` subcommands and their tests are removed.
-5. **Fixtures and tests**: a small hand-made sample from today's real rows, plus the committed 691-row
-   snapshot for the acceptance numbers.
-
-### Report shape (JSON)
-
-```json
-{
-  "source": "tests/fixtures/registry_2026-12-25.json",
-  "gap_s": 5,
-  "rows": 691,
-  "skipped": 0,
-  "summary": {"groups": 17, "repos": 61, "farm": 12, "transfer": 3, "rename": 1, "burst": 1, "duplicates": 4},
-  "groups": [
-    {"kind": "farm", "size": 9, "repos": ["AmberVendorRuminate/btcrecover-Enhanced", "..."],
-     "owners": 9, "names": 9, "start": "2026-12-10T23:55:23Z", "end": "2026-12-10T23:55:26Z", "span_s": 3,
-     "confidence": "strong", "reasons": ["created-within-5s", "distinct-owners:9", "distinct-names:9"]}
-  ],
-  "duplicates": [
-    {"kind": "transfer", "keep": "adaptyteam/paywall-expert", "drop": "ABurakk/paywall-expert",
-     "created_at": "2026-12-24T01:17:11Z", "reasons": ["same-created-second", "same-name-different-owner"]}
-  ]
-}
-```
-
-`audit()` returns the same dict without `"source"`. `repos` within a group are in (`created_at`, key) order;
-`groups` are in `start` order; `start`/`end` are written back in the input's own `created_at` string form.
-Text header format, exactly: `17 groups / 61 repos: 12 farm, 3 transfer, 1 rename, 1 burst`.
-
-## Fixtures
-
-- **`tests/fixtures/registry_2026-12-25.json` — already created by Atlas, do not regenerate.** It is today's
-  691-row `D:/factory/registry.json` trimmed to `created_at`, `first_seen`, `last_seen`, `stars`
-  (sha256 `674a7248f3758ce0424634e393f7a42d58bb72aa3d2a38a1cfd4fc49aaebb8aa`, 125,395 bytes). It exists
-  because the live file changes every day and the worktree's committed `registry.json` has only 680 rows
-  (missing both `paywall-expert` rows → 16 groups, 3 pairs, which would fail acceptance).
-- **`tests/fixtures/registry_sample.json` — builder creates** by copying these rows verbatim (all four fields)
-  from the snapshot above:
-  - the 9 `-Enhanced` repos created `2026-12-10T23:55:23Z`–`23:55:26Z`;
-  - `ABurakk/paywall-expert`, `adaptyteam/paywall-expert` (transfer);
-  - `wrong-nebula/forma`, `wrong-nebula/sculta` (rename);
-  - `xuejiy666-ai/assetcrypt`, `xuejiy666-ai/xuejiyvm` (burst, exactly 5 s apart — tests the `<=` boundary);
-  - `TileAreaNurture/Flux-Local-Ai`, `Toothulcompact/Flux-Local-Ai-Portable`, `TopDeliverer/Flux-Local-Ai-Windows`
-    (6 s span, only one group under chaining);
-  - innocent pair `teee000/Roll-JEPA` (`2026-12-15T02:20:28Z`) and `Valen-Team/open-skydive`
-    (`2026-12-15T05:01:15Z`), 2 h 41 m apart.
-  That is 20 rows (re-checked with a script). Expected on it: 5 groups / 18 repos: 2 farm, 1 transfer, 1 rename, 1 burst.
+1. **`star_packs(reg, min_group=5) -> dict`** in `core.py`. It is pure: no I/O, doesn't mutate `reg`, and is kept separate from `audit()`.
+   - A row is **skipped** (counted in this function's own `skipped`) when the value is not a dict, the key is not a `str`
+     containing `/`, `first_seen` is not a `str` of length ≥ 10, or `stars` is not an `int` (`bool` counts as not an int).
+     A row with no `created_at` is **not** skipped here, because that's `audit()`'s rule, not this one.
+   - Group key: `(first_seen[:10], stars)`. Keep groups with `size >= min_group`.
+   - `small` = number of members whose `size_mb` is an `int` or `float` (not `bool`) and `<= 1`. A missing or non-numeric
+     `size_mb` counts as not small.
+   - `confidence = "strong"` iff `small * 5 >= size * 4` (integer math, so exactly 80 % is strong), else `"weak"`.
+   - `ValueError` if `min_group < 2`.
+2. **Group and report shape** (all keys required, in this order):
+   ```json
+   {"kind": "star-pack", "first_seen": "2026-12-26", "stars": 133, "size": 13, "small": 13,
+    "owners": 13, "confidence": "strong", "repos": ["<sorted(keys)>"],
+    "reasons": ["same-first-seen-day", "stars:133", "size<=1mb:13/13"]}
+   ```
+   `owners` = distinct lowercased owners. `repos` = `sorted()` of the original keys (plain, case-sensitive sort). Groups are sorted
+   by `(-size, first_seen, stars)`. Return value:
+   `{"min_group": 5, "rows": len(reg), "skipped": n, "summary": {"groups", "repos", "strong", "weak"}, "groups": [...]}`.
+3. **`format_star_packs(result) -> str`**: a header line, then one line per group, with no blank lines:
+   - header `"{groups} star-packs / {repos} repos: {strong} strong, {weak} weak"`, which is printed even when there are 0 groups
+   - group `"star-pack ({confidence}) x{size} {first_seen} stars={stars} small={small}/{size}: {', '.join(repos)}"`
+4. **CLI** (`_cmd_check` in `cli.py`): new option `--min-group N` (int, default 5, help text names "star-pack").
+   If `N < 2`, print `error: --min-group must be >= 2` on stderr, print nothing on stdout, and exit 2. This check sits next to the
+   `--gap` check, before the file is read. Text output = `format_text(report)` **byte for byte as today**, a newline, then
+   `format_star_packs(...)`. `--json` = today's object plus a top-level `"star_packs"` key holding the feature-2 result.
+   `summary`, `groups` and `duplicates` stay exactly as they are. `audit()` and `format_text()` are **not** modified.
+5. **Tests and README**: a new acceptance file `tests/test_star_packs.py` (core and CLI). Add a README section "star-pack"
+   covering the rule, `--min-group`, the JSON key, and that it is evidence, not proof: the `weak` 12-repo group at 1 star on
+   2026-12-09 is the known false-positive case (the scanner's seed day). Keep every string `test_ac17_readme` requires.
 
 ## Acceptance criteria
 
-Run from `projects/internal/registry-audit/` in a `.venv` after `python -m pip install -e ".[dev]"`.
+Run them from `projects/internal/registry-audit` with the `.venv` active. `FIX26` = `tests/fixtures/registry_2026-12-26.json`,
+and `FIX25` = `tests/fixtures/registry_2026-12-25.json`.
 
-1. `python -m ruff check .` exits 0 and `python -m compileall -q src` exits 0.
-2. `python -m pytest -q` exits 0, with at least 12 tests, and no test reads `D:/factory/registry.json`,
-   the repo-root `registry.json` or the network (grep `tests/` for `D:/` and `registry.json"` outside
-   `fixtures/` paths: none).
-3. `registry-audit check tests/fixtures/registry_2026-12-25.json --json` exits 0 and its stdout parses as
-   JSON with `summary == {"groups": 17, "repos": 61, "farm": 12, "transfer": 3, "rename": 1, "burst": 1, "duplicates": 4}`,
-   `rows == 691`, `skipped == 0`, `gap_s == 5`.
-4. In that same output, `duplicates` contains exactly these 4 (kind, keep, drop):
-   `transfer, nvdriver/nvdriver, QuixiAI/nvdriver` · `rename, wrong-nebula/sculta, wrong-nebula/forma` ·
-   `transfer, larpcity/larp, gamingwithhomie/larp` · `transfer, adaptyteam/paywall-expert, ABurakk/paywall-expert`.
-5. In that same output, the one `burst` group is exactly `["xuejiy666-ai/assetcrypt", "xuejiy666-ai/xuejiyvm"]`
-   with reason `same-owner-burst`; the 13-repo group starting `2026-12-04T00:15:49Z` is a single `farm`
-   with `span_s == 22`; the Flux-Local-Ai trio is one `farm` group of size 3 with `span_s == 6`; the
-   2-repo farm `["narirysu1971/tallyforge", "specenlahi1972/clearspan"]` has `confidence == "weak"`.
-6. `registry-audit check tests/fixtures/registry_2026-12-25.json` (no `--json`) exits 0 and its first stdout
-   line is exactly `17 groups / 61 repos: 12 farm, 3 transfer, 1 rename, 1 burst`, followed by ≥ 21 more
-   lines (17 groups + 4 duplicates).
-7. `registry-audit check tests/fixtures/registry_2026-12-25.json --gap 0 --json` gives `summary.groups == 16`
-   and `summary.repos == 34`; `--gap 10` gives `20` and `72`.
-8. `registry-audit check tests/fixtures/registry_sample.json --json` gives
-   `summary == {"groups": 5, "repos": 18, "farm": 2, "transfer": 1, "rename": 1, "burst": 1, "duplicates": 2}`;
-   neither `teee000/Roll-JEPA` nor `Valen-Team/open-skydive` appears anywhere in `groups` or `duplicates`.
-9. Read-only: the sha256 and mtime of `tests/fixtures/registry_2026-12-25.json` are identical before and after
-   criteria 3–7 (it still matches `674a7248…aebb8aa`). A pytest test also deep-copies the input dict, calls
-   `audit()`, and asserts the input equals the copy.
-10. `registry-audit check <tmp>/missing.json` exits 2 with an error on stderr and empty stdout; the same for a
-    file containing `not json`, a file containing `[1, 2]`, and `--gap -1` on a valid file.
-11. Skipping: `audit()` on a dict with one row lacking `created_at`, one with `created_at: "yesterday"`, one key
-    without `/`, and one non-dict value, plus two valid rows, returns `skipped == 4` and `rows == 6` without
-    raising.
-12. Default path: running `registry-audit check --json` with the working directory set to a temp folder holding
-    a copy of `registry_sample.json` named `registry.json` gives the same `summary` as criterion 8.
-13. `python -m registry_audit check tests/fixtures/registry_sample.json` (from the project folder, after
-    install) exits 0 and prints the same header line as `registry-audit check` on that file.
-14. `registry-audit --help` lists `check` and does **not** list `greet` or `report`; `tests/test_cli.py` no longer
-    references `greet` or `file_report`.
-15. The cut-off template description ("…(1) Farm clusters: repos from different own") is replaced with one
-    complete sentence in **all four** places: `pyproject.toml` `description`, `src/registry_audit/__init__.py`
-    docstring, the argparse `description` in `cli.py`, and the first paragraph of `README.md`. `grep -r "different own\"" .`
-    and `grep -rn "different own$" .` find nothing outside `SPEC.md`/`RESEARCH.md`/`.factory/`.
-16. `pyproject.toml` `[project].dependencies` is still `[]`, and `src/` imports nothing outside the stdlib
-    (no `requests`, `urllib.request`, `http`, `socket`).
-17. `README.md` documents `check`, the JSON fields, the exit codes, the keep/drop rule, and notes that the
-    worktree's committed 680-row `registry.json` gives 16 groups / 3 duplicates because the `paywall-expert`
-    rows aren't committed yet.
+1. `python -m ruff check .` and `python -m compileall -q src` exit 0. `python -m pytest -q` exits 0, with **every pre-existing
+   test unchanged**: `git diff e17e401 -- tests/test_acceptance.py tests/test_core.py tests/test_cli.py` prints nothing.
+2. `sha256sum FIX26` (or `Get-FileHash`) gives `fb4ef1705739b5be1943faf76430faad5001f20672640bdd2fa92466b7efd5bd`, the file has
+   719 keys, and `git status --short FIX26` shows it is committed (empty output after the build commit).
+3. `registry-audit check FIX26 --json` gives `star_packs.summary == {"groups": 9, "repos": 102, "strong": 8, "weak": 1}`,
+   `star_packs.min_group == 5` and `star_packs.skipped == 0`.
+4. In that JSON, the `(first_seen, stars, size, small, confidence)` tuples of `star_packs.groups`, in order, are exactly:
+   ```
+   2026-12-21 256 26 26 strong
+   2026-12-07 112 14 14 strong
+   2026-12-19 133 14 14 strong
+   2026-12-26 133 13 13 strong
+   2026-12-09   1 12  4 weak
+   2026-12-06 112  8  8 strong
+   2026-12-04 209  5  5 strong
+   2026-12-09   6  5  4 strong
+   2026-12-23 513  5  5 strong
+   ```
+   The `2026-12-09 / 6` row is the 80 % boundary: it must be `strong`.
+5. The `2026-12-26 / 133` group's `repos` is exactly:
+   `Abhinav00163/slack-daleven, Drakenzxi/camtasia-dakamir, Enzoboq/mathcad-prime, abiboss/fabfilter-saturn-2,
+   budimaru/xy-plorer-manager, essamalaa5500-hue/aida64-extreme, janezek1234/nicelabel-cedelen,
+   josuepastran080-ux/directory-opus-full, marcoelinsaclemente-cyber/total-commander-x64-custom,
+   montalesdennis877-cmd/wonder-share-full, nithishvsbec2023-a11y/3ds-max-mavelin, oluwaphonez/filmora,
+   traxprahzz/nolly-x-noralin`. Its `owners` is 13 and its `reasons` is `["same-first-seen-day", "stars:133", "size<=1mb:13/13"]`.
+6. **Blind-spot proof:** in the same JSON, none of those 13 repos appears in any `groups[*].repos` of the 5 s check. Across all 9
+   packs, exactly 15 of the 102 repos appear in a 5 s group.
+7. **5 s check unchanged:** on FIX26 the JSON `summary` is still
+   `{"groups": 17, "repos": 61, "farm": 12, "transfer": 3, "rename": 1, "burst": 1, "duplicates": 4}`. The text output's first line
+   is `17 groups / 61 repos: 12 farm, 3 transfer, 1 rename, 1 burst`, and its first 22 lines (1 + 17 + 4) equal `format_text(audit(reg))`.
+8. Text output on FIX26: line 23 is exactly `9 star-packs / 102 repos: 8 strong, 1 weak`, there are exactly 9 lines after it,
+   line 24 starts with `star-pack (strong) x26 2026-12-21 stars=256 small=26/26: EstebanHartman68/solana-security-kit, `,
+   and the line for the 1-star group starts with `star-pack (weak) x12 2026-12-09 stars=1 small=4/12: InsideExploit/UhmMenu, `.
+   All of stdout is ASCII (`out.isascii()`).
+9. `--min-group`: on FIX26, `--min-group 4` gives 15 groups / 126 repos, `--min-group 6` gives 6 / 87 and `--min-group 2` gives 45 / 192.
+   On FIX25 the default gives 8 groups / 89 repos.
+10. `--min-group 1`, `--min-group 0` and `--min-group -3` each exit 2, print `error: --min-group must be >= 2` on stderr and print
+    nothing on stdout. `star_packs(reg, min_group=1)` raises `ValueError`.
+11. **Unit tests with made-up rows** (dicts built in the test, not fixture files), each a separate `def test_`:
+    a. 4 repos with the same day and stars → 0 groups.
+    b. 5 repos with the same day and stars, all `size_mb: 50` → 1 group, `confidence == "weak"`, `small == 0`.
+    c. 5 repos with the same stars, 3 first seen on one day and 2 the next day (same `first_seen` time) → 0 groups.
+    d. 5 repos, 4 with `size_mb: 1` and 1 with `size_mb: 2` → `strong`. With 3 small and 2 large → `weak`.
+    e. 5 repos in a group plus a 6th that would join it but has `stars: "133"` or `stars: true` → group size 5, `skipped == 1`.
+       A row with `first_seen` missing is also skipped. A member with no `size_mb` counts as not small.
+    f. A row with no `created_at` still joins a star-pack.
+    g. `star_packs` doesn't mutate its input (deep-copy compare), and `format_star_packs` on an empty result is exactly
+       `0 star-packs / 0 repos: 0 strong, 0 weak`.
+12. On `tests/fixtures/registry_sample.json` the JSON star-pack summary is all zeros and the text output ends with the line
+    `0 star-packs / 0 repos: 0 strong, 0 weak`. The first line is still `5 groups / 18 repos: 2 farm, 1 transfer, 1 rename, 1 burst`.
+13. **Read-only:** FIX26's SHA-256 and mtime are the same before and after `check FIX26 --min-group 3 --json`.
+14. `registry-audit check --help` lists `--min-group`. README contains `star-pack`, `--min-group`, `star_packs` and `size_mb`, plus
+    every string `test_ac17_readme` already requires.
+15. `git diff e17e401 -- src/registry_audit/core.py` adds lines only. No existing line in `audit`, `_classify`, `_duplicates`,
+    `_pair` or `format_text` changes (check that the diff has no `-` lines other than the `---` header). No test file contains
+    `D:/` or the string `registry.json"`, because AC2 of release 1 forbids reading the live file.
 
 ## Task list for the builder
 
-1. Create `.venv`, install `-e ".[dev]"`, confirm the scaffold's tests pass before changing anything.
-2. Replace `greet`/`file_report` in `core.py` with `audit(reg, gap_s=5)` (features 1–3), plus a small
-   `format_text(report) -> str` helper. Keep both pure.
-3. Replace the `greet`/`report` subcommands in `cli.py` with `_cmd_check` + `sub.add_parser("check", ...)`
-   (feature 4). Read with `Path.read_text(encoding="utf-8")`; never open for writing.
-4. Build `tests/fixtures/registry_sample.json` from the snapshot (20 rows listed above). Don't touch
-   `registry_2026-12-25.json`.
-5. Rewrite `tests/test_cli.py` and add `tests/test_core.py` covering criteria 3–14 (core tests call `audit()`
-   directly; CLI tests use `main([...])` with `capsys`, `tmp_path`, `monkeypatch.chdir`).
-6. Fix the description in the four places (criterion 15) and rewrite `README.md` (criterion 17).
-7. Run lint, compileall and pytest; then run criteria 3–7 and 9 by hand and paste the header line into the
-   build notes.
+1. `git status --short` must show only `RESEARCH.md`, `SPEC.md` and the new fixture. Commit all three on `factory/internal-registry-audit`.
+2. Add `star_packs()` and `format_star_packs()` to the end of `core.py` (features 1–3), each with its own docstring. Leave the module docstring alone so AC 15's "adds lines only" holds.
+3. Add `--min-group` and its validation to `cli.py`, and combine the two blocks in `_cmd_check` (feature 4).
+4. Write `tests/test_star_packs.py` covering AC 3–13 (drive the CLI through `main([...])` + `capsys`, as AGENTS.md says).
+5. Update the README (feature 5, AC 14), then run ruff, compileall and pytest, and check AC 1, 2 and 15 with `git diff`.
 
 ## Out of scope
 
-- Any network or `gh` call, star-history or stargazer checks, `spam_score` fields.
-- Writing, fixing or de-duplicating `registry.json` (no `--fix`, no write mode, no output file option).
-- Merging into `factory scan` / `factory/scanner.py` (that waits for #15/#26), and any change outside
-  `projects/internal/registry-audit/`.
-- Same-tree / root-listing farm checks (`same-tree-farm-check` needs the API).
-- Tuning the 5 s default or adding statistics beyond the `confidence` field.
-- Matching on stable repo `id`/`node_id` (the registry doesn't store them yet).
-- Running against the live `D:/factory/registry.json` as a pass/fail criterion; it changes daily. (Optional
-  smoke run only.)
+- Changing the 5 s check, its summary or its exact-output tests. Merging star packs into `summary`.
+- Merging the same star count across days (112★ on 12-06 and 12-07 stays two groups), or star-count tolerance (±1).
+- GitHub API calls, stargazer or lockstep analysis (StarScout-style), and network access of any kind.
+- Writing to `registry.json`, a `--fail-on` exit code for findings, or porting the rule into `factory/scanner.py` (separate idea after #26).
+- Shipping, opening a PR, and fixing `gh auth` (the user must run `gh auth login`).

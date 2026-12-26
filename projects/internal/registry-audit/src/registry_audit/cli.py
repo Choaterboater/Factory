@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
-from .core import audit, format_text
+from .core import audit, format_star_packs, format_text, star_packs
 
 DEFAULT_PATH = "registry.json"
 
@@ -23,6 +23,9 @@ DESCRIPTION = (
 def _cmd_check(args: argparse.Namespace) -> int:
     if args.gap < 0:
         print("error: --gap must be >= 0", file=sys.stderr)
+        return 2
+    if args.min_group < 2:
+        print("error: --min-group must be >= 2", file=sys.stderr)
         return 2
     path = Path(args.path)
     if not path.is_file():
@@ -41,10 +44,12 @@ def _cmd_check(args: argparse.Namespace) -> int:
         return 2
 
     report = audit(reg, gap_s=args.gap)
+    packs = star_packs(reg, min_group=args.min_group)
     if args.json:
-        print(json.dumps({"source": str(args.path), **report}, indent=2))
+        print(json.dumps({"source": str(args.path), **report, "star_packs": packs}, indent=2))
     else:
         print(format_text(report))
+        print(format_star_packs(packs))
     return 0
 
 
@@ -59,6 +64,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_check.add_argument(
         "--gap", type=int, default=5, help="max seconds between consecutive repos in a group (default 5)"
+    )
+    p_check.add_argument(
+        "--min-group",
+        type=int,
+        default=5,
+        help="min repos sharing first-seen day and stars to flag a star-pack (default 5)",
     )
     p_check.add_argument("--json", action="store_true", help="machine-readable output")
     p_check.set_defaults(func=_cmd_check)

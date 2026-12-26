@@ -1,48 +1,44 @@
 PASS
 
-Reviewer: Sentinel · 2026-12-25 · against SPEC.md (17 acceptance criteria)
+# REVIEW: registry-audit release 2, `star-pack` check (Sentinel, 2026-12-26)
 
-No blocking problems.
+Reviewed the working-tree diff on `factory/internal-registry-audit` (head `e17e401`, release 2 not committed yet) against SPEC.md.
 
 ## What I checked
 
-- `python -m ruff check .` passes, `python -m compileall -q src` exits 0, and `python -m pytest -q` gives **49 passed** (local `.venv`, Windows).
-- Snapshot sha256 is still `674a7248…aebb8aa` after all runs.
-- `registry-audit check tests/fixtures/registry_2026-12-25.json` prints the exact header
-  `17 groups / 61 repos: 12 farm, 3 transfer, 1 rename, 1 burst`, then 17 group lines and 4 duplicate lines.
-  The keep/drop pairs match criterion 4. The 13-repo farm spans 22 s, the Flux trio is one farm spanning 6 s,
-  tallyforge/clearspan is weak, and the xuejiy666-ai burst has 2 repos.
-- I regrouped the snapshot with a separate 15-line script (sort, single linkage ≤ 5 s, same-second pairs where
-  exactly one of owner/name matches). It gives 17 groups / 61 repos / 4 pairs, the same 4 pairs the CLI reports,
-  so the headline numbers don't rely on the package being right.
-- Code read against features 1–4:
-  - `audit()` is pure and never changes its input.
-  - Grouping is single linkage with `<=`, as the spec says.
-  - The skip rules match the spec, and `rows` counts all input rows.
-  - Classification goes in the spec's order: pairs first, then the farm test on what's left, then transfer
-    before rename, then burst.
-  - Keep/drop compares first_seen, then last_seen, then key, with missing values sorting earliest.
-  - `confidence` and `reasons` are filled in as the spec says.
-  - The CLI exits 2 for usage errors and keeps stdout empty when it does, exits 1 through the catch-all guard,
-    and only opens the file to read it.
-- `src/` imports only the stdlib, and `dependencies = []`. The description is a full sentence in all 4 places.
-- The CI workflow `.github/workflows/internal-registry-audit.yml` is path-filtered and runs on ubuntu and
-  windows (install, ruff, pytest, smoke test).
+- `src/registry_audit/core.py`: `star_packs()` and `format_star_packs()` are added at the end of the file. The diff against
+  `e17e401` has no `-` lines (AC 15). I compared the skip rules, the `(first_seen[:10], stars)` key, the `small` rule
+  (int/float but not bool, `<= 1`), the integer 80 % rule (`small*5 >= size*4`), the case-folded `owners` count, plain
+  `sorted()` on `repos`, the group order `(-size, first_seen, stars)`, the key order of the result, and the `ValueError` for
+  `min_group < 2` with features 1–3 line by line. They all match.
+- `src/registry_audit/cli.py`: `--min-group` is checked right after `--gap` and before the file is read, and exits 2 with the
+  exact message. Text output is `format_text(report)` with the star-pack block printed after it. JSON adds the top-level
+  `star_packs` key and leaves `summary`, `groups` and `duplicates` untouched. `audit()` and `format_text()` are not modified.
+- Ran it myself: `ruff` is clean and `pytest -q` gives 81 passed. The release-1 test files are byte-identical to `e17e401`.
+  The fixture's SHA-256 is `fb4ef170…bd5bd`. On FIX26 line 1 is `17 groups / 61 repos: …` and line 23 is
+  `9 star-packs / 102 repos: 8 strong, 1 weak`, followed by the 9 groups in the order AC 4 lists, with 12-09/6 `strong` at
+  the boundary.
+- I also ran it on today's live `D:/factory/registry.json` (the job's acceptance input), reading only. It gives the same
+  `9 star-packs / 102 repos`.
+- A run with `PYTHONIOENCODING=cp1252` exits 0, because the output is ASCII.
+- Tests: `tests/test_star_packs.py` has one separate `def test_` for each of AC 11a–g, built from made-up dicts. The
+  tester's `test_star_packs_order.py` pins the sort tiebreaks.
+
+## Problems
+
+None.
+
+## Note for the ship step
+
+The fixture `tests/fixtures/registry_2026-12-26.json` and the three new test files are **untracked**, and the source changes
+are not committed. Ship runs `git add -A <project folder>`, and none of these files is ignored (only `.venv`, the caches,
+`research/` and `.factory/pr.json` are). After shipping, check that `git status --short` in this folder is empty, which is
+AC 2's "committed" part.
 
 ## Later
 
-- **Ship note, not a code issue:** the whole project folder and the workflow file are still **untracked**
-  (`git diff origin/main...HEAD` is empty). The shipper must `git add projects/internal/registry-audit
-  .github/workflows/internal-registry-audit.yml`. `.gitignore` already excludes `.venv/`, the caches and `.factory/`.
-- `tests/test_cli.py:94` still contains `assert "greet" not in out`, so a literal reading of criterion 14
-  ("no longer references greet") could flag it. It checks that `greet` is gone, so it meets the intent
-  (Tester came to the same view).
-- `core.py:99` `span_s` uses `int()` on the timedelta, which truncates sub-second spans. The registry stores
-  whole-second timestamps, so this doesn't matter today.
-- `core.py:56` groups same-second rows with `replace(microsecond=0)` on aware datetimes. Rows with mixed UTC
-  offsets for the same instant would still compare equal, which is fine. Naive timestamps are treated as UTC,
-  which is an assumption, but the registry only uses `Z`.
-- The CI smoke step only runs `--version`. Adding `registry-audit check tests/fixtures/registry_sample.json`
-  would test the real command, though pytest already runs it in a subprocess.
-- When this moves into `factory scan` (after #15/#26), the scanner should call `audit()` directly, not shell
-  out to the CLI.
+- `owners` and the groups treat keys that differ only in case (`Foo/bar` and `foo/bar`) as two repos. A registry with both
+  would make a group look bigger than it is. That's rare; release 1's duplicate check is where such keys get cleaned up.
+- `test_release2_guards.py` skips when commit `e17e401` is missing, as in a shallow CI checkout. That's fine for now. Once
+  the branch merges, consider pinning AC 15 against the merge base instead of a hash.
+- `size_mb` of `NaN` or a negative number counts as small. Malformed input the spec doesn't mention.
