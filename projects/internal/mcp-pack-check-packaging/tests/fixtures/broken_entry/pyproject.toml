@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "packcheck-broken-entry"
+version = "0.1.0"
+description = "Fixture: console script points at a function that does not exist"
+requires-python = ">=3.11"
+
+[project.scripts]
+packcheck-broken-entry = "packcheck_broken_entry.server:mian"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/packcheck_broken_entry"]

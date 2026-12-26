@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "packcheck-bad-schema"
+version = "0.1.0"
+description = "Fixture: MCP stdio server whose only tool has an invalid inputSchema"
+requires-python = ">=3.11"
+
+[project.scripts]
+packcheck-bad-schema = "packcheck_bad_schema.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/packcheck_bad_schema"]

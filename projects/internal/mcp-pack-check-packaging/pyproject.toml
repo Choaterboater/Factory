@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-pack-check-packaging"
+version = "0.1.0"
+description = "mcp-pack-check: install a Python MCP server into a fresh venv and smoke-test its console script over stdio"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "jsonschema>=4.18",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+mcp-pack-check = "mcp_pack_check_packaging.cli:main"
+mcp-pack-check-packaging = "mcp_pack_check_packaging.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_pack_check_packaging"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["fixtures", "fakes"]
+markers = [
+    "slow: does a real pip install into a temporary venv (needs network to PyPI)",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]  # descriptions/placeholders can make lines long
