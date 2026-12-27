@@ -6,7 +6,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from threading import Lock
-from typing import Annotated
+from typing import Annotated, Final
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.encoders import jsonable_encoder
@@ -14,10 +14,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from . import __version__
+from .hostguard import HostGuardMiddleware
 from .models import RESERVED_CODES, Health, Link, LinkCreate, LinkRecord
 from .store import CodeTakenError, LinkRepository
 
 DEFAULT_DB_PATH = "shortlinks.db"
+# The HTTP/1.1 parser we ship and test against (uvicorn --http httptools). h11 accepts bare LF,
+# obs-fold and Content-Length with Transfer-Encoding on a kept-alive connection; see test_wire.py.
+HTTP_PARSER: Final = "httptools"
 NOT_FOUND = {404: {"description": "Link not found"}}
 # SQLite INTEGER is a signed 64-bit value; larger offsets would overflow in the driver.
 MAX_OFFSET = 2**63 - 1
@@ -89,6 +93,7 @@ def create_app(db_path: str | None = None, base_url: str | None = None) -> FastA
         lifespan=lifespan,
     )
     app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
+    app.add_middleware(HostGuardMiddleware)
 
     def get_repo(request: Request) -> LinkRepository:
         # The lifespan normally creates the repository; fall back to creating it lazily so the

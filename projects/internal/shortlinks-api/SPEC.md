@@ -1,117 +1,209 @@
-# SPEC: shortlinks-api
+# SPEC: shortlinks-api: raw-socket HTTP conformance tests and a Host guard
 
-Customer: `internal` · Template: `api-fastapi` · Owner of plan: Atlas · Builder: Bolt · QA: Sentinel
+Owner of plan: Atlas. Builder: implement on top of the existing app. Keep every existing test
+(185 passing on 2026-12-27) green and unchanged. The previous v1 spec is in git at `b73b8d9`.
 
-## What it is
+## What it does and who it is for
 
-shortlinks-api is a small REST API for a URL shortener used by internal teams and tools. A caller
-posts a long `http(s)` URL and gets back a short code (random, or a custom slug they choose).
-Anyone who opens `/{code}` is redirected to the original URL, and every redirect increments that
-link's click count. Callers can look up a link with its click count and last-click time, list
-links, and delete them. Data lives in a single SQLite file, so links and counts survive a restart
-without any database server. There are no user accounts or auth in v1; it is meant to run behind
-the internal network.
+shortlinks-api is our internal FastAPI URL shortener. This job hardens its HTTP edge. It
+**chooses the parser explicitly** (httptools, not whatever uvicorn finds installed), adds a small
+**pure-ASGI Host guard**, and adds **`tests/test_wire.py`**. That test starts the real app under
+uvicorn on a free port and sends hand-written malformed requests over raw sockets. It pins the
+status code, and whether the connection closes, for each one. A uvicorn, httptools or h11 upgrade
+that loosens parsing then fails a test. The users are us: Sentinel and Bolt (the
+`wire-refuse-list` skill says every HTTP service we ship gets this check, and this file becomes
+the template), plus anyone who deploys the app behind a proxy. The method comes from
+davidfowl/wirelab, which has **no licence**, so we take the method only. All vectors below are ours.
 
-Inputs: no `RESEARCH.md` or `REVERSE.md` exists for this job. The plan is based on the job
-description and the `api-fastapi` scaffold already in this folder (`ItemStore` in-memory store,
-`client` test fixture, ruff + pytest CI). The guidance in `AGENTS.md` ("replace `ItemStore` with a
-SQLite repository, keep the interface so tests only need a fixture change") shapes Feature 4.
+## Key facts from research (verified by Atlas on 2026-12-27, project venv)
 
-## Stack and how it runs
+- The project depends on plain `uvicorn`, so **httptools was not installed** and `--http auto`
+  used **h11**. The job's numbers came from httptools. The two parsers fail in opposite ways
+  (table below), so the test must name the parser it runs.
+- TestClient bypasses the HTTP parser and always sends `Host: testserver`. Only a real socket
+  can see these rows.
+- `short_url_for()` reflects the Host header when `SHORTLINKS_BASE_URL` is unset (X41-2026-002
+  / GHSA-86qp-5c8j-p5mr class). The guard rejects malformed Host values. It does not decide which
+  hosts are trusted (see Out of scope).
+- Measured with uvicorn 0.56, h11 0.16, httptools 0.9.0, starlette 1.10, Python 3.14, using a
+  prototype guard implementing the rules in F2. "closed" means the server closed the socket after
+  the response. "open" means it kept the connection alive.
 
-- Python >= 3.11, FastAPI, Pydantic v2, stdlib `sqlite3` (no ORM, no new runtime deps).
-- Install: `python -m pip install -e ".[dev]"` (in a `.venv`)
+## Language, framework, how it is run
+
+Python ≥ 3.11, FastAPI, uvicorn, src layout, package `shortlinks_api` (unchanged).
+
+- Install: `python -m pip install -e ".[dev]"`
 - Lint/build: `python -m ruff check . && python -m compileall -q src`
 - Test: `python -m pytest -q`
-- Run: `python -m uvicorn shortlinks_api.main:app --reload --port 8000`
-- Config (environment variables, both optional):
-  - `SHORTLINKS_DB_PATH`: SQLite file path. Default `shortlinks.db` in the working directory.
-  - `SHORTLINKS_BASE_URL`: public base for `short_url` (e.g. `https://go.internal`). Default: the
-    request's own base URL.
-- CI: the existing `.github/workflows/internal-shortlinks-api.yml` (repo root) runs lint and tests.
-
-## Data model
-
-Table `links`:
-
-| column            | type    | notes                                             |
-|-------------------|---------|---------------------------------------------------|
-| `code`            | TEXT PK | 3-32 chars, `[A-Za-z0-9_-]`, case-sensitive       |
-| `url`             | TEXT    | target URL, http/https only, <= 2048 chars        |
-| `clicks`          | INTEGER | default 0                                         |
-| `created_at`      | TEXT    | ISO-8601 UTC                                      |
-| `last_clicked_at` | TEXT    | ISO-8601 UTC or NULL                              |
-
-API representation (`Link`): `{code, url, short_url, clicks, created_at, last_clicked_at}`.
+- Run: `python -m uvicorn shortlinks_api.main:app --http httptools --reload --port 8000`
 
 ## Features
 
-1. **Create short link**: `POST /links` with `{"url": "...", "code": "optional-slug"}`. Without
-   `code` the server generates a random 7-character base62 code (retries on collision). Returns
-   `201` with the `Link`. A custom code already in use returns `409`. Invalid URL or code returns
-   `422`. Codes that collide with API routes (`links`, `health`, `docs`, `redoc`, `openapi.json`)
-   are rejected with `422`.
-2. **Redirect and count clicks**: `GET /{code}` responds `302 Found` with `Location: <url>` and
-   atomically increments `clicks` (single `UPDATE ... SET clicks = clicks + 1`) and sets
-   `last_clicked_at`. Unknown code returns `404` JSON. 302 (not 301) so browsers don't cache the
-   redirect and skip counting.
-3. **Inspect, list and delete links**: `GET /links/{code}` returns the `Link` (including clicks)
-   without counting a click. `GET /links` returns links newest first, with `limit` (1-100,
-   default 50) and `offset` (>= 0, default 0) query params. `DELETE /links/{code}` returns `204`,
-   or `404` if unknown.
-4. **SQLite persistence**: a `LinkRepository` class (in `store.py`, replacing `ItemStore`) owns
-   all SQL, creates the table on startup if missing, and is the only module that touches
-   `sqlite3`. Handlers stay thin. Data survives process restart. Tests use a temp-file DB per test.
-5. **Health and docs**: keep `GET /health` → `{"status": "ok", "version": ...}`; OpenAPI docs at
-   `/docs` list every route with response models and status codes. Remove the template `/items`
-   routes.
+### F1: Pin the HTTP parser to httptools
+- Add `httptools>=0.6` and `starlette>=1.0.1` to `[project].dependencies`. Do **not** add
+  `uvicorn[standard]`.
+- Add a module constant `HTTP_PARSER: Final = "httptools"` in `src/shortlinks_api/main.py`. This
+  is the parser we ship, and `test_wire.py` reads it to choose its "shipped" table.
+- Update the run command to `--http httptools` in README.md (both places it appears) and in
+  `.factory/project.json` → `commands.run`. Keep the substring `uvicorn shortlinks_api.main:app`
+  (an existing acceptance test checks for it).
+
+### F2: Host guard middleware (`src/shortlinks_api/hostguard.py`)
+- `is_valid_host(value: bytes) -> bool`, a pure function implementing RFC 9112 §3.2 /
+  RFC 3986 `uri-host [":" port]`:
+  - The value must decode as ASCII. An **empty value is valid**.
+  - Host part is either `[` … `]` whose inside parses with `ipaddress.IPv6Address`, or a
+    reg-name/IPv4 made only of `A-Z a-z 0-9 - . _ ~ ! $ & ' ( ) * + , ; = %`. Anything else
+    (`/ ? # @`, space, tab, control characters, `[`/`]` outside a valid literal, non-ASCII) is
+    invalid.
+  - Optional `:port` after the host part: 1 to 5 digits, value ≤ 65535. An empty port (`a:`) is
+    invalid.
+- `HostGuardMiddleware`, a **pure ASGI** class (`__init__(self, app)`,
+  `async __call__(scope, receive, send)`), **not** `BaseHTTPMiddleware`:
+  - Acts only when `scope["type"] == "http"` and `scope["http_version"] == "1.1"`. Lifespan,
+    websocket, HTTP/1.0 and HTTP/2 pass straight through.
+  - Collects every header named `host` (ASGI header names are lowercase bytes). Exactly one
+    valid value means the app is called. Zero values, two or more, or one invalid value means it
+    does **not** call the app and sends status 400 with headers
+    `content-type: application/json` and `connection: close`, and body exactly
+    `{"detail":"invalid or missing Host header"}`.
+- Registered in `create_app()` with `app.add_middleware(HostGuardMiddleware)`, so it also wraps
+  TestClient traffic. `Host: testserver` is valid, so no existing test changes.
+
+### F3: `tests/test_wire.py`: raw-socket conformance table
+- A fixture starts `uvicorn.Server(uvicorn.Config(create_app(db_path=<tmp_path>/wire.db),
+  host="127.0.0.1", port=0, http=<parser>, log_level="critical", lifespan="on"))` in a daemon
+  thread, waits for `server.started` (5 s limit), reads the bound port from
+  `server.servers[0].sockets[0].getsockname()[1]`, and stops the server on teardown
+  (`should_exit = True`, then join). **Never hardcode a port**: 8765 is held by the factory
+  dashboard on this machine. Module-scoped per parser is fine.
+- Parametrized over `parser in ("httptools", "h11")`. The expected table for `HTTP_PARSER` is the
+  **shipped** table. The h11 table documents its known gaps, each with a comment naming the RFC
+  rule it breaks.
+- A helper `send_raw(port, data, timeout=2.0)` opens `socket.create_connection`, sends `data`,
+  and reads responses: each status line plus headers, then the `Content-Length` body. It repeats
+  while bytes keep arriving. It returns `(statuses: list[int], closed: bool)`, where `closed`
+  means `recv` returned `b""` after the last response, before the timeout. It must not wait for
+  a timeout on rows that close.
+- The module docstring credits davidfowl/wirelab as **method only, no code or vectors copied**,
+  and says why TestClient cannot replace these tests.
+- Below, `BODY = b'{"url":"https://example.com/x"}'` and `CHUNKED_HEAD =`
+  `b"POST /links HTTP/1.1\r\nHost: a\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n"`.
+
+| id | raw bytes sent | httptools (shipped) | h11 (documented) |
+|---|---|---|---|
+| bare_lf | `GET /health HTTP/1.1\nHost: a\n\n` | [400] closed | [200] open (gap: bare LF accepted, allowed by §2.2 but we prefer 400) |
+| obs_fold | `GET /health HTTP/1.1\r\nHost: a\r\nX-A: b\r\n c\r\n\r\n` | [400] closed | [200] open (gap: §5.2) |
+| two_cl | POST /links with `Content-Length: <len(BODY)>` and `Content-Length: 5`, then BODY | [400] closed | [400] closed |
+| cl_te | POST /links, `Content-Length: 4` + `Transfer-Encoding: chunked`, body `2\r\n{}\r\n0\r\n\r\n`, then pipelined `GET /health HTTP/1.1\r\nHost: a\r\n\r\n` | [400] closed | [422, 200] open (gap: violates the §6.3 MUST close) |
+| chunk_ext | `CHUNKED_HEAD + b"2;foo=bar\r\n{}\r\n0\r\n\r\n"` | [422] open (conformant: §7.1.1 ignore extension; `{}` fails validation) | [422] open |
+| no_host | `GET /health HTTP/1.1\r\n\r\n` | [400] closed | [400] closed |
+| space_colon | `GET /health HTTP/1.1\r\nHost : a\r\n\r\n` | [400] closed | [400] closed |
+| two_host | `GET /health HTTP/1.1\r\nHost: a\r\nHost: b\r\n\r\n` | [400] closed | [400] closed |
+| abs_no_host | `GET http://a/health HTTP/1.1\r\n\r\n` | [400] closed | [400] closed |
+| host_path | `Host: evil.example/abc?x=` on GET /health 1.1 | [400] closed | [400] closed |
+| host_at | `Host: x@evil.example` | [400] closed | [400] closed |
+| host_space | `Host: a b` | [400] closed | [400] closed |
+| host_badv6 | `Host: [::1` | [400] closed | [400] closed |
+| host_bigport | `Host: good:99999` | [400] closed | [400] closed |
+| chunk_ext_ctl | `CHUNKED_HEAD + b"2;foo=\x01\r\n{}\r\n0\r\n\r\n"` | [400] closed | [422] open (gap: invalid grammar) |
+| chunk_ext_empty | `CHUNKED_HEAD + b"2;\r\n{}\r\n0\r\n\r\n"` | [400] closed | [422] open (gap) |
+| chunk_size_sp | `CHUNKED_HEAD + b"2 \r\n{}\r\n0\r\n\r\n"` | [400] closed | [422] open (gap) |
+| http10_no_host | `GET /health HTTP/1.0\r\n\r\n` | [200] closed | [200] closed |
+| empty_host | `GET /health HTTP/1.1\r\nHost:\r\n\r\n` | [200] open | [200] open |
+| host_port_ok | `Host: localhost:8000` | [200] open | [200] open |
+| host_v6_ok | `Host: [::1]:8000` | [200] open | [200] open |
+
+(The `host_*` rows are `b"GET /health HTTP/1.1\r\nHost: <value>\r\n\r\n"`.) The first seven rows
+are the job's list. The rest are research's extras, and the last four are allowed requests, so a
+guard that rejects everything fails.
+
+### F4: Docs and break-it record
+- README gets a "Wire hardening" section: the parser is pinned to httptools and why, what the
+  guard rejects, `python -m pytest -q tests/test_wire.py`, and a plain warning that
+  **`SHORTLINKS_BASE_URL` must be set in any deployment reachable by untrusted clients**, because
+  otherwise `short_url` reflects the client's Host header.
+- TESTS.md gets a "Break-it check (wire)" section with the results of task 7.
 
 ## Acceptance criteria
 
-Run each with a fresh database unless stated. "Link JSON" means an object with exactly the keys
-`code, url, short_url, clicks, created_at, last_clicked_at`.
+Run everything from `projects/internal/shortlinks-api/` in the project `.venv`.
 
-1. `python -m pip install -e ".[dev]"` succeeds; `python -m ruff check .` exits 0;
-   `python -m pytest -q` exits 0.
-2. `GET /health` returns `200` and `{"status": "ok", "version": "0.1.0"}`.
-3. `POST /links {"url": "https://example.com/a"}` returns `201` with Link JSON; `code` matches
-   `^[A-Za-z0-9]{7}$`, `clicks` is `0`, `last_clicked_at` is `null`.
-4. `short_url` equals `<base>/<code>`, where `<base>` is `SHORTLINKS_BASE_URL` when set (no double
-   slash if it ends with `/`), otherwise the request base URL (e.g. `http://testserver/<code>`).
-5. `POST /links {"url": "https://example.com", "code": "docs-home"}` returns `201` with
-   `code == "docs-home"`.
-6. Repeating criterion 5 with the same `code` returns `409`.
-7. Each of these returns `422`: missing `url`; `url` = `"not a url"`; `url` =
-   `"ftp://example.com"`; `url` longer than 2048 chars; `code` = `"ab"` (too short); `code` of 33
-   chars; `code` = `"bad code!"`; `code` = `"links"`; `code` = `"health"`.
-8. Creating 50 links without `code` yields 50 distinct codes.
-9. `GET /{code}` for an existing link returns `302` with `Location` equal to the stored URL
-   (test client with `follow_redirects=False`).
-10. After 3 calls to `GET /{code}`, `GET /links/{code}` shows `clicks == 3` and a non-null
-    `last_clicked_at`; another link's `clicks` is still `0`.
-11. `GET /links/{code}` does not change `clicks` (call it twice; count unchanged).
-12. `GET /nope123` and `GET /links/nope123` return `404` with a JSON `detail`.
-13. `GET /links` returns a list of Link JSON, newest first; `?limit=1&offset=1` returns only the
-    second-newest; `?limit=0` and `?limit=101` return `422`.
-14. `DELETE /links/{code}` returns `204`; afterwards `GET /{code}` and `GET /links/{code}` return
-    `404`; a second `DELETE` returns `404`.
-15. Persistence: with `SHORTLINKS_DB_PATH` pointing to a temp file, create a link and click it
-    once, build a new app/repository instance on the same file, and `GET /links/{code}` still
-    returns the link with `clicks == 1`.
-16. Concurrency: 20 concurrent `GET /{code}` requests (threads) leave `clicks == 20`.
-17. `/items` routes are gone (`GET /items` returns `404`); `/docs` returns `200`; the OpenAPI
-    schema contains `POST /links`, `GET /links`, `GET /links/{code}`, `DELETE /links/{code}`,
-    `GET /{code}`, `GET /health`.
-18. No secrets or `.db` files are committed (`*.db` is in `.gitignore`); README documents run
-    command, env vars and endpoints with one curl example each.
+1. `python -m pip install -e ".[dev]"` exits 0, and afterwards `python -c "import httptools"`
+   exits 0.
+2. `pyproject.toml` `[project].dependencies` contains entries starting `httptools>=` and
+   `starlette>=1.0.1`, and contains no `uvicorn[standard]`.
+3. `python -m ruff check .` and `python -m compileall -q src` both exit 0.
+4. `python -m pytest -q` exits 0 with more than 185 passed. No existing file under `tests/` is
+   modified: `git diff --name-only -- tests/` prints nothing, because new test files are
+   untracked until committed.
+5. `python -c "from shortlinks_api.main import HTTP_PARSER; assert HTTP_PARSER == 'httptools'"`
+   exits 0.
+6. `README.md` contains `uvicorn shortlinks_api.main:app --http httptools` in both run-command
+   places, and `.factory/project.json` `commands.run` contains `--http httptools`.
+7. `python -m pytest -q tests/test_wire.py` exits 0 and finishes in under 30 s of wall time.
+   Its collected test ids include every row id in the F3 table for both `httptools` and `h11`
+   (check with `python -m pytest --collect-only -q tests/test_wire.py`).
+8. For each F3 row, the httptools test asserts the exact `statuses` list **and** the `closed`
+   flag in the table. Spot check: `no_host` → `([400], True)`, `chunk_ext` → `([422], False)`,
+   `cl_te` → `([400], True)`, `empty_host` → `([200], False)`.
+9. For each F3 row, the h11 test asserts the h11 column. `cl_te` under h11 is pinned as
+   `([422, 200], False)`, with a comment citing RFC 9112 §6.3.
+10. `test_wire.py` contains no hardcoded port number for the server (`port=0` only), and
+    `grep -n "8765\|8000" tests/test_wire.py` shows no use in a server config.
+11. `is_valid_host` unit tests (new module `tests/test_hostguard.py`) cover at least these, with
+    the expected result:
+    valid → `b""`, `b"a"`, `b"testserver"`, `b"localhost:8000"`, `b"10.0.0.1:0"`,
+    `b"[::1]"`, `b"[::1]:65535"`, `b"go.internal"`, `b"a%20b"`;
+    invalid → `b"a b"`, `b"a/b"`, `b"a?b"`, `b"a#b"`, `b"x@a"`, `b"[::1"`, `b"[zz]"`,
+    `b"a:99999"`, `b"a:"`, `b"a:123456"`, `b"a\tb"`, `b"a\x01"`, `"é.example".encode()`.
+12. Through TestClient, `GET /health` with `headers={"host": "evil.example/abc?x="}` returns 400
+    with JSON body `{"detail":"invalid or missing Host header"}` and a `connection: close`
+    header. With `headers={"host": "localhost:8000"}` it returns 200.
+13. Calling the ASGI app from `create_app(db_path=…)` directly (hand-built scope, `asyncio`) with
+    `http_version="1.1"` and **no** host header sends `http.response.start` status 400, and the
+    route handler is not reached. The same scope with `http_version="1.0"` gets 200 on
+    `/health`. A scope with `type="lifespan"` is passed through: the guard does not respond with
+    `http.response.*` (test the middleware alone, wrapped around a stub app that records calls).
+14. `HostGuardMiddleware` does not subclass `starlette.middleware.base.BaseHTTPMiddleware`
+    (assert in a test).
+15. Under the shipped parser, a valid `POST /links` with a correct `Content-Length` over a raw
+    socket returns `[201]`, and the body's `short_url` starts with `http://a/` when
+    `SHORTLINKS_BASE_URL` is unset and `Host: a` is sent. This proves the wire fixture serves real
+    traffic, not just errors.
+16. README contains a "Wire hardening" section with the sentence fragment
+    `SHORTLINKS_BASE_URL must be set` and the command `python -m pytest -q tests/test_wire.py`.
+17. TESTS.md contains a "Break-it check (wire)" section listing each mutation from task 7, and for
+    each one the test id(s) that went red. Every mutation turned at least one test red.
+18. The `test_wire.py` docstring mentions `davidfowl/wirelab` and the words `method only`.
 
-## Tasks
+## Task list for the builder
 
-| # | Task | Owner | Done when |
-|---|------|-------|-----------|
-| 1 | Models: `LinkCreate` (url as `AnyHttpUrl` with http/https + length check, optional `code` with pattern/length/reserved-word validator) and `Link` in `models.py`; delete `Item*`. | Bolt | AC 7 passes in tests |
-| 2 | `LinkRepository` in `store.py` on `sqlite3`: `init_schema`, `create`, `get`, `list(limit, offset)`, `delete`, `record_click` (atomic UPDATE, returns URL or None); code generator with collision retry; `check_same_thread=False` + a lock or per-call connections. | Bolt | AC 8, 15, 16 pass |
-| 3 | Routes in `main.py`: `/health`, `/links` CRUD, then the `GET /{code}` catch-all declared **last**; config from env (`SHORTLINKS_DB_PATH`, `SHORTLINKS_BASE_URL`); repository via a module-level instance or FastAPI dependency the fixture can swap. | Bolt | AC 2-6, 9-14, 17 pass |
-| 4 | Tests: rewrite `tests/test_api.py` so the `client` fixture uses a `tmp_path` DB; one test per AC 2-17. Add `*.db` to `.gitignore`. | Bolt | `pytest -q` and `ruff check .` exit 0 (AC 1) |
-| 5 | README: purpose, install/run, env vars, endpoint table, curl examples. | Herald | AC 18 |
-| 6 | Review the branch against this spec: run lint/tests, start uvicorn, curl create → redirect → stats. | Sentinel | AC 1-18 checked off; CI green on PR |
+1. `pyproject.toml`: add `httptools>=0.6` and `starlette>=1.0.1` to dependencies, then reinstall.
+   (AC 1, 2)
+2. Write `src/shortlinks_api/hostguard.py` (`is_valid_host`, `HostGuardMiddleware`, fully
+   type-annotated) and register it in `create_app()`. Add `HTTP_PARSER` to `main.py`. (F1, F2)
+3. Write `tests/test_hostguard.py`: AC 11 to 14.
+4. Write `tests/test_wire.py`: server fixture, `send_raw`, both tables and the AC 15 happy path.
+   Keep the vectors as `bytes` literals in a dict keyed by row id. (AC 7 to 10, 15, 18)
+5. Update the README run commands and the "Wire hardening" section, plus `.factory/project.json`
+   `commands.run`. (AC 6, 16)
+6. Run lint, compileall and the full test suite. Time `tests/test_wire.py`. (AC 3, 4, 7)
+7. Break-it check (skill `break-it-check`), one change at a time, reverted after each:
+   (a) remove the `add_middleware` line; (b) set `HTTP_PARSER = "h11"`; (c) change the
+   duplicate-Host check to allow 2; (d) make `is_valid_host` return True for `/`; (e) delete the
+   `http_version == "1.1"` condition (HTTP/1.0 without Host must then fail a test). Record the
+   red test ids in TESTS.md. (AC 17)
+
+## Out of scope
+
+- An allow-list of trusted hosts (`SHORTLINKS_ALLOWED_HOSTS` / `TrustedHostMiddleware`). It is a
+  separate idea, and README's `SHORTLINKS_BASE_URL` warning covers it for now.
+- Making h11 strict. Its gaps happen inside the parser, where no ASGI middleware can reach. We
+  document them and ship httptools.
+- Changing how a chunk extension is handled (422 is conformant).
+- CI workflow changes or a parser matrix in CI. The existing path-filtered workflow runs
+  `pytest`, which already covers both parsers.
+- HTTP/2, TLS, proxies, request-smuggling fuzzing (HTTP Garden etc.), rate limiting, auth.
+- Copying any code or test vectors from wirelab.
