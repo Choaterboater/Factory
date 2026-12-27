@@ -1,0 +1,200 @@
+[
+ {
+  "id": 1,
+  "branch": "factory/internal-shortlinks-api",
+  "status": "pass",
+  "has_pr": true
+ },
+ {
+  "id": 2,
+  "branch": "factory/internal-notes-mcp",
+  "status": "fail",
+  "has_pr": false
+ },
+ {
+  "id": 3,
+  "branch": "factory/internal-disk-report",
+  "status": "pass",
+  "has_pr": true
+ },
+ {
+  "id": 4,
+  "branch": "factory/internal-factory-status-light",
+  "status": "pass",
+  "has_pr": true
+ },
+ {
+  "id": 5,
+  "branch": "factory/internal-notes-mcp",
+  "status": "pass",
+  "has_pr": true
+ },
+ {
+  "id": 6,
+  "branch": "factory/nes-project-nes-cart-jukebox",
+  "status": "error",
+  "has_pr": false
+ },
+ {
+  "id": 7,
+  "branch": "factory/nes-project-nes-cart-jukebox",
+  "status": "pass",
+  "has_pr": true
+ },
+ {
+  "id": 8,
+  "branch": "factory/internal-nes-pad-usb",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 9,
+  "branch": "factory/internal-ha-mqtt-button",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 10,
+  "branch": "factory/internal-model-safety-check",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 11,
+  "branch": "factory/internal-windows-admin-mcp",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 12,
+  "branch": "factory/internal-shop-status-panel",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 13,
+  "branch": "factory/nes-project-nes-cart-jukebox",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 14,
+  "branch": "factory/internal-spam-filter-into-scanner",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 15,
+  "branch": "factory/internal-fix-search-words-learn",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 16,
+  "branch": "factory/internal-spam-filter-into-scanner",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 17,
+  "branch": "factory/internal-factory-status-light",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 18,
+  "branch": "factory/internal-mark-ideas-built-not",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 19,
+  "branch": "factory/internal-factory-ship-root-code",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 20,
+  "branch": "factory/internal-factory-ship-audit",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 21,
+  "branch": "factory/internal-licence-check-scanner-before",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 22,
+  "branch": "factory/internal-bluetooth-battery-report-windows",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 23,
+  "branch": "factory/internal-tests-hunt-layer-s",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 24,
+  "branch": "factory/internal-add-factory-sync-merge",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 25,
+  "branch": "factory/internal-slop-check",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 26,
+  "branch": "factory/internal-registry-audit",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 27,
+  "branch": "factory/internal-factory-nudge",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 28,
+  "branch": "factory/internal-factory-status-light",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 29,
+  "branch": "factory/internal-registry-audit",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 30,
+  "branch": "factory/internal-mcp-pack-check-packaging",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 31,
+  "branch": "factory/internal-ai-history-search-your",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 32,
+  "branch": "factory/internal-shortlinks-api",
+  "status": "unshipped",
+  "has_pr": false
+ },
+ {
+  "id": 33,
+  "branch": "factory/internal-scripts-reship-pending-py",
+  "status": "running",
+  "has_pr": false
+ }
+]
